@@ -8,6 +8,7 @@ import '../../core/widgets.dart';
 import '../../core/widgets/state_views.dart';
 import '../../models/models.dart';
 import '../checkin/checkin_screen.dart';
+import '../report/qa_reports_screen.dart';
 import '../verification/verification_screen.dart';
 
 String formatDuration(BuildContext context, Duration d) {
@@ -135,8 +136,6 @@ class ActiveTestsScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 10),
               child: _TestCard(test: t),
             ),
-        const SizedBox(height: 8),
-        const DayAdvanceButton(),
       ],
     );
   }
@@ -266,7 +265,14 @@ class _TestCard extends StatelessWidget {
             ),
           if (test.status == TestStatus.completed)
             OutlinedButton(
-              onPressed: () => context.app.openReport(test.id),
+              onPressed: () {
+                context.app.openReport(test.id);
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => QaReportsScreen(initialListingId: test.id),
+                  ),
+                );
+              },
               child: Text(context.t('active.openReport')),
             ),
         ],

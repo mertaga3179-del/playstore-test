@@ -78,4 +78,10 @@ class AppConfig {
   static const String accountDeletionInfoUrl = _envDeletionUrl != ''
       ? _envDeletionUrl
       : 'https://example.com/account-deletion';
+
+  /// Yer tutucu (`example.com` veya boş) değerleri kullanıcı arayüzünden gizlemek için.
+  static bool isConfiguredPublicValue(String value) {
+    final clean = value.trim().toLowerCase();
+    return clean.isNotEmpty && !clean.contains('example.com');
+  }
 }

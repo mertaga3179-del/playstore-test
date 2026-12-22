@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_scope.dart';
-import 'theme.dart';
+import 'theme/app_theme.dart';
 
-/// Düz, kenarlıklı yüzey.
+/// Yumuşak kenarlıklı modern kart (`AppCard` tabanlı).
 class Panel extends StatelessWidget {
   const Panel({
     super.key,
@@ -11,54 +11,39 @@ class Panel extends StatelessWidget {
     this.onTap,
     this.padding = const EdgeInsets.all(16),
     this.borderColor,
+    this.backgroundColor,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsets padding;
   final Color? borderColor;
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(4);
-    final content = Padding(padding: padding, child: child);
-    return Material(
-      color: cs.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: borderColor ?? cs.outline),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: onTap == null
-          ? content
-          : InkWell(onTap: onTap, borderRadius: radius, child: content),
+    return AppCard(
+      onTap: onTap,
+      padding: padding,
+      borderColor: borderColor,
+      backgroundColor: backgroundColor,
+      child: child,
     );
   }
 }
 
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.text, {super.key});
+  const SectionTitle(this.text, {super.key, this.trailing});
   final String text;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 8),
-      child: Text(
-        text.toUpperCase(),
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.0,
-          color: Theme.of(context).colorScheme.secondary,
-        ),
-      ),
-    );
+    return SectionHeader(text, trailing: trailing);
   }
 }
 
-/// Küçük, kenarlıklı etiket.
+/// Küçük, yumuşak dolgulu etiket.
 class Tag extends StatelessWidget {
   const Tag(this.text, {super.key, this.color, this.mono = false});
   final String text;
@@ -67,26 +52,11 @@ class Tag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? Theme.of(context).colorScheme.secondary;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        border: Border.all(color: c.withValues(alpha: 0.6)),
-        borderRadius: BorderRadius.circular(3),
-      ),
-      child: Text(
-        text,
-        style: (mono ? kMono : const TextStyle()).copyWith(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: c,
-        ),
-      ),
-    );
+    return StatusPill(text, color: color, mono: mono);
   }
 }
 
-/// Uyarı şeridi (duraklatılma riski, hata vb.).
+/// Uyarı / bildirim şeridi (duraklatılma riski, onay, hata vb.).
 class NoticeStrip extends StatelessWidget {
   const NoticeStrip({
     super.key,
@@ -104,39 +74,46 @@ class NoticeStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     final color = ok
-        ? StatusColors.ok(context)
+        ? c.accentGreen
         : error
-            ? Theme.of(context).colorScheme.error
-            : StatusColors.warn(context);
+            ? c.accentRed
+            : c.accentAmber;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        border: Border(left: BorderSide(color: color, width: 4)),
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppTheme.inputRadius),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(ok ? Icons.check_circle_outline : Icons.warning_amber_rounded,
-              color: color, size: 20),
+          Icon(
+            ok ? Icons.check_circle_outline_rounded : Icons.warning_amber_rounded,
+            color: color,
+            size: 20,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (title != null)
-                  Text(title!,
-                      style: TextStyle(fontWeight: FontWeight.w800, color: color)),
-                Text(text),
+                  Text(
+                    title!,
+                    style: TextStyle(fontWeight: FontWeight.w700, color: color),
+                  ),
+                Text(text, style: TextStyle(color: c.textPrimary)),
               ],
             ),
           ),
           if (onDismiss != null)
             IconButton(
               onPressed: onDismiss,
-              icon: const Icon(Icons.close, size: 18),
+              icon: Icon(Icons.close_rounded, size: 18, color: c.textSecondary),
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               padding: EdgeInsets.zero,
               visualDensity: VisualDensity.standard,
@@ -147,46 +124,56 @@ class NoticeStrip extends StatelessWidget {
   }
 }
 
-/// Üst bilgi şeridi: Kullanılabilir Puan / Kilitli Puan / Güven Skoru.
+/// Üst özet şeridi: Kullanılabilir Puan / Kilitli Puan / Güven Skoru.
 class WalletBar extends StatelessWidget {
   const WalletBar({super.key});
 
   @override
   Widget build(BuildContext context) {
     final w = context.app.wallet;
+    final c = AppColors.of(context);
     final divider = Container(
       width: 1,
       height: 36,
-      color: Theme.of(context).colorScheme.outline,
+      color: c.borderSubtle,
     );
-    return Panel(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+    return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
       child: Row(
         children: [
-          _cell(context, context.t('wallet.available'), '${w.available}'),
+          _cell(context, context.t('wallet.available'), '${w.available}',
+              c.accentAmber),
           divider,
-          _cell(context, context.t('wallet.locked'), '${w.locked}'),
+          _cell(context, context.t('wallet.locked'), '${w.locked}',
+              c.accentBlueLight),
           divider,
-          _cell(context, context.t('wallet.trust'), '${w.trust}%'),
+          _cell(context, context.t('wallet.trust'), '${w.trust}%',
+              c.accentGreen),
         ],
       ),
     );
   }
 
-  Widget _cell(BuildContext context, String label, String value) {
+  Widget _cell(BuildContext context, String label, String value, Color accent) {
+    final c = AppColors.of(context);
     return Expanded(
       child: Column(
         children: [
-          Text(value,
-              style: kMono.copyWith(fontSize: 22, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 2),
+          Text(
+            value,
+            style: kMono.copyWith(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: accent,
+            ),
+          ),
+          const SizedBox(height: 3),
           Text(
             label,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11,
-              color: Theme.of(context).colorScheme.secondary,
-            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, color: c.textSecondary),
           ),
         ],
       ),
@@ -195,29 +182,44 @@ class WalletBar extends StatelessWidget {
 }
 
 class KeyValueRow extends StatelessWidget {
-  const KeyValueRow(this.label, this.value, {super.key, this.mono = false});
+  const KeyValueRow(
+    this.label,
+    this.value, {
+    super.key,
+    this.mono = false,
+    this.singleLineValue = false,
+  });
+
   final String label;
   final String value;
   final bool mono;
+  final bool singleLineValue;
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Text(label,
-                style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            flex: 4,
+            child: Text(label, style: TextStyle(color: c.textSecondary)),
           ),
           const SizedBox(width: 12),
-          Flexible(
+          Expanded(
+            flex: 5,
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: (mono ? kMono : const TextStyle())
-                  .copyWith(fontWeight: FontWeight.w700),
+              maxLines: singleLineValue ? 1 : null,
+              overflow: singleLineValue ? TextOverflow.ellipsis : null,
+              softWrap: !singleLineValue,
+              style: (mono ? kMono : const TextStyle()).copyWith(
+                fontWeight: FontWeight.w700,
+                color: c.textPrimary,
+              ),
             ),
           ),
         ],

@@ -14,6 +14,15 @@ enum AppLang {
   final String code;
 }
 
+enum AppLangPreference {
+  system('system'),
+  tr('tr'),
+  en('en');
+
+  const AppLangPreference(this.code);
+  final String code;
+}
+
 enum VerificationMode { screenshotOcr, sdkCode }
 
 enum TestStatus { active, completed, eliminated, left }
@@ -44,6 +53,9 @@ class Listing {
     required this.playUrl,
     this.isOwn = false,
     this.tier = ListingTier.free,
+    this.iconIndex,
+    this.colorIndex,
+    this.isPaused = false,
   });
 
   final String id;
@@ -60,6 +72,9 @@ class Listing {
   final String playUrl;
   final bool isOwn;
   final ListingTier tier;
+  final int? iconIndex;
+  final int? colorIndex;
+  bool isPaused;
 
   bool get hasFreeSlot => filledSlots < totalSlots;
 
@@ -159,6 +174,9 @@ class Tester {
     this.dHash,
     this.pendingCheckpoint,
     this.escrowSession,
+    this.completedDays = 1,
+    this.feedbackNote,
+    this.crashNote = CrashReport.none,
   });
 
   final String id;
@@ -169,6 +187,60 @@ class Tester {
   String? dHash;
   int? pendingCheckpoint;
   EscrowSession? escrowSession;
+  int completedDays;
+  String? feedbackNote;
+  CrashReport crashNote;
+}
+
+enum BetaGroupStatus { open, active, completed }
+
+class GroupMemberApp {
+  const GroupMemberApp({
+    required this.listingId,
+    required this.appName,
+    required this.categoryKey,
+    this.iconIndex,
+    this.colorIndex,
+    this.joinedByMe = false,
+  });
+
+  final String listingId;
+  final String appName;
+  final String categoryKey;
+  final int? iconIndex;
+  final int? colorIndex;
+  final bool joinedByMe;
+}
+
+class BetaGroup {
+  BetaGroup({
+    required this.id,
+    required this.number,
+    required this.status,
+    required this.targetSlots,
+    required this.minActiveTarget,
+    required this.currentDay,
+    required this.totalDays,
+    required List<GroupMemberApp> members,
+  }) : members = List.of(members);
+
+  final String id;
+  final int number;
+  BetaGroupStatus status;
+  final int targetSlots;
+  final int minActiveTarget;
+  int currentDay;
+  final int totalDays;
+  final List<GroupMemberApp> members;
+
+  int get filledCount => members.length;
+  int get emptyCount => (targetSlots - members.length).clamp(0, targetSlots);
+  bool get isOpen =>
+      status == BetaGroupStatus.open && filledCount < targetSlots;
+  bool get hasMyApp => members.any((m) => m.joinedByMe);
+
+  String codeLabel(AppLang lang) =>
+      '${lang == AppLang.tr ? 'Grup' : 'Group'} #${number.toString().padLeft(2, '0')}';
 }
 
 class Wallet {

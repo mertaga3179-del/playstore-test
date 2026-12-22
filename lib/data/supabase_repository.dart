@@ -88,7 +88,7 @@ class SupabaseRepository implements Repository {
         'pool_tier': listing.tier == ListingTier.paidV2 ? 'paid' : 'community',
         'reward_points': listing.reward,
         'target_slots': listing.totalSlots,
-        'is_paused': false,
+        'is_paused': listing.isPaused,
       });
     } on sb.PostgrestException catch (e) {
       throw RepositoryFailure('error.rpc', e.message);
@@ -96,6 +96,28 @@ class SupabaseRepository implements Repository {
       throw const RepositoryFailure('error.network');
     }
   }
+
+  @override
+  Future<void> setMyListingPaused(String listingId,
+      {required bool paused}) async {
+    final uid = _uid;
+    if (uid == null) return;
+    try {
+      await _client
+          .from('listings')
+          .update({'is_paused': paused})
+          .eq('id', listingId)
+          .eq('owner_id', uid);
+    } catch (_) {
+      // Ağ hatasında arayüz akışı kırılmaz.
+    }
+  }
+
+  @override
+  Future<List<BetaGroup>> fetchGroups() async => const [];
+
+  @override
+  Future<BetaGroup?> joinGroup(String groupId, Listing myListing) async => null;
 
   @override
   Future<List<Tester>> fetchTesters(String listingId) async {

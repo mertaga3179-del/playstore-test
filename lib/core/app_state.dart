@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart' show Locale, ThemeMode;
 
 import '../data/repository.dart';
 import '../models/models.dart';
@@ -38,6 +38,7 @@ class AppState extends ChangeNotifier {
     AuthRepository? auth,
     NotificationScheduler? notifications,
     AdService? adService,
+    this.systemLocale,
   })  : prefs = prefs ?? InMemoryPreferencesStore(),
         auth = auth ??
             MockAuthRepository(
@@ -59,21 +60,28 @@ class AppState extends ChangeNotifier {
   final NotificationScheduler notifications;
   final AdService adService;
   final VerificationService verification;
+  final Locale? systemLocale;
   final Random _rnd = Random();
 
+  AppLangPreference langPreference = AppLangPreference.system;
   AppLang lang = AppLang.tr;
-  ThemeMode themeMode = ThemeMode.light;
+
+  /// Varsayılan modern koyu tema.
+  ThemeMode themeMode = ThemeMode.dark;
   bool remindersEnabled = true;
   bool onboardingSeen = false;
   AuthUser? currentUser;
   String? persistedSessionSummary;
 
   int tab = 0;
+  int addListingSignal = 0;
   String? reportTestId;
 
   List<Listing> pool = [];
   List<Listing> myListings = [];
+  List<BetaGroup> groups = [];
   List<ActiveTest> tests = [];
+  Set<int> playConsoleSteps = {};
   final Map<String, List<Tester>> testers = {};
   final List<AppNotice> notices = [];
   final Set<String> _reportedTargets = {};
@@ -81,24 +89,38 @@ class AppState extends ChangeNotifier {
   bool isLoading = false;
   String? loadErrorKey;
   bool _permissionAsked = false;
+  bool _secondaryInitialized = false;
 
   Clock get clock => repo.clock;
   DateTime get now => clock.now();
   bool get isSignedIn => currentUser != null;
 
-  Future<void> init() async {
+  /// Cihaz sistem dilini çözer (`tr` -> Türkçe, diğer tüm diller -> İngilizce).
+  AppLang resolveSystemLang() {
+    final locale = systemLocale ?? PlatformDispatcher.instance.locale;
+    return locale.languageCode.toLowerCase() == 'tr' ? AppLang.tr : AppLang.en;
+  }
+
+  /// İlk açılışta yalnızca zorunlu tercihleri ve yerel oturumu okur.
+  /// `deferSecondary == true` iken bildirim ve ağ kurulumu ilk kareden sonra çalışır.
+  Future<void> init({bool deferSecondary = false}) async {
     final savedLang = await prefs.getString(PrefKeys.lang);
-    if (savedLang == AppLang.en.code) {
+    if (savedLang == AppLangPreference.en.code) {
+      langPreference = AppLangPreference.en;
       lang = AppLang.en;
-    } else if (savedLang == AppLang.tr.code) {
+    } else if (savedLang == AppLangPreference.tr.code) {
+      langPreference = AppLangPreference.tr;
       lang = AppLang.tr;
+    } else {
+      langPreference = AppLangPreference.system;
+      lang = resolveSystemLang();
     }
 
     final savedTheme = await prefs.getString(PrefKeys.theme);
-    if (savedTheme == 'dark') {
-      themeMode = ThemeMode.dark;
-    } else if (savedTheme == 'light') {
+    if (savedTheme == 'light') {
       themeMode = ThemeMode.light;
+    } else {
+      themeMode = ThemeMode.dark;
     }
 
     final savedReminders = await prefs.getBool(PrefKeys.remindersEnabled);
@@ -107,11 +129,38 @@ class AppState extends ChangeNotifier {
     final savedOnboarding = await prefs.getBool(PrefKeys.onboardingSeen);
     if (savedOnboarding != null) onboardingSeen = savedOnboarding;
 
+    final savedGuide = await prefs.getString(PrefKeys.playConsoleGuideSteps);
+    if (savedGuide != null && savedGuide.isNotEmpty) {
+      playConsoleSteps = savedGuide
+          .split(',')
+          .map(int.tryParse)
+          .whereType<int>()
+          .where((i) => i >= 0 && i < 4)
+          .toSet();
+    }
+
     persistedSessionSummary = await prefs.getString(PrefKeys.sessionSummary);
     currentUser = await auth.currentUser();
 
-    await notifications.init();
-    await adService.init();
+    if (!deferSecondary) {
+      await initSecondary();
+    }
+  }
+
+  /// İlk kare çizildikten sonra bildirim, reklam ve ilk veri yüklemesini güvenli yürütür.
+  Future<void> initSecondary() async {
+    if (_secondaryInitialized) return;
+    _secondaryInitialized = true;
+    try {
+      await notifications.init();
+    } catch (e, st) {
+      AppLogger.error('notifications.init failed', error: e, stackTrace: st);
+    }
+    try {
+      await adService.init();
+    } catch (e, st) {
+      AppLogger.error('adService.init failed', error: e, stackTrace: st);
+    }
     await refreshData();
   }
 
@@ -133,6 +182,7 @@ class AppState extends ChangeNotifier {
   Future<void> _loadRepoData() async {
     pool = await repo.fetchPool();
     myListings = await repo.fetchMyListings();
+    groups = await repo.fetchGroups();
     tests = await repo.fetchActiveTests();
     wallet = await repo.fetchWallet();
     testers.clear();
@@ -211,14 +261,21 @@ class AppState extends ChangeNotifier {
     reportTestId = null;
     tab = 0;
     persistedSessionSummary = null;
+    playConsoleSteps = {};
     await prefs.remove(PrefKeys.sessionSummary);
+    await prefs.remove(PrefKeys.playConsoleGuideSteps);
     notifyListeners();
   }
 
   // ---- Ayarlar ----
-  Future<void> setLang(AppLang value) async {
-    lang = value;
-    await prefs.setString(PrefKeys.lang, value.code);
+  Future<void> setLangPreference(AppLangPreference pref) async {
+    langPreference = pref;
+    lang = switch (pref) {
+      AppLangPreference.system => resolveSystemLang(),
+      AppLangPreference.tr => AppLang.tr,
+      AppLangPreference.en => AppLang.en,
+    };
+    await prefs.setString(PrefKeys.lang, pref.code);
     if (remindersEnabled) {
       for (final t in tests) {
         if (t.status == TestStatus.active) {
@@ -232,6 +289,10 @@ class AppState extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  Future<void> setLang(AppLang value) => setLangPreference(
+        value == AppLang.tr ? AppLangPreference.tr : AppLangPreference.en,
+      );
 
   Future<void> setDark(bool dark) async {
     themeMode = dark ? ThemeMode.dark : ThemeMode.light;
@@ -265,6 +326,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Keşfet'teki "Uygulamanı listeye ekle" kartından Uygulamalarım ekleme formunu açar.
+  void requestAddListing() {
+    tab = 2;
+    addListingSignal++;
+    notifyListeners();
+  }
+
   void openReport(String testId) {
     reportTestId = testId;
     tab = 3;
@@ -281,6 +349,21 @@ class AppState extends ChangeNotifier {
 
   bool get hasDelayedTest =>
       tests.any((t) => t.status == TestStatus.active && t.isDelayed);
+
+  /// Aktif testlerde açık veya gecikmede bir kontrol ya da bekleyen bildirim var mı?
+  bool get hasPendingAlert {
+    if (notices.isNotEmpty) return true;
+    for (final t in tests) {
+      if (t.status != TestStatus.active) continue;
+      final cp = t.nextCheckpoint;
+      if (cp == null) continue;
+      final st = t.stateOf(cp);
+      if (st == CheckpointState.open || st == CheckpointState.delayed) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   /// Kendi ilanına yeni testçi alımı duruyor mu (3 günden fazla geciken görev).
   bool get listingPaused =>
@@ -478,6 +561,39 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
     return result;
+  }
+
+  // ---- Play Console Kurulum Rehberi & Gruplar & Uygulamalarım ----
+  int get playConsoleCompletedCount => playConsoleSteps.length;
+  bool get isPlayConsoleReady => playConsoleSteps.length >= 4;
+
+  Future<void> togglePlayConsoleStep(int index) async {
+    if (index < 0 || index >= 4) return;
+    final next = Set<int>.of(playConsoleSteps);
+    if (next.contains(index)) {
+      next.remove(index);
+    } else {
+      next.add(index);
+    }
+    playConsoleSteps = next;
+    final encoded = (next.toList()..sort()).join(',');
+    await prefs.setString(PrefKeys.playConsoleGuideSteps, encoded);
+    notifyListeners();
+  }
+
+  Future<bool> joinGroupWithApp(BetaGroup group, Listing myListing) async {
+    final updated = await repo.joinGroup(group.id, myListing);
+    if (updated == null) return false;
+    groups = await repo.fetchGroups();
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> toggleMyListingPaused(Listing listing) async {
+    final next = !listing.isPaused;
+    listing.isPaused = next;
+    await repo.setMyListingPaused(listing.id, paused: next);
+    notifyListeners();
   }
 
   // ---- Geliştirici paneli ----

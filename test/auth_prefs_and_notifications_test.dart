@@ -7,7 +7,7 @@ import 'package:betakilit/core/services/preferences_store.dart';
 import 'package:betakilit/data/mock_repository.dart';
 import 'package:betakilit/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart' show Locale, ThemeMode;
 
 void main() {
   final t0 = DateTime.utc(2026, 4, 1, 9, 0);
@@ -26,15 +26,17 @@ void main() {
           clock: clock,
         ),
         notifications: MockNotificationScheduler(clock: clock),
+        systemLocale: const Locale('tr'),
       );
       await app1.init();
+      expect(app1.langPreference, AppLangPreference.system);
       expect(app1.lang, AppLang.tr);
-      expect(app1.themeMode, ThemeMode.light);
+      expect(app1.themeMode, ThemeMode.dark);
       expect(app1.onboardingSeen, isFalse);
 
       await app1.completeOnboarding();
       await app1.setLang(AppLang.en);
-      await app1.setDark(true);
+      await app1.setDark(false);
       await app1.setRemindersEnabled(false);
       await app1.signInWithGoogle();
 
@@ -47,12 +49,14 @@ void main() {
           clock: clock,
         ),
         notifications: MockNotificationScheduler(clock: clock),
+        systemLocale: const Locale('tr'),
       );
       await app2.init();
 
       expect(app2.onboardingSeen, isTrue);
+      expect(app2.langPreference, AppLangPreference.en);
       expect(app2.lang, AppLang.en);
-      expect(app2.themeMode, ThemeMode.dark);
+      expect(app2.themeMode, ThemeMode.light);
       expect(app2.remindersEnabled, isFalse);
       expect(app2.isSignedIn, isTrue);
       expect(app2.persistedSessionSummary, isNotNull);

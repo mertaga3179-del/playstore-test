@@ -3,12 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_config.dart';
 import '../../core/app_scope.dart';
 import '../../core/legal/legal_documents.dart';
-import '../../core/theme.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets.dart';
-import '../../models/models.dart';
 import '../legal/legal_screen.dart';
 
-/// Sade yerel giriş ve kayıt ekranı (`AuthRepository` soyutlaması üzerinde).
+/// Koyu temalı, sade ve ürün kalitesinde giriş / kayıt ekranı.
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
 
@@ -19,6 +18,7 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   bool _isRegister = false;
   bool _busy = false;
+  bool _obscurePassword = true;
   String? _error;
 
   final _name = TextEditingController();
@@ -77,139 +77,254 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.app;
-    final cs = Theme.of(context).colorScheme;
+    final c = AppColors.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(AppConfig.appName),
-        actions: [
-          TextButton(
-            onPressed: () =>
-                app.setLang(app.lang == AppLang.tr ? AppLang.en : AppLang.tr),
-            child: Text(
-              app.lang == AppLang.tr ? 'EN' : 'TR',
-              style: kMono.copyWith(fontWeight: FontWeight.w800),
-            ),
-          ),
-          IconButton(
-            tooltip: context.t('settings.dark'),
-            icon: Icon(
-              app.themeMode == ThemeMode.dark
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-              size: 20,
-            ),
-            onPressed: () => app.setDark(app.themeMode != ThemeMode.dark),
-          ),
-        ],
-      ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text(
-              context.t('auth.heading'),
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.3,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: (constraints.maxHeight - 48).clamp(0.0, double.infinity),
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                c.accentBlue,
+                                c.surfaceElevated,
+                              ],
+                            ),
+                            border: Border.all(
+                              color: c.accentBlue.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.verified_user_rounded,
+                            color: Colors.white,
+                            size: 30,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        AppConfig.appName,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                          color: c.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        context.t('auth.subheading'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.4,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      AppCard(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: c.scaffold,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: c.borderSubtle),
+                              ),
+                              child: Row(
+                                children: [
+                                  _AuthTabPill(
+                                    label: context.t('auth.signIn'),
+                                    selected: !_isRegister,
+                                    onTap: () => setState(() {
+                                      _isRegister = false;
+                                      _error = null;
+                                    }),
+                                  ),
+                                  _AuthTabPill(
+                                    label: context.t('auth.register'),
+                                    selected: _isRegister,
+                                    onTap: () => setState(() {
+                                      _isRegister = true;
+                                      _error = null;
+                                    }),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            if (_error != null) NoticeStrip(text: _error!, error: true),
+                            if (_isRegister) ...[
+                              TextField(
+                                controller: _name,
+                                textInputAction: TextInputAction.next,
+                                decoration: InputDecoration(
+                                  prefixIcon:
+                                      const Icon(Icons.person_outline_rounded),
+                                  labelText: context.t('auth.name'),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                            TextField(
+                              controller: _email,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              decoration: InputDecoration(
+                                prefixIcon:
+                                    const Icon(Icons.mail_outline_rounded),
+                                labelText: context.t('auth.email'),
+                                hintText: context.t('auth.emailHint'),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: _password,
+                              obscureText: _obscurePassword,
+                              onSubmitted: (_) => _busy ? null : _submitEmail(),
+                              decoration: InputDecoration(
+                                prefixIcon:
+                                    const Icon(Icons.lock_outline_rounded),
+                                suffixIcon: IconButton(
+                                  onPressed: () => setState(
+                                    () => _obscurePassword = !_obscurePassword,
+                                  ),
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined,
+                                    size: 20,
+                                  ),
+                                ),
+                                labelText: context.t('auth.password'),
+                                helperText: context.t('auth.passwordHint'),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            PrimaryActionButton(
+                              label: context.t(
+                                  _isRegister ? 'auth.register' : 'auth.signIn'),
+                              busy: _busy,
+                              onPressed: _busy ? null : _submitEmail,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(child: Divider(color: c.borderSubtle)),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(
+                              context.t('auth.or'),
+                              style: TextStyle(fontSize: 12, color: c.textMuted),
+                            ),
+                          ),
+                          Expanded(child: Divider(color: c.borderSubtle)),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      OutlinedButton.icon(
+                        onPressed: _busy ? null : _googleSignIn,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(double.infinity, 50),
+                          shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.controlRadius),
+                          ),
+                        ),
+                        icon: const Icon(Icons.g_mobiledata_rounded, size: 24),
+                        label: Text(context.t('auth.google')),
+                      ),
+                      const SizedBox(height: 20),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6,
+                        children: [
+                          TextButton(
+                            onPressed: () =>
+                                _openLegal(LegalDocType.privacyPolicy),
+                            child: Text(context.t('legal.privacy')),
+                          ),
+                          Text('·', style: TextStyle(color: c.textMuted)),
+                          TextButton(
+                            onPressed: () => _openLegal(LegalDocType.termsOfUse),
+                            child: Text(context.t('legal.terms')),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              context.t('auth.subheading'),
-              style: TextStyle(color: cs.secondary),
-            ),
-            const SizedBox(height: 16),
-            SegmentedButton<bool>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: false, label: Text(context.t('auth.signIn'))),
-                ButtonSegment(value: true, label: Text(context.t('auth.register'))),
-              ],
-              selected: {_isRegister},
-              onSelectionChanged: (s) => setState(() {
-                _isRegister = s.first;
-                _error = null;
-              }),
-            ),
-            const SizedBox(height: 14),
-            if (_error != null) NoticeStrip(text: _error!, error: true),
-            Panel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_isRegister) ...[
-                    TextField(
-                      controller: _name,
-                      textInputAction: TextInputAction.next,
-                      decoration:
-                          InputDecoration(labelText: context.t('auth.name')),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  TextField(
-                    controller: _email,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(
-                      labelText: context.t('auth.email'),
-                      hintText: 'dev@example.com',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _password,
-                    obscureText: true,
-                    onSubmitted: (_) => _busy ? null : _submitEmail(),
-                    decoration: InputDecoration(
-                      labelText: context.t('auth.password'),
-                      helperText: context.t('auth.passwordHint'),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: _busy ? null : _submitEmail,
-                      child: Text(context.t(
-                          _isRegister ? 'auth.register' : 'auth.signIn')),
-                    ),
-                  ),
-                ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AuthTabPill extends StatelessWidget {
+  const _AuthTabPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Expanded(
+      child: Material(
+        color: selected ? c.surfaceElevated : Colors.transparent,
+        borderRadius: BorderRadius.circular(9),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(9),
+          child: Container(
+            height: 40,
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? c.textPrimary : c.textSecondary,
               ),
             ),
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _googleSignIn,
-              icon: const Icon(Icons.login, size: 18),
-              label: Text(context.t('auth.google')),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              context.t('auth.googleMockNote'),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: cs.secondary),
-            ),
-            const SizedBox(height: 20),
-            const Divider(),
-            const SizedBox(height: 8),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 12,
-              children: [
-                TextButton(
-                  onPressed: () => _openLegal(LegalDocType.privacyPolicy),
-                  child: Text(context.t('legal.privacy')),
-                ),
-                TextButton(
-                  onPressed: () => _openLegal(LegalDocType.termsOfUse),
-                  child: Text(context.t('legal.terms')),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );

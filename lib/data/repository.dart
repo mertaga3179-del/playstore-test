@@ -10,6 +10,10 @@ abstract class Repository {
   Future<List<Listing>> fetchPool();
   Future<List<Listing>> fetchMyListings();
   Future<void> addMyListing(Listing listing);
+  Future<void> setMyListingPaused(String listingId, {required bool paused});
+
+  Future<List<BetaGroup>> fetchGroups();
+  Future<BetaGroup?> joinGroup(String groupId, Listing myListing);
 
   Future<List<Tester>> fetchTesters(String listingId);
   Future<void> saveTester(String listingId, Tester tester);

@@ -10,6 +10,7 @@ class MockRepository implements Repository {
     final own = _seedOwn();
     _mine.add(own);
     _testers[own.id] = _seedTesters(own.reward);
+    _groups.addAll(_seedGroups(_pool));
   }
 
   @override
@@ -18,6 +19,7 @@ class MockRepository implements Repository {
 
   final List<Listing> _pool = [];
   final List<Listing> _mine = [];
+  final List<BetaGroup> _groups = [];
   final Map<String, List<Tester>> _testers = {};
   final Map<String, ActiveTest> _active = {};
   final Map<String, ContentReport> _reports = {};
@@ -33,6 +35,43 @@ class MockRepository implements Repository {
   Future<void> addMyListing(Listing listing) async {
     _mine.add(listing);
     _testers[listing.id] = [];
+  }
+
+  @override
+  Future<void> setMyListingPaused(String listingId,
+      {required bool paused}) async {
+    for (final l in _mine) {
+      if (l.id == listingId) {
+        l.isPaused = paused;
+      }
+    }
+  }
+
+  @override
+  Future<List<BetaGroup>> fetchGroups() async => List.of(_groups);
+
+  @override
+  Future<BetaGroup?> joinGroup(String groupId, Listing myListing) async {
+    for (final g in _groups) {
+      if (g.id != groupId) continue;
+      if (!g.isOpen) return null;
+      if (g.members.any((m) => m.listingId == myListing.id)) return g;
+      g.members.add(
+        GroupMemberApp(
+          listingId: myListing.id,
+          appName: myListing.name,
+          categoryKey: myListing.categoryKey,
+          iconIndex: myListing.iconIndex,
+          colorIndex: myListing.colorIndex,
+          joinedByMe: true,
+        ),
+      );
+      if (g.filledCount >= g.targetSlots) {
+        g.status = BetaGroupStatus.active;
+      }
+      return g;
+    }
+    return null;
   }
 
   @override
@@ -124,6 +163,9 @@ class MockRepository implements Repository {
       ..addAll(_seedPool());
     _mine.clear();
     _testers.clear();
+    _groups
+      ..clear()
+      ..addAll(_seedGroups(_pool));
     final own = _seedOwn();
     _mine.add(own);
     _testers[own.id] = _seedTesters(own.reward);
@@ -232,18 +274,33 @@ class MockRepository implements Repository {
 
   List<Tester> _seedTesters(int reward) {
     final ids = [4821, 1307, 7764, 2095, 5538, 9012, 3376, 6640, 1189, 8453, 2710, 9967];
+    final feedbackSamples = <int, String>{
+      0: 'Ana sayfa hızlı açılıyor, not ekleme akışı sorunsuz.',
+      1: 'Koyu temada başlık kontrastı gayet net görünüyor.',
+      3: 'Bildirim izni sorulduktan sonra liste biraz geç yenilendi.',
+      6: 'Arama kutusu ve kategori filtreleri akıcı çalışıyor.',
+      11: '14 günlük tüm kontroller tamamlandı, çökme yaşanmadı.',
+    };
     final out = <Tester>[];
     final now = clock.now();
     for (var i = 0; i < ids.length; i++) {
       var status = TesterStatus.active;
       var flagged = false;
       String? reason;
-      VerificationDecision? decision;
+      VerificationDecision? decision = VerificationDecision.passed;
       String? dHash;
       int? pendingCp;
       EscrowSession? session;
-      if (i == 3 || i == 7) status = TesterStatus.delayed;
-      if (i == 10) status = TesterStatus.eliminated;
+      var days = (i == 11) ? 14 : (i % 3 == 0 ? 4 : 7);
+      var crash = i == 3 ? CrashReport.freeze : CrashReport.none;
+      if (i == 3 || i == 7) {
+        status = TesterStatus.delayed;
+        decision = VerificationDecision.passed;
+      }
+      if (i == 10) {
+        status = TesterStatus.eliminated;
+        days = 3;
+      }
       if (i == 5 || i == 8) {
         flagged = true;
         reason = i == 5
@@ -252,6 +309,7 @@ class MockRepository implements Repository {
         decision = VerificationDecision.suspicious;
         dHash = i == 5 ? '8f4c2a91e0b73d52' : '4a91c30f7b2e6d18';
         pendingCp = 4;
+        days = 4;
         session = _seedPendingSession('T-${ids[i]}', reward, now, pendingCp);
       }
       out.add(Tester(
@@ -263,9 +321,71 @@ class MockRepository implements Repository {
         dHash: dHash,
         pendingCheckpoint: pendingCp,
         escrowSession: session,
+        completedDays: days,
+        feedbackNote: feedbackSamples[i],
+        crashNote: crash,
       ));
     }
     return out;
+  }
+
+  static List<BetaGroup> _seedGroups(List<Listing> pool) {
+    final openMembers = <GroupMemberApp>[
+      for (final i in [0, 1, 3, 4, 5])
+        GroupMemberApp(
+          listingId: pool[i].id,
+          appName: pool[i].name,
+          categoryKey: pool[i].categoryKey,
+        ),
+    ];
+
+    const extraNames = [
+      ('g2-1', 'Günlük Plan', 'cat.productivity'),
+      ('g2-2', 'Su Takip', 'cat.health'),
+      ('g2-3', 'Kasa Asistan', 'cat.finance'),
+      ('g2-4', 'Kelime Kartları', 'cat.education'),
+      ('g2-5', 'Sade Sayaç', 'cat.tools'),
+      ('g2-6', 'Yürüyüş Rotam', 'cat.travel'),
+      ('g2-7', 'Bulmaca Evi', 'cat.games'),
+      ('g2-8', 'Ders Programım', 'cat.education'),
+    ];
+    final activeMembers = <GroupMemberApp>[
+      for (final l in pool)
+        GroupMemberApp(
+          listingId: l.id,
+          appName: l.name,
+          categoryKey: l.categoryKey,
+        ),
+      for (final (id, name, cat) in extraNames)
+        GroupMemberApp(
+          listingId: id,
+          appName: name,
+          categoryKey: cat,
+        ),
+    ];
+
+    return [
+      BetaGroup(
+        id: 'group-1',
+        number: 1,
+        status: BetaGroupStatus.open,
+        targetSlots: 16,
+        minActiveTarget: 12,
+        currentDay: 1,
+        totalDays: 14,
+        members: openMembers,
+      ),
+      BetaGroup(
+        id: 'group-2',
+        number: 2,
+        status: BetaGroupStatus.active,
+        targetSlots: 16,
+        minActiveTarget: 12,
+        currentDay: 6,
+        totalDays: 14,
+        members: activeMembers,
+      ),
+    ];
   }
 
   EscrowSession _seedPendingSession(

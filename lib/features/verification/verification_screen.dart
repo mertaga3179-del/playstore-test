@@ -2,15 +2,14 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_scope.dart';
-import '../../core/theme.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/verification/verification_decision_engine.dart';
 import '../../core/verification/verification_service.dart';
 import '../../core/widgets.dart';
 import '../../models/models.dart';
-import '../active_tests/active_tests_screen.dart';
 import 'verification_widgets.dart';
 
-/// Ekran 3 — İlk kurulum doğrulaması (Gün 1, cihaz içi dHash/zaman/OCR).
+/// Ekran 3 — İlk kurulum doğrulaması (Gün 1).
 class VerificationScreen extends StatefulWidget {
   const VerificationScreen({super.key, required this.test});
   final ActiveTest test;
@@ -119,6 +118,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    final c = AppColors.of(context);
     final test = widget.test;
     final done = test.done.containsKey(1);
     final state = test.stateOf(1);
@@ -135,50 +135,45 @@ class _VerificationScreenState extends State<VerificationScreen> {
       appBar: AppBar(title: Text(context.t('verify.title'))),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
           children: [
-            const WalletBar(),
-            const SizedBox(height: 16),
-            Text(test.listing.name,
-                style:
-                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 4),
-            Wrap(spacing: 6, children: [
-              Tag(context.modeLabel(mode)),
-              Tag(context.t('verify.simulated')),
-            ]),
-            SectionTitle(context.t('verify.code')),
-            Panel(
-              child: Column(
-                children: [
-                  Text(
-                    test.sessionCode ?? '—',
-                    style: kMono.copyWith(
-                      fontSize: 44,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 4,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    context.t(mode == VerificationMode.screenshotOcr
-                        ? 'verify.hintOcr'
-                        : 'verify.hintSdk'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        color: Theme.of(context).colorScheme.secondary),
-                  ),
-                  if (!done) ...[
-                    const SizedBox(height: 8),
-                    TextButton.icon(
-                      onPressed: () => app.newSessionCode(test),
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: Text(context.t('verify.newCode')),
-                    ),
-                  ],
-                ],
-              ),
+            CheckpointAppHeader(
+              listing: test.listing,
+              day: test.day,
+              subtitle: context.t('verify.title'),
             ),
+            if (mode == VerificationMode.sdkCode) ...[
+              SectionHeader(context.t('verify.code')),
+              AppCard(
+                child: Column(
+                  children: [
+                    Text(
+                      test.sessionCode ?? '—',
+                      style: kMono.copyWith(
+                        fontSize: 40,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 4,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      context.t('verify.hintSdk'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: c.textSecondary, fontSize: 13),
+                    ),
+                    if (!done) ...[
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        onPressed: () => app.newSessionCode(test),
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: Text(context.t('verify.newCode')),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
             if (_pickError != null) ...[
               const SizedBox(height: 12),
               NoticeStrip(text: _pickError!, error: true),
@@ -188,11 +183,12 @@ class _VerificationScreenState extends State<VerificationScreen> {
                 checkpointDay: 1,
                 outcome: _outcome,
                 busy: _running,
+                pointsForCheckpoint: first,
                 onPickImage: _pickAndVerify,
                 onRunScenario: _runScenario,
               ),
-            SectionTitle(context.t('verify.split')),
-            Panel(
+            SectionHeader(context.t('verify.split')),
+            AppCard(
               child: Column(
                 children: [
                   KeyValueRow(context.t('wallet.available'), '+$first',
@@ -202,18 +198,24 @@ class _VerificationScreenState extends State<VerificationScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            if (done)
-              Panel(
-                borderColor: StatusColors.ok(context),
-                child: Text(
-                    context.t('verify.done', {'a': '$first', 'b': '$rest'})),
-              )
-            else
-              FilledButton(
-                onPressed: canVerify ? _complete : null,
-                child: Text(context.t('verify.complete')),
-              ),
             if (done) ...[
+              AppCard(
+                borderColor: c.accentGreen.withValues(alpha: 0.6),
+                backgroundColor: c.accentGreen.withValues(alpha: 0.08),
+                child: Row(
+                  children: [
+                    Icon(Icons.check_circle_rounded,
+                        color: c.accentGreen, size: 22),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        context.t('verify.done', {'a': '$first', 'b': '$rest'}),
+                        style: TextStyle(color: c.textPrimary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: () {
@@ -222,13 +224,19 @@ class _VerificationScreenState extends State<VerificationScreen> {
                 },
                 child: Text(context.t('verify.back')),
               ),
+            ] else ...[
+              PrimaryActionButton(
+                label: context.t('verify.complete'),
+                onPressed: canVerify ? _complete : null,
+              ),
+              if (!canVerify && !rejected) ...[
+                const SizedBox(height: 10),
+                Text(
+                  context.t('checkin.notOpen'),
+                  style: TextStyle(color: c.textSecondary),
+                ),
+              ],
             ],
-            if (!done && !canVerify && !rejected) ...[
-              const SizedBox(height: 12),
-              Text(context.t('checkin.notOpen')),
-            ],
-            const SizedBox(height: 16),
-            const DayAdvanceButton(),
           ],
         ),
       ),

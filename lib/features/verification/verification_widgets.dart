@@ -2,13 +2,92 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_scope.dart';
-import '../../core/theme.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/verification/verification_decision_engine.dart';
 import '../../core/verification/verification_service.dart';
-import '../../core/widgets.dart';
+import '../../core/widgets/app_icon_badge.dart';
+import '../../models/models.dart';
 
-/// Gün bazlı ekran yönlendirmesi + gerçek ekran görüntüsü seçici +
-/// (yalnızca debug modda) katlanabilir Demo Simülasyon + 3 sonuçlu karar kartı.
+/// Doğrulama ve Ara Kontrol ekranlarının üstündeki kompakt uygulama + gün ilerleme kartı.
+class CheckpointAppHeader extends StatelessWidget {
+  const CheckpointAppHeader({
+    super.key,
+    required this.listing,
+    required this.day,
+    this.subtitle,
+  });
+
+  final Listing listing;
+  final int day;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final clamped = day.clamp(1, 14);
+    final progress = (clamped / 14).clamp(0.07, 1.0);
+
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              AppIconBadge.fromListing(listing, size: 48, radius: 12),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      listing.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle ?? listing.developer,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: c.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatusPill(
+                context.t('discover.dayProgress', {
+                  'a': '$clamped',
+                  'b': '14',
+                }),
+                color: c.accentBlueLight,
+                mono: true,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 5,
+              backgroundColor: c.surfaceElevated,
+              valueColor: AlwaysStoppedAnimation<Color>(c.accentBlue),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 3 adımlı görsel rehber + "Ekran Görüntüsü Seç ve Doğrula" + 3 sonuçlu sade kart +
+/// (yalnızca `kDebugMode` içinde kapalı duran Demo Simülasyon alanı).
 class ScreenshotVerificationSection extends StatelessWidget {
   const ScreenshotVerificationSection({
     super.key,
@@ -17,6 +96,7 @@ class ScreenshotVerificationSection extends StatelessWidget {
     required this.busy,
     required this.onPickImage,
     required this.onRunScenario,
+    this.pointsForCheckpoint,
   });
 
   final int checkpointDay;
@@ -24,49 +104,92 @@ class ScreenshotVerificationSection extends StatelessWidget {
   final bool busy;
   final VoidCallback onPickImage;
   final ValueChanged<VerificationScenario> onRunScenario;
+  final int? pointsForCheckpoint;
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     final promptKey =
         VerificationDecisionEngine.screenPromptKeyForDay(checkpointDay);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionTitle(context.t('verify.screenGuide')),
-        Panel(
-          child: Row(
+        SectionHeader(context.t('verify.stepsTitle')),
+        AppCard(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.screenshot_outlined, size: 20),
-              const SizedBox(width: 10),
-              Expanded(child: Text(context.t(promptKey))),
+              Row(
+                children: [
+                  Icon(Icons.screenshot_outlined,
+                      size: 18, color: c.accentBlueLight),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      context.t(promptKey),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _GuideLine(text: context.t('verify.step1')),
+              const SizedBox(height: 6),
+              _GuideLine(text: context.t('verify.step2')),
+              const SizedBox(height: 6),
+              _GuideLine(text: context.t('verify.step3')),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(Icons.lock_outline_rounded,
+                      size: 14, color: c.accentGreen),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      context.t('verify.privacyNote'),
+                      style: TextStyle(fontSize: 12, color: c.textSecondary),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: busy ? null : onPickImage,
-            icon: const Icon(Icons.photo_library_outlined, size: 18),
-            label: Text(context.t('verify.pickAndVerify')),
-          ),
+        const SizedBox(height: 14),
+        PrimaryActionButton(
+          label: context.t('verify.pickAndVerify'),
+          icon: Icons.photo_library_outlined,
+          busy: busy,
+          onPressed: busy ? null : onPickImage,
         ),
+        if (outcome != null) ...[
+          const SizedBox(height: 14),
+          VerificationOutcomeCard(
+            outcome: outcome!,
+            pointsEarned: pointsForCheckpoint,
+          ),
+        ],
         if (kDebugMode) ...[
-          const SizedBox(height: 10),
-          Panel(
+          const SizedBox(height: 12),
+          AppCard(
             padding: EdgeInsets.zero,
             child: Theme(
               data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(
-                tilePadding: const EdgeInsets.symmetric(horizontal: 12),
-                childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                initiallyExpanded: false,
+                tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+                childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                 title: Text(
                   context.t('verify.demoSimulation'),
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Theme.of(context).colorScheme.secondary,
+                    color: c.textSecondary,
                   ),
                 ),
                 children: [
@@ -89,79 +212,123 @@ class ScreenshotVerificationSection extends StatelessWidget {
             ),
           ),
         ],
-        if (outcome != null) ...[
-          const SizedBox(height: 12),
-          VerificationOutcomeCard(outcome: outcome!),
-        ],
       ],
     );
   }
 }
 
-class VerificationOutcomeCard extends StatelessWidget {
-  const VerificationOutcomeCard({super.key, required this.outcome});
-
-  final VerificationOutcome outcome;
+class _GuideLine extends StatelessWidget {
+  const _GuideLine({required this.text});
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final (Color color, String titleKey, String subtitleKey) =
+    final c = AppColors.of(context);
+    return Text(
+      text,
+      style: TextStyle(fontSize: 13, height: 1.4, color: c.textSecondary),
+    );
+  }
+}
+
+/// 3 sonuçlu sade doğrulama kartı (Doğrulandı / Sistem İncelemesinde / Geçersiz).
+/// Teknik hash/Hamming/OCR iç detayları gösterilmez.
+class VerificationOutcomeCard extends StatelessWidget {
+  const VerificationOutcomeCard({
+    super.key,
+    required this.outcome,
+    this.pointsEarned,
+  });
+
+  final VerificationOutcome outcome;
+  final int? pointsEarned;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final (Color color, IconData icon, String titleKey, String subtitleKey) =
         switch (outcome.decision) {
       VerificationDecision.passed => (
-          StatusColors.ok(context),
+          c.accentGreen,
+          Icons.check_circle_rounded,
           'verify.decision.passed',
           'verify.decision.passedDesc',
         ),
       VerificationDecision.suspicious => (
-          StatusColors.warn(context),
+          c.accentOrange,
+          Icons.schedule_rounded,
           'verify.decision.suspicious',
           'verify.decision.suspiciousDesc',
         ),
       VerificationDecision.rejected => (
-          cs.error,
+          c.accentRed,
+          Icons.error_rounded,
           'verify.decision.rejected',
           'verify.decision.rejectedDesc',
         ),
     };
 
-    return Panel(
-      borderColor: color,
-      child: Column(
+    return AppCard(
+      borderColor: color.withValues(alpha: 0.65),
+      backgroundColor: color.withValues(alpha: 0.08),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Tag(context.t(titleKey), color: color),
-              const Spacer(),
-              Text(
-                'dHash ${outcome.dHash.substring(0, 8)}…',
-                style: kMono.copyWith(fontSize: 11, color: cs.secondary),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            context.t(outcome.reasonCode.l10nKey),
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            context.t(subtitleKey),
-            style: TextStyle(fontSize: 13, color: cs.secondary),
-          ),
-          const SizedBox(height: 8),
-          KeyValueRow(context.t('verify.dhashLabel'), outcome.dHash, mono: true),
-          if (outcome.minHammingDistance != null)
-            KeyValueRow(
-              context.t('verify.hammingLabel'),
-              '${outcome.minHammingDistance} / 64',
-              mono: true,
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(10),
             ),
-          KeyValueRow(
-            context.t('verify.ocrCharsLabel'),
-            '${outcome.ocrCharCount}',
-            mono: true,
+            child: Icon(icon, color: color, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        context.t(titleKey),
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: color,
+                        ),
+                      ),
+                    ),
+                    if (outcome.decision == VerificationDecision.passed &&
+                        pointsEarned != null)
+                      StatusPill(
+                        context.t('discover.points', {'n': '$pointsEarned'}),
+                        color: c.accentGreen,
+                        mono: true,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  context.t(outcome.reasonCode.l10nKey),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: c.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  context.t(subtitleKey),
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.4,
+                    color: c.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

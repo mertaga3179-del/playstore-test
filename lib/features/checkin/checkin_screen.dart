@@ -3,12 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_config.dart';
 import '../../core/app_scope.dart';
-import '../../core/theme.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/verification/verification_decision_engine.dart';
 import '../../core/verification/verification_service.dart';
 import '../../core/widgets.dart';
 import '../../models/models.dart';
 import '../active_tests/active_tests_screen.dart';
+import '../report/qa_reports_screen.dart';
 import '../verification/verification_widgets.dart';
 
 /// Ekran 5 — Ara kontrol ve kısa QA (Gün 4, 7, 11, 14).
@@ -24,7 +25,8 @@ class CheckinScreen extends StatefulWidget {
 class _CheckinScreenState extends State<CheckinScreen> {
   final _feedback = TextEditingController();
   final _picker = ImagePicker();
-  CrashReport? _crash;
+  bool _hadIssue = false;
+  CrashReport _issueKind = CrashReport.freeze;
   bool _usedApp = false;
   bool _running = false;
   VerificationOutcome? _outcome;
@@ -96,8 +98,6 @@ class _CheckinScreenState extends State<CheckinScreen> {
     String? err;
     if (!_usedApp) {
       err = context.t('checkin.errUsed');
-    } else if (_qaRequired && _crash == null) {
-      err = context.t('checkin.errCrash');
     } else if (_qaRequired && text.length < AppConfig.minFeedbackChars) {
       err = context.t('checkin.errFeedback',
           {'n': '${AppConfig.minFeedbackChars}'});
@@ -140,7 +140,7 @@ class _CheckinScreenState extends State<CheckinScreen> {
       widget.checkpoint,
       CheckinEntry(
         day: widget.checkpoint,
-        crash: _crash ?? CrashReport.none,
+        crash: _hadIssue ? _issueKind : CrashReport.none,
         feedback: text,
         dHash: outcome?.dHash,
         verificationDecision: outcome?.decision ?? VerificationDecision.passed,
@@ -152,10 +152,15 @@ class _CheckinScreenState extends State<CheckinScreen> {
       return;
     }
     final finished = widget.test.status == TestStatus.completed;
-    navigator.pop();
     if (finished) {
       app.openReport(widget.test.id);
+      navigator.pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => QaReportsScreen(initialListingId: widget.test.id),
+        ),
+      );
     } else {
+      navigator.pop();
       app.goTab(1);
     }
     messenger.showSnackBar(SnackBar(content: Text(msg)));
@@ -163,6 +168,7 @@ class _CheckinScreenState extends State<CheckinScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     final test = widget.test;
     final cp = widget.checkpoint;
     final state = test.stateOf(cp);
@@ -177,27 +183,26 @@ class _CheckinScreenState extends State<CheckinScreen> {
       appBar: AppBar(title: Text(context.t('checkin.title', {'d': '$cp'}))),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
           children: [
-            const WalletBar(),
-            const SizedBox(height: 16),
-            Text(test.listing.name,
-                style:
-                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            CheckpointAppHeader(
+              listing: test.listing,
+              day: cp,
+              subtitle: countdownText(context, test),
+            ),
             const SizedBox(height: 12),
-            StepBar(test: test),
-            const SizedBox(height: 12),
-            Panel(
+            AppCard(
+              padding: const EdgeInsets.all(14),
               child: Column(
                 children: [
+                  StepBar(test: test),
+                  const SizedBox(height: 12),
                   KeyValueRow(context.t('checkin.share'),
                       '%${kCheckpointPercent[cp]}',
                       mono: true),
                   KeyValueRow(context.t('checkin.points'),
                       '+$pts ${context.t('common.pts')}',
                       mono: true),
-                  KeyValueRow(
-                      context.t('active.next'), countdownText(context, test)),
                   if (state == CheckpointState.delayed)
                     KeyValueRow(context.t('checkin.extension'),
                         context.t('checkin.extensionUse')),
@@ -212,84 +217,115 @@ class _CheckinScreenState extends State<CheckinScreen> {
               ),
             if (_error != null) NoticeStrip(text: _error!, error: true),
             if (!open)
-              Panel(
-                  child: Text(context.t(state == CheckpointState.done
-                      ? 'checkin.alreadyDone'
-                      : 'checkin.notOpen')))
+              AppCard(
+                child: Text(context.t(state == CheckpointState.done
+                    ? 'checkin.alreadyDone'
+                    : 'checkin.notOpen')),
+              )
             else ...[
               if (_isOcrMode)
                 ScreenshotVerificationSection(
                   checkpointDay: cp,
                   outcome: _outcome,
                   busy: _running,
+                  pointsForCheckpoint: pts,
                   onPickImage: _pickAndVerify,
                   onRunScenario: _runScenario,
                 )
               else ...[
-                SectionTitle(context.t('verify.sdkV2Title')),
-                Panel(
+                SectionHeader(context.t('verify.sdkV2Title')),
+                AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Tag(context.t('mode.sdkCode')),
+                      StatusPill(context.t('verify.sdkV2Title'),
+                          color: c.accentBlueLight),
                       const SizedBox(height: 8),
                       Text(context.t('verify.sdkV2Info')),
                     ],
                   ),
                 ),
               ],
-              SectionTitle(context.t('checkin.qa')),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: _usedApp,
-                onChanged: (v) => setState(() => _usedApp = v ?? false),
-                title: Text(context.t('checkin.usedApp')),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                context.t(_qaRequired ? 'checkin.crashQ' : 'checkin.crashQOpt'),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              SegmentedButton<CrashReport>(
-                emptySelectionAllowed: true,
-                showSelectedIcon: false,
-                segments: [
-                  for (final c in CrashReport.values)
-                    ButtonSegment(
-                      value: c,
-                      label: Text(context.t('crash.${c.name}')),
+              SectionHeader(context.t('checkin.qa')),
+              AppCard(
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: _usedApp,
+                      onChanged: (v) => setState(() => _usedApp = v ?? false),
+                      title: Text(context.t('checkin.usedApp')),
                     ),
-                ],
-                selected: _crash == null ? <CrashReport>{} : {_crash!},
-                onSelectionChanged: (s) =>
-                    setState(() => _crash = s.isEmpty ? null : s.first),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _feedback,
-                minLines: 4,
-                maxLines: 8,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  labelText: context.t(
-                      _qaRequired ? 'checkin.feedback' : 'checkin.feedbackOpt'),
-                  alignLabelWithHint: true,
-                  helperText: _qaRequired
-                      ? '$len / ${AppConfig.minFeedbackChars}'
-                      : null,
-                  helperStyle: kMono,
+                    Divider(color: c.borderSubtle),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.t('checkin.issueToggle')),
+                      value: _hadIssue,
+                      onChanged: (v) => setState(() => _hadIssue = v),
+                    ),
+                    if (_hadIssue) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        context.t('checkin.issueType'),
+                        style: TextStyle(fontSize: 12, color: c.textSecondary),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<CrashReport>(
+                          showSelectedIcon: false,
+                          segments: [
+                            ButtonSegment(
+                              value: CrashReport.freeze,
+                              label: Text(context.t('crash.freeze')),
+                            ),
+                            ButtonSegment(
+                              value: CrashReport.crash,
+                              label: Text(context.t('crash.crash')),
+                            ),
+                          ],
+                          selected: {_issueKind},
+                          onSelectionChanged: (s) =>
+                              setState(() => _issueKind = s.first),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _feedback,
+                      minLines: 4,
+                      maxLines: 7,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        labelText: context.t(_qaRequired
+                            ? 'checkin.feedback'
+                            : 'checkin.feedbackOpt'),
+                        alignLabelWithHint: true,
+                        helperText: _qaRequired
+                            ? context.t('checkin.minCharsHint', {
+                                'n': '${AppConfig.minFeedbackChars}',
+                                'len': '$len',
+                              })
+                            : null,
+                        helperStyle: kMono.copyWith(
+                          color: _qaRequired && len >= AppConfig.minFeedbackChars
+                              ? c.accentGreen
+                              : c.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),
-              FilledButton(
+              PrimaryActionButton(
+                label: context.t('checkin.submit'),
                 onPressed: rejected ? null : _submit,
-                child: Text(context.t('checkin.submit')),
               ),
             ],
-            const SizedBox(height: 12),
-            const DayAdvanceButton(),
           ],
         ),
       ),

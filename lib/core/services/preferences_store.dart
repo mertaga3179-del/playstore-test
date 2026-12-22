@@ -8,6 +8,7 @@ class PrefKeys {
   static const remindersEnabled = 'betakilit.reminders_enabled';
   static const onboardingSeen = 'betakilit.onboarding_seen';
   static const sessionSummary = 'betakilit.session_summary';
+  static const playConsoleGuideSteps = 'betakilit.play_console_guide_steps';
 }
 
 /// Kalıcı yerel tercih deposu soyutlaması.

@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart'
     show FlutterError, PlatformDispatcher, TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
@@ -15,7 +17,7 @@ import 'core/security/play_integrity_service.dart';
 import 'core/services/app_logger.dart';
 import 'core/services/clock.dart';
 import 'core/services/preferences_store.dart';
-import 'core/theme.dart';
+import 'core/theme/app_theme.dart';
 import 'core/verification/file_screenshot_metadata.dart';
 import 'core/verification/mlkit_ocr_provider.dart';
 import 'core/verification/ocr_provider.dart';
@@ -23,7 +25,6 @@ import 'data/mock_repository.dart';
 import 'data/repository.dart';
 import 'data/supabase_repository.dart';
 import 'features/auth/auth_screen.dart';
-import 'features/onboarding/onboarding_screen.dart';
 import 'features/shell/home_shell.dart';
 
 /// Çift modlu başlatma sonucu: testler ağ çağrısı olmadan mock modunu doğrulayabilir.
@@ -43,15 +44,22 @@ class AppBootstrapResult {
 
 /// Ortam değişkenlerine göre Supabase veya yerel Mock modunu seçer.
 /// `isSupabaseConfigured == false` ise hiçbir ağ çağrısı yapılmaz.
+/// [deferSecondaryInit] `true` olduğunda bildirim, zaman dilimi ve ağ kurulumu
+/// ilk kare çizildikten sonra çalıştırılır (sıfır başlangıç takılması).
 Future<AppBootstrapResult> bootstrapApp({
   bool? useSupabaseOverride,
   PreferencesStore? prefsOverride,
   Clock? clockOverride,
   bool? isProductionOverride,
+  bool deferSecondaryInit = false,
 }) async {
-  final useSupabase = useSupabaseOverride ?? AppConfig.isSupabaseConfigured;
+  var useSupabase = useSupabaseOverride ?? AppConfig.isSupabaseConfigured;
   final isProduction = isProductionOverride ?? AppConfig.isProductionMode();
-  final prefs = prefsOverride ?? await SharedPreferencesStore.create();
+  final prefs = prefsOverride ??
+      await SharedPreferencesStore.create().timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => InMemoryPreferencesStore(),
+      );
 
   final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   final isMobile =
@@ -71,14 +79,22 @@ Future<AppBootstrapResult> bootstrapApp({
   late final AuthRepository auth;
 
   if (useSupabase) {
-    await Supabase.initialize(
-      url: AppConfig.supabaseUrl,
-      publishableKey: AppConfig.supabaseAnonKey,
-    );
-    final client = Supabase.instance.client;
-    clock = clockOverride ?? const SystemUtcClock();
-    repo = SupabaseRepository(client, clock: clock);
-    auth = SupabaseAuthRepository(client, prefs: prefs);
+    try {
+      await Supabase.initialize(
+        url: AppConfig.supabaseUrl,
+        publishableKey: AppConfig.supabaseAnonKey,
+      ).timeout(const Duration(seconds: 5));
+      final client = Supabase.instance.client;
+      clock = clockOverride ?? const SystemUtcClock();
+      repo = SupabaseRepository(client, clock: clock);
+      auth = SupabaseAuthRepository(client, prefs: prefs);
+    } catch (e, st) {
+      AppLogger.error('Supabase.initialize failed', error: e, stackTrace: st);
+      useSupabase = false;
+      clock = clockOverride ?? FakeClock(const SystemUtcClock().now());
+      repo = MockRepository(clock: clock);
+      auth = MockAuthRepository(prefs: prefs, clock: clock);
+    }
   } else {
     clock = clockOverride ?? FakeClock(const SystemUtcClock().now());
     repo = MockRepository(clock: clock);
@@ -98,7 +114,7 @@ Future<AppBootstrapResult> bootstrapApp({
     notifications: notifications,
     adService: adService,
   );
-  await state.init();
+  await state.init(deferSecondary: deferSecondaryInit);
   return AppBootstrapResult(
     state: state,
     integrity: integrity,
@@ -124,8 +140,11 @@ Future<void> main() async {
     );
     return true;
   };
-  final boot = await bootstrapApp();
+  final boot = await bootstrapApp(deferSecondaryInit: true);
   runApp(BetaKilitApp(state: boot.state));
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(boot.state.initSecondary());
+  });
 }
 
 class BetaKilitApp extends StatelessWidget {
@@ -139,14 +158,8 @@ class BetaKilitApp extends StatelessWidget {
       child: Builder(
         builder: (context) {
           final app = context.app;
-          final Widget home;
-          if (!app.onboardingSeen) {
-            home = const OnboardingScreen();
-          } else if (!app.isSignedIn) {
-            home = const AuthScreen();
-          } else {
-            home = const HomeShell();
-          }
+          final Widget home =
+              app.isSignedIn ? const HomeShell() : const AuthScreen();
           return MaterialApp(
             title: AppConfig.appName,
             debugShowCheckedModeBanner: false,

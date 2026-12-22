@@ -83,9 +83,11 @@ class QaReportBuilder {
   static String build(QaReportData data, AppLang lang) {
     final isTr = lang == AppLang.tr;
     final modeText = switch (data.verificationMode) {
-      VerificationMode.screenshotOcr =>
-        isTr ? 'Ekran görüntüsü (OCR + dHash)' : 'Screenshot (OCR + dHash)',
-      VerificationMode.sdkCode => isTr ? 'SDK kodu' : 'SDK code',
+      VerificationMode.screenshotOcr => isTr
+          ? 'Otomatik Ekran Doğrulaması'
+          : 'Automated Screen Verification',
+      VerificationMode.sdkCode =>
+        isTr ? 'Uygulama İçi Doğrulama' : 'In-App Verification',
     };
 
     String crashLabel(CrashReport c) => switch (c) {
