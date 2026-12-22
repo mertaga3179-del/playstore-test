@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BetaKilit — Gizlilik Politikası / Privacy Policy</title>
+  <style>
+    :root {
+      --bg: #f6f7f8;
+      --card: #ffffff;
+      --text: #15181c;
+      --muted: #4b5563;
+      --border: #d5d8db;
+      --accent: #15181c;
+      --accent-fg: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111315;
+        --card: #1a1d20;
+        --text: #e8eaeb;
+        --muted: #b4bbc1;
+        --border: #353a3f;
+        --accent: #e8eaeb;
+        --accent-fg: #111315;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 12px; margin-bottom: 20px;
+      border-bottom: 1px solid var(--border); padding-bottom: 14px;
+    }
+    h1 { font-size: 1.4rem; margin: 0; letter-spacing: -0.02em; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin: 4px 0 0; }
+    .tabs { display: flex; gap: 6px; }
+    button {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 6px 12px; border-radius: 4px; font-weight: 700; cursor: pointer;
+    }
+    button.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    section {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 4px; padding: 16px; margin-bottom: 12px;
+    }
+    h2 { font-size: 1.05rem; margin: 0 0 8px; }
+    p { margin: 0; color: var(--muted); }
+    nav { margin-top: 20px; font-size: 0.9rem; display: flex; gap: 16px; flex-wrap: wrap; }
+    a { color: var(--text); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>BetaKilit</h1>
+        <p class="meta">Kapalı Beta QA Platformu · Closed Beta QA Platform</p>
+      </div>
+      <div class="tabs" role="tablist">
+        <button id="btn-tr" class="active" type="button" onclick="setLang('tr')">Türkçe</button>
+        <button id="btn-en" type="button" onclick="setLang('en')">English</button>
+      </div>
+    </header>
+
+    <article id="lang-tr">
+      <section>
+        <h2>1. Ham Ekran Görüntüleri Saklanmaz</h2>
+        <p>BetaKilit, kontrol günlerinde seçtiğiniz ekran görüntülerinin ham halini kalıcı olarak depolamaz. Doğrulama cihaz içinde 64-bit algısal özet (dHash), UTC zaman damgası ve kısa metin sinyali üzerinden yapılır; yalnızca özet hash ve doğrulama kararı tutulur.</p>
+      </section>
+      <section>
+        <h2>2. 48 Saatlik Geçici Kanıt Temizliği</h2>
+        <p>Geliştirici incelemesine düşen geçici doğrulama kayıtları en geç 48 saat içinde otomatik olarak temizlenir. Süre sonunda geliştirici itirazı yoksa ilgili kontrol otomatik onaylanır.</p>
+      </section>
+      <section>
+        <h2>3. Cihaz Doğrulaması ve Minimum İzinler</h2>
+        <p>Hesap bütünlüğü için üretim sürümünde Google Play Integrity cihaz doğrulaması ve tek yönlü cihaz özeti (device hash) planlanmaktadır. Uygulama; yüklü paket listesi (QUERY_ALL_PACKAGES), kullanım istatistiği (UsageStatsManager), geniş galeri tarama veya kesin zamanlı alarm izinlerini istemez. Ekran görüntüsü yalnızca kullanıcının seçtiği dosya üzerinden Android Photo Picker ile okunur.</p>
+      </section>
+      <section>
+        <h2>4. Hesap Silme ve İletişim</h2>
+        <p>Ayarlar &gt; Hesabı Sil üzerinden hesabınızı, yerel oturum verilerinizi ve planlı bildirimlerinizi istediğiniz zaman silebilirsiniz. Destek e-postası: <strong>destek@example.com</strong> (yayın öncesi güncellenecek).</p>
+      </section>
+    </article>
+
+    <article id="lang-en" hidden>
+      <section>
+        <h2>1. Raw Screenshots Are Not Permanently Stored</h2>
+        <p>BetaKilit does not permanently store raw screenshots selected during check days. Verification runs on-device using a 64-bit perceptual hash (dHash), UTC timestamp, and brief text signal; only the summary hash and verification decision are retained.</p>
+      </section>
+      <section>
+        <h2>2. 48-Hour Temporary Evidence Purge</h2>
+        <p>Any temporary evidence record routed to developer review expires and is automatically purged within 48 hours. If uncontested after 48 hours, the checkpoint is auto-approved.</p>
+      </section>
+      <section>
+        <h2>3. Device Integrity &amp; Minimal Permissions</h2>
+        <p>Production releases plan to use Google Play Integrity and a one-way device hash to protect test integrity. The app never requests QUERY_ALL_PACKAGES, UsageStatsManager, broad gallery scanning, or exact alarm permissions. Screenshots are read solely via Android Photo Picker when selected by the user.</p>
+      </section>
+      <section>
+        <h2>4. Account Deletion &amp; Contact</h2>
+        <p>You can delete your account, local session data, and scheduled reminders anytime under Settings &gt; Delete Account. Support email: <strong>destek@example.com</strong> (update before production launch).</p>
+      </section>
+    </article>
+
+    <nav>
+      <a href="privacy.html">Gizlilik / Privacy</a>
+      <a href="terms.html">Koşullar / Terms</a>
+      <a href="delete-account.html">Hesap Silme / Delete Account</a>
+    </nav>
+  </main>
+  <script>
+    function setLang(l) {
+      document.getElementById('lang-tr').hidden = l !== 'tr';
+      document.getElementById('lang-en').hidden = l !== 'en';
+      document.getElementById('btn-tr').className = l === 'tr' ? 'active' : '';
+      document.getElementById('btn-en').className = l === 'en' ? 'active' : '';
+      document.documentElement.lang = l;
+    }
+  </script>
+</body>
+</html>

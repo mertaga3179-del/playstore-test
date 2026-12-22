@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimalist kilit halkası (safe zone içinde) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#E8EAEB"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:pathData="M42,48V40C42,33.4 47.4,28 54,28C60.6,28 66,33.4 66,40V48" />
+    <!-- Kilit gövdesi (keskin geometrik) -->
+    <path
+        android:fillColor="#F6F7F8"
+        android:pathData="M35,48H73C75.2,48 77,49.8 77,52V73C77,75.2 75.2,77 73,77H35C32.8,77 31,75.2 31,73V52C31,49.8 32.8,48 35,48Z" />
+    <!-- QA onay işareti -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1B7F5B"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M45,62.5L51.5,69L64,56" />
+</vector>

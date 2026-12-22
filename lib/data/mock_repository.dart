@@ -1,0 +1,299 @@
+import '../core/services/clock.dart';
+import '../core/services/escrow_engine.dart';
+import '../models/models.dart';
+import 'repository.dart';
+
+/// Bellekte çalışan sahte veri kaynağı (Aşama 1).
+class MockRepository implements Repository {
+  MockRepository({required this.clock}) : engine = EscrowEngine(clock) {
+    _pool.addAll(_seedPool());
+    final own = _seedOwn();
+    _mine.add(own);
+    _testers[own.id] = _seedTesters(own.reward);
+  }
+
+  @override
+  final Clock clock;
+  final EscrowEngine engine;
+
+  final List<Listing> _pool = [];
+  final List<Listing> _mine = [];
+  final Map<String, List<Tester>> _testers = {};
+  final Map<String, ActiveTest> _active = {};
+  final Map<String, ContentReport> _reports = {};
+  Wallet _wallet = Wallet();
+
+  @override
+  Future<List<Listing>> fetchPool() async => List.of(_pool);
+
+  @override
+  Future<List<Listing>> fetchMyListings() async => List.of(_mine);
+
+  @override
+  Future<void> addMyListing(Listing listing) async {
+    _mine.add(listing);
+    _testers[listing.id] = [];
+  }
+
+  @override
+  Future<List<Tester>> fetchTesters(String listingId) async =>
+      _testers[listingId] ?? [];
+
+  @override
+  Future<void> saveTester(String listingId, Tester tester) async {
+    final list = _testers.putIfAbsent(listingId, () => []);
+    final i = list.indexWhere((t) => t.id == tester.id);
+    if (i >= 0) {
+      list[i] = tester;
+    } else {
+      list.add(tester);
+    }
+  }
+
+  @override
+  Future<List<EscrowEvent>> reviewTesterSubmission(
+    String listingId,
+    Tester tester, {
+    required bool approve,
+  }) async {
+    final events = <EscrowEvent>[];
+    final session = tester.escrowSession;
+    final cp = tester.pendingCheckpoint;
+    if (session != null && cp != null) {
+      events.addAll(
+        approve
+            ? engine.approveSubmission(session, cp)
+            : engine.objectSubmission(session, cp),
+      );
+    }
+    tester.flagged = false;
+    tester.flagReasonKey = null;
+    tester.verificationDecision =
+        approve ? VerificationDecision.passed : VerificationDecision.rejected;
+    tester.status = approve ? TesterStatus.active : TesterStatus.eliminated;
+    await saveTester(listingId, tester);
+    return events;
+  }
+
+  @override
+  Future<List<ActiveTest>> fetchActiveTests() async => _active.values.toList();
+
+  @override
+  Future<ActiveTest> joinListing(Listing listing) async {
+    final session = engine.join(id: listing.id, reward: listing.reward);
+    final test = ActiveTest(listing: listing, session: session);
+    _active[listing.id] = test;
+    return test;
+  }
+
+  @override
+  Future<SubmitResult> submitCheckpoint(
+      ActiveTest test, int checkpoint, CheckinEntry entry) async {
+    final result = engine.submitCheckpoint(test.session, checkpoint);
+    if (result.accepted) test.done[checkpoint] = entry;
+    return result;
+  }
+
+  @override
+  Future<List<EscrowEvent>> leaveTest(ActiveTest test) async =>
+      engine.leaveEarly(test.session);
+
+  @override
+  Future<List<EscrowEvent>> tick() async {
+    final events = <EscrowEvent>[];
+    for (final t in _active.values) {
+      events.addAll(engine.advance(t.session));
+    }
+    return events;
+  }
+
+  @override
+  Future<Wallet> fetchWallet() async => _wallet;
+
+  @override
+  Future<void> saveWallet(Wallet wallet) async {
+    _wallet = wallet;
+  }
+
+  @override
+  Future<void> resetLocalData() async {
+    _active.clear();
+    _reports.clear();
+    _pool
+      ..clear()
+      ..addAll(_seedPool());
+    _mine.clear();
+    _testers.clear();
+    final own = _seedOwn();
+    _mine.add(own);
+    _testers[own.id] = _seedTesters(own.reward);
+    _wallet = Wallet();
+  }
+
+  @override
+  Future<ReportResult> submitReport(ContentReport report) async {
+    if (_reports.containsKey(report.dedupeKey)) {
+      return ReportResult.duplicate;
+    }
+    _reports[report.dedupeKey] = report;
+    return ReportResult.submitted;
+  }
+
+  static List<Listing> _seedPool() => [
+        _l('l1', 'Bütçem', 'Aksoy Yazılım', 'cat.finance', 100,
+            VerificationMode.screenshotOcr, 14, 18, 12.4,
+            'Aylık gelir-gider takibi yapan sade bir bütçe aracı.',
+            'A simple monthly income and expense tracker.'),
+        _l('l2', 'FitSayaç', 'Demir Lab', 'cat.health', 120,
+            VerificationMode.sdkCode, 9, 16, 28.1,
+            'Adım ve antrenman kaydı. Bildirim ve arka plan senkronu test edilecek.',
+            'Step and workout log. Notifications and background sync need testing.'),
+        _l('l3', 'Kelime Avı', 'Oyun Atölyesi', 'cat.games', 80,
+            VerificationMode.screenshotOcr, 17, 17, 46.0,
+            'Kelime bulmaca oyunu. Düşük bellekli cihazlarda donma kontrolü isteniyor.',
+            'Word puzzle game. Freeze checks on low-memory devices are requested.'),
+        _l('l4', 'Rota Defteri', 'Kuzey Harita', 'cat.travel', 110,
+            VerificationMode.sdkCode, 11, 18, 33.7,
+            'Gezi notları ve çevrimdışı rota listeleri.',
+            'Trip notes and offline route lists.'),
+        _l('l5', 'PDF Kutusu', 'Sade Araçlar', 'cat.tools', 90,
+            VerificationMode.screenshotOcr, 6, 16, 9.8,
+            'PDF birleştirme ve bölme. Büyük dosyalarda çökme geri bildirimi aranıyor.',
+            'PDF merge and split. Crash feedback on large files is wanted.'),
+        _l('l6', 'Hava Panosu', 'Bulut Stüdyo', 'cat.tools', 70,
+            VerificationMode.sdkCode, 15, 17, 7.2,
+            'Widget odaklı sade hava durumu uygulaması.',
+            'Minimal weather app focused on home screen widgets.'),
+        _l('l7', 'Odak Zamanlayıcı', 'Pomo Works', 'cat.productivity', 100,
+            VerificationMode.screenshotOcr, 3, 18, 14.5,
+            'Pomodoro zamanlayıcı. Ekran kilidi ve bildirim davranışı test edilecek.',
+            'Pomodoro timer. Lock screen and notification behavior need testing.'),
+        _l('l8', 'Fatura Takip', 'Aksoy Yazılım', 'cat.finance', 130,
+            VerificationMode.sdkCode, 12, 17, 18.9,
+            'Fatura son ödeme hatırlatıcıları.',
+            'Reminders for bill due dates.'),
+      ];
+
+  static Listing _l(
+    String id,
+    String name,
+    String dev,
+    String cat,
+    int reward,
+    VerificationMode mode,
+    int filled,
+    int total,
+    double mb,
+    String tr,
+    String en,
+  ) {
+    final slug = name
+        .toLowerCase()
+        .replaceAll('ü', 'u')
+        .replaceAll('ş', 's')
+        .replaceAll('ı', 'i')
+        .replaceAll('ö', 'o')
+        .replaceAll('ç', 'c')
+        .replaceAll(RegExp(r'[^a-z0-9]'), '');
+    return Listing(
+      id: id,
+      name: name,
+      developer: dev,
+      description: {'tr': tr, 'en': en},
+      categoryKey: cat,
+      reward: reward,
+      verificationMode: mode,
+      filledSlots: filled,
+      totalSlots: total,
+      sizeMb: mb,
+      groupUrl: 'https://groups.google.com/g/$slug-beta',
+      playUrl: 'https://play.google.com/apps/testing/com.example.$slug',
+    );
+  }
+
+  static Listing _seedOwn() => Listing(
+        id: 'own-1',
+        name: 'Not Defteri Lite',
+        developer: 'Ben',
+        description: const {
+          'tr': 'Hızlı not alma uygulaması.',
+          'en': 'Quick note-taking app.',
+        },
+        categoryKey: 'cat.productivity',
+        reward: 100,
+        verificationMode: VerificationMode.screenshotOcr,
+        filledSlots: 12,
+        totalSlots: 17,
+        sizeMb: 10.2,
+        groupUrl: 'https://groups.google.com/g/notdefterilite-beta',
+        playUrl: 'https://play.google.com/apps/testing/com.example.notdefterilite',
+        isOwn: true,
+      );
+
+  List<Tester> _seedTesters(int reward) {
+    final ids = [4821, 1307, 7764, 2095, 5538, 9012, 3376, 6640, 1189, 8453, 2710, 9967];
+    final out = <Tester>[];
+    final now = clock.now();
+    for (var i = 0; i < ids.length; i++) {
+      var status = TesterStatus.active;
+      var flagged = false;
+      String? reason;
+      VerificationDecision? decision;
+      String? dHash;
+      int? pendingCp;
+      EscrowSession? session;
+      if (i == 3 || i == 7) status = TesterStatus.delayed;
+      if (i == 10) status = TesterStatus.eliminated;
+      if (i == 5 || i == 8) {
+        flagged = true;
+        reason = i == 5
+            ? VerificationReasonCode.ocrLowText.l10nKey
+            : VerificationReasonCode.nearDuplicateImage.l10nKey;
+        decision = VerificationDecision.suspicious;
+        dHash = i == 5 ? '8f4c2a91e0b73d52' : '4a91c30f7b2e6d18';
+        pendingCp = 4;
+        session = _seedPendingSession('T-${ids[i]}', reward, now, pendingCp);
+      }
+      out.add(Tester(
+        id: 'T-${ids[i]}',
+        status: status,
+        flagged: flagged,
+        flagReasonKey: reason,
+        verificationDecision: decision,
+        dHash: dHash,
+        pendingCheckpoint: pendingCp,
+        escrowSession: session,
+      ));
+    }
+    return out;
+  }
+
+  EscrowSession _seedPendingSession(
+      String id, int reward, DateTime now, int cp) {
+    final slices = EscrowEngine.distribute(reward);
+    final joinedAt = now.subtract(Duration(days: cp - 1, hours: 2));
+    final s = EscrowSession(
+      id: id,
+      reward: reward,
+      joinedAt: joinedAt,
+      slices: slices,
+    )
+      ..evaluatedAt = now
+      ..state = EscrowState.activeWait
+      ..released = slices[1]!
+      ..lockedRemaining = reward - slices[1]!;
+    s.submissions[1] = Submission(
+      checkpoint: 1,
+      submittedAt: joinedAt.add(const Duration(hours: 1)),
+      points: slices[1]!,
+      status: SubmissionStatus.approved,
+    );
+    s.submissions[cp] = Submission(
+      checkpoint: cp,
+      submittedAt: now.subtract(const Duration(hours: 2)),
+      points: slices[cp]!,
+      status: SubmissionStatus.pendingReview,
+    );
+    return s;
+  }
+}

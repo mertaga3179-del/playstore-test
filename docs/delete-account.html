@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BetaKilit — Hesap Silme / Account Deletion</title>
+  <style>
+    :root {
+      --bg: #f6f7f8;
+      --card: #ffffff;
+      --text: #15181c;
+      --muted: #4b5563;
+      --border: #d5d8db;
+      --accent: #15181c;
+      --accent-fg: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111315;
+        --card: #1a1d20;
+        --text: #e8eaeb;
+        --muted: #b4bbc1;
+        --border: #353a3f;
+        --accent: #e8eaeb;
+        --accent-fg: #111315;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 12px; margin-bottom: 20px;
+      border-bottom: 1px solid var(--border); padding-bottom: 14px;
+    }
+    h1 { font-size: 1.4rem; margin: 0; letter-spacing: -0.02em; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin: 4px 0 0; }
+    .tabs { display: flex; gap: 6px; }
+    button {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 6px 12px; border-radius: 4px; font-weight: 700; cursor: pointer;
+    }
+    button.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    section {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 4px; padding: 16px; margin-bottom: 12px;
+    }
+    h2 { font-size: 1.05rem; margin: 0 0 8px; }
+    p, li { color: var(--muted); }
+    ol, ul { margin: 6px 0 0; padding-left: 20px; }
+    nav { margin-top: 20px; font-size: 0.9rem; display: flex; gap: 16px; flex-wrap: wrap; }
+    a { color: var(--text); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>BetaKilit</h1>
+        <p class="meta">Hesap ve Veri Silme · Account &amp; Data Deletion</p>
+      </div>
+      <div class="tabs" role="tablist">
+        <button id="btn-tr" class="active" type="button" onclick="setLang('tr')">Türkçe</button>
+        <button id="btn-en" type="button" onclick="setLang('en')">English</button>
+      </div>
+    </header>
+
+    <article id="lang-tr">
+      <section>
+        <h2>1. Uygulama İçinden Anında Silme</h2>
+        <ol>
+          <li>BetaKilit uygulamasını açın ve alt menüden <strong>Rapor</strong> (Ayarlar) sekmesine gidin.</li>
+          <li><strong>Hesap</strong> bölümünde <strong>Hesabı Sil</strong> butonuna dokunun.</li>
+          <li>Onay penceresine <strong>SİL</strong> yazarak işlemi onaylayın.</li>
+        </ol>
+      </section>
+      <section>
+        <h2>2. Uygulamaya Erişemiyorsanız (E-posta Talebi)</h2>
+        <p>Kayıtlı e-posta adresinizden <strong>destek@example.com</strong> (yayın öncesi gerçek adresle değiştirilecek) adresine <em>"Hesap Silme Talebi"</em> konu başlığıyla yazabilirsiniz. Talepler en geç 7 iş günü içinde sonuçlandırılır.</p>
+      </section>
+      <section>
+        <h2>3. Silinen ve Anonim Tutulan Veriler</h2>
+        <ul>
+          <li><strong>Silinen / sıfırlanan:</strong> Hesap profili, e-posta, cihaz hash bağlantısı, aktif test slotları, kilitli ve kullanılabilir puan bakiyeleri, kişisel geri bildirim metinleri ve yerel bildirim planları.</li>
+          <li><strong>Anonim tutulan:</strong> Kötüye kullanımı önlemek amacıyla geliştirici istatistiklerindeki anonim tamamlanma sayıları ve kimliksiz puan denetim defteri satırları.</li>
+        </ul>
+      </section>
+    </article>
+
+    <article id="lang-en" hidden>
+      <section>
+        <h2>1. Delete Directly Inside the App</h2>
+        <ol>
+          <li>Open BetaKilit and go to the <strong>Report</strong> (Settings) tab.</li>
+          <li>Under <strong>Account</strong>, tap <strong>Delete Account</strong>.</li>
+          <li>Type <strong>DELETE</strong> in the confirmation dialog to permanently delete your account.</li>
+        </ol>
+      </section>
+      <section>
+        <h2>2. Web / Email Deletion Request</h2>
+        <p>If you cannot access the app, email <strong>destek@example.com</strong> (replace with production address before launch) from your registered email with the subject <em>"Account Deletion Request"</em>. Requests are completed within 7 business days.</p>
+      </section>
+      <section>
+        <h2>3. Deleted vs. Anonymized Data</h2>
+        <ul>
+          <li><strong>Deleted / cleared:</strong> Account profile, email, device hash binding, active test slots, locked and available point balances, written feedback text, and scheduled local reminders.</li>
+          <li><strong>Retained anonymously:</strong> Aggregate developer completion counts and de-identified ledger audit records used strictly for abuse prevention.</li>
+        </ul>
+      </section>
+    </article>
+
+    <nav>
+      <a href="privacy.html">Gizlilik / Privacy</a>
+      <a href="terms.html">Koşullar / Terms</a>
+      <a href="delete-account.html">Hesap Silme / Delete Account</a>
+    </nav>
+  </main>
+  <script>
+    function setLang(l) {
+      document.getElementById('lang-tr').hidden = l !== 'tr';
+      document.getElementById('lang-en').hidden = l !== 'en';
+      document.getElementById('btn-tr').className = l === 'tr' ? 'active' : '';
+      document.getElementById('btn-en').className = l === 'en' ? 'active' : '';
+      document.documentElement.lang = l;
+    }
+  </script>
+</body>
+</html>

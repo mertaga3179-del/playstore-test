@@ -1,0 +1,204 @@
+import '../core/services/escrow_engine.dart';
+import '../core/verification/verification_decision_engine.dart';
+
+export '../core/services/escrow_engine.dart'
+    show kCheckpoints, kCheckpointPercent, ListingTier, ForfeitReason;
+export '../core/verification/verification_decision_engine.dart'
+    show VerificationDecision, VerificationReasonCode, VerificationReasonCodeL10n;
+
+enum AppLang {
+  tr('tr'),
+  en('en');
+
+  const AppLang(this.code);
+  final String code;
+}
+
+enum VerificationMode { screenshotOcr, sdkCode }
+
+enum TestStatus { active, completed, eliminated, left }
+
+enum CheckpointState { done, upcoming, open, delayed, missed }
+
+enum CrashReport { none, crash, freeze }
+
+enum TesterStatus { active, delayed, eliminated }
+
+/// Bir kontrol gününe düşen puan (motor ile aynı dağılım).
+int pointsFor(int reward, int checkpoint) =>
+    EscrowEngine.distribute(reward)[checkpoint]!;
+
+class Listing {
+  Listing({
+    required this.id,
+    required this.name,
+    required this.developer,
+    required this.description,
+    required this.categoryKey,
+    required this.reward,
+    required this.verificationMode,
+    required this.filledSlots,
+    required this.totalSlots,
+    required this.sizeMb,
+    required this.groupUrl,
+    required this.playUrl,
+    this.isOwn = false,
+    this.tier = ListingTier.free,
+  });
+
+  final String id;
+  final String name;
+  final String developer;
+  final Map<String, String> description;
+  final String categoryKey;
+  final int reward;
+  final VerificationMode verificationMode;
+  int filledSlots;
+  final int totalSlots;
+  final double sizeMb;
+  final String groupUrl;
+  final String playUrl;
+  final bool isOwn;
+  final ListingTier tier;
+
+  bool get hasFreeSlot => filledSlots < totalSlots;
+
+  bool get isLowTextCategory => categoryKey == 'cat.games';
+
+  String descriptionFor(AppLang lang) =>
+      description[lang.code] ?? description.values.first;
+}
+
+/// Kontrol kaydı. Görselin tamamı kalıcı saklanmaz; yalnızca 64-bit [dHash]
+/// ve kısa doğrulama kararı tutulur.
+class CheckinEntry {
+  const CheckinEntry({
+    required this.day,
+    required this.crash,
+    required this.feedback,
+    this.usedApp = true,
+    this.dHash,
+    this.verificationDecision,
+    this.reasonCode,
+  });
+
+  final int day;
+  final CrashReport crash;
+  final String feedback;
+  final bool usedApp;
+  final String? dHash;
+  final VerificationDecision? verificationDecision;
+  final VerificationReasonCode? reasonCode;
+}
+
+/// Arayüz için [EscrowSession] üzerine ince bir görünüm. Puan/durum kuralları
+/// yalnızca motorda yaşar.
+class ActiveTest {
+  ActiveTest({required this.listing, required this.session});
+
+  final Listing listing;
+  final EscrowSession session;
+  String? sessionCode;
+  final Map<int, CheckinEntry> done = {};
+
+  String get id => listing.id;
+
+  /// Katılımdan bu yana geçen simüle gün (katılım günü = 1).
+  int get day => session.evaluatedAt.difference(session.joinedAt).inDays + 1;
+
+  bool get extensionUsed => session.graceUsed;
+  int get earned => session.released;
+  int get lockedLeft => session.lockedRemaining;
+  int get pendingReview => session.pendingReviewPoints;
+  int? get nextCheckpoint => session.nextCheckpoint;
+
+  /// Oturumdaki önceki kontrollerin dHash özetleri (tekrar görsel kontrolü için).
+  List<String> get previousHashes => [
+        for (final cp in kCheckpoints)
+          if (done[cp]?.dHash != null) done[cp]!.dHash!,
+      ];
+
+  TestStatus get status {
+    switch (session.state) {
+      case EscrowState.completed:
+        return TestStatus.completed;
+      case EscrowState.forfeited:
+        return session.forfeitReason == ForfeitReason.leftEarly
+            ? TestStatus.left
+            : TestStatus.eliminated;
+      default:
+        return TestStatus.active;
+    }
+  }
+
+  CheckpointState stateOf(int cp) {
+    switch (session.phaseOf(cp)) {
+      case CheckpointPhase.done:
+        return CheckpointState.done;
+      case CheckpointPhase.upcoming:
+        return CheckpointState.upcoming;
+      case CheckpointPhase.open:
+        return CheckpointState.open;
+      case CheckpointPhase.grace:
+        return CheckpointState.delayed;
+      case CheckpointPhase.missed:
+        return CheckpointState.missed;
+    }
+  }
+
+  bool get isDelayed => session.state == EscrowState.gracePeriod;
+}
+
+class Tester {
+  Tester({
+    required this.id,
+    required this.status,
+    this.flagged = false,
+    this.flagReasonKey,
+    this.verificationDecision,
+    this.dHash,
+    this.pendingCheckpoint,
+    this.escrowSession,
+  });
+
+  final String id;
+  TesterStatus status;
+  bool flagged;
+  String? flagReasonKey;
+  VerificationDecision? verificationDecision;
+  String? dHash;
+  int? pendingCheckpoint;
+  EscrowSession? escrowSession;
+}
+
+class Wallet {
+  Wallet({this.available = 0, this.locked = 0, this.trust = 80});
+
+  int available;
+  int locked;
+  int trust;
+}
+
+enum ReportTargetType { listing, feedback, user }
+
+enum ReportReason { spam, inappropriateFeedback, harmfulOrFake, other }
+
+enum ReportResult { submitted, duplicate, failed }
+
+class ContentReport {
+  const ContentReport({
+    required this.reporterId,
+    required this.targetType,
+    required this.targetId,
+    required this.reason,
+    this.details = '',
+  });
+
+  final String reporterId;
+  final ReportTargetType targetType;
+  final String targetId;
+  final ReportReason reason;
+  final String details;
+
+  String get dedupeKey => '$reporterId:${targetType.name}:$targetId';
+}

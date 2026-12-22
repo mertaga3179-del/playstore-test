@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BetaKilit — Kullanım Koşulları / Terms of Use</title>
+  <style>
+    :root {
+      --bg: #f6f7f8;
+      --card: #ffffff;
+      --text: #15181c;
+      --muted: #4b5563;
+      --border: #d5d8db;
+      --accent: #15181c;
+      --accent-fg: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111315;
+        --card: #1a1d20;
+        --text: #e8eaeb;
+        --muted: #b4bbc1;
+        --border: #353a3f;
+        --accent: #e8eaeb;
+        --accent-fg: #111315;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 12px; margin-bottom: 20px;
+      border-bottom: 1px solid var(--border); padding-bottom: 14px;
+    }
+    h1 { font-size: 1.4rem; margin: 0; letter-spacing: -0.02em; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin: 4px 0 0; }
+    .tabs { display: flex; gap: 6px; }
+    button {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 6px 12px; border-radius: 4px; font-weight: 700; cursor: pointer;
+    }
+    button.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    section {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 4px; padding: 16px; margin-bottom: 12px;
+    }
+    h2 { font-size: 1.05rem; margin: 0 0 8px; }
+    p { margin: 0; color: var(--muted); }
+    nav { margin-top: 20px; font-size: 0.9rem; display: flex; gap: 16px; flex-wrap: wrap; }
+    a { color: var(--text); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>BetaKilit</h1>
+        <p class="meta">Kullanım Koşulları · Terms of Use</p>
+      </div>
+      <div class="tabs" role="tablist">
+        <button id="btn-tr" class="active" type="button" onclick="setLang('tr')">Türkçe</button>
+        <button id="btn-en" type="button" onclick="setLang('en')">English</button>
+      </div>
+    </header>
+
+    <article id="lang-tr">
+      <section>
+        <h2>1. Platformun Amacı</h2>
+        <p>BetaKilit, geliştiricilerin Google Play 14 günlük kapalı beta test süreçlerinde gerçek kullanıcı deneyimi ve QA geri bildirimi toplaması için tasarlanmıştır. Yapay indirme veya sahte etkileşim amaçlı kullanım yasaktır.</p>
+      </section>
+      <section>
+        <h2>2. 14 Günlük Kontrol ve Kilitli Puan Kuralları</h2>
+        <p>Katılınan her kapalı beta testi Gün 1, 4, 7, 11 ve 14 kontrollerini içerir. Her kontrol 24 saatlik pencereye ve oturum başına 1 kez 12 saatlik telafi hakkına sahiptir. Gün 7 ve Gün 14 kontrollerinde gerçek çökme/donma bildirimi ve en az 20 karakterlik QA geri bildirimi zorunludur.</p>
+      </section>
+      <section>
+        <h2>3. Erken Ayrılma ve Hesap Silme</h2>
+        <p>Testten erken ayrılma veya pencereyi kaçırma durumunda kalan kilitli puan yanar, güven skoru düşer ve slot yedek havuza açılır. Hesabınızı Ayarlar bölümünden dilediğiniz zaman silebilirsiniz; silme işlemi aktif slotları ve puan bakiyelerini sıfırlar.</p>
+      </section>
+      <section>
+        <h2>4. Destek</h2>
+        <p>İletişim e-postası: <strong>destek@example.com</strong> (yayın öncesi güncellenecek).</p>
+      </section>
+    </article>
+
+    <article id="lang-en" hidden>
+      <section>
+        <h2>1. Purpose of the Platform</h2>
+        <p>BetaKilit helps developers run 14-day Google Play closed beta tests and collect real QA feedback. Artificial downloads, spam reviews, or automated farming are strictly prohibited.</p>
+      </section>
+      <section>
+        <h2>2. 14-Day Checkpoints &amp; Locked Points</h2>
+        <p>Each closed beta test includes Day 1, 4, 7, 11, and 14 checkpoints with a 24-hour window and one 12-hour make-up extension per session. Day 7 and Day 14 require real crash/freeze reporting and at least 20 characters of QA feedback.</p>
+      </section>
+      <section>
+        <h2>3. Early Exit &amp; Account Deletion</h2>
+        <p>Leaving early or missing a window forfeits remaining locked points, lowers trust score, and reopens the slot to the reserve pool. You may delete your account anytime in Settings, which clears active slots and point balances.</p>
+      </section>
+      <section>
+        <h2>4. Support</h2>
+        <p>Support email: <strong>destek@example.com</strong> (update before production launch).</p>
+      </section>
+    </article>
+
+    <nav>
+      <a href="privacy.html">Gizlilik / Privacy</a>
+      <a href="terms.html">Koşullar / Terms</a>
+      <a href="delete-account.html">Hesap Silme / Delete Account</a>
+    </nav>
+  </main>
+  <script>
+    function setLang(l) {
+      document.getElementById('lang-tr').hidden = l !== 'tr';
+      document.getElementById('lang-en').hidden = l !== 'en';
+      document.getElementById('btn-tr').className = l === 'tr' ? 'active' : '';
+      document.getElementById('btn-en').className = l === 'en' ? 'active' : '';
+      document.documentElement.lang = l;
+    }
+  </script>
+</body>
+</html>

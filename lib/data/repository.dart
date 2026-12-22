@@ -1,0 +1,42 @@
+import '../core/services/clock.dart';
+import '../core/services/escrow_engine.dart';
+import '../models/models.dart';
+
+/// Veri katmanı sözleşmesi. Aşama 2'de Supabase uygulaması bu arayüzü
+/// uygulayacak; puan/durum kuralları [EscrowEngine] ile aynı kalır.
+abstract class Repository {
+  Clock get clock;
+
+  Future<List<Listing>> fetchPool();
+  Future<List<Listing>> fetchMyListings();
+  Future<void> addMyListing(Listing listing);
+
+  Future<List<Tester>> fetchTesters(String listingId);
+  Future<void> saveTester(String listingId, Tester tester);
+
+  /// Geliştiricinin şüpheli gönderim için onay/itiraz kararını [EscrowEngine]
+  /// üzerinde uygular.
+  Future<List<EscrowEvent>> reviewTesterSubmission(
+    String listingId,
+    Tester tester, {
+    required bool approve,
+  });
+
+  Future<List<ActiveTest>> fetchActiveTests();
+  Future<ActiveTest> joinListing(Listing listing);
+  Future<SubmitResult> submitCheckpoint(
+      ActiveTest test, int checkpoint, CheckinEntry entry);
+  Future<List<EscrowEvent>> leaveTest(ActiveTest test);
+
+  /// Saat ilerledikten sonra tüm aktif oturumları değerlendirir.
+  Future<List<EscrowEvent>> tick();
+
+  Future<Wallet> fetchWallet();
+  Future<void> saveWallet(Wallet wallet);
+
+  /// Hesap silme işleminde yerel oturum ve bakiye verilerini sıfırlar.
+  Future<void> resetLocalData();
+
+  /// Topluluk güvenliği (UGC) şikâyet kaydı gönderir.
+  Future<ReportResult> submitReport(ContentReport report);
+}

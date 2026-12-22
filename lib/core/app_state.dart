@@ -1,0 +1,500 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
+
+import '../data/repository.dart';
+import '../models/models.dart';
+import 'auth/auth_repository.dart';
+import 'monetization/ad_service.dart';
+import 'notifications/notification_scheduler.dart';
+import 'services/app_logger.dart';
+import 'services/clock.dart';
+import 'services/escrow_engine.dart';
+import 'services/preferences_store.dart';
+import 'verification/ocr_provider.dart';
+import 'verification/screenshot_metadata.dart';
+import 'verification/verification_decision_engine.dart';
+import 'verification/verification_service.dart';
+
+enum JoinCheck { ok, already, full, trustTooLow }
+
+/// Ekranda gösterilen ceza/onay bildirimi.
+class AppNotice {
+  const AppNotice(this.event, this.listingName);
+  final EscrowEvent event;
+  final String listingName;
+}
+
+/// Uygulamanın yerel durumu. Puan ve durum kuralları [EscrowEngine] içindedir;
+/// burada depo, kalıcı ayarlar, kimlik doğrulama ve bildirim planlaması birleştirilir.
+class AppState extends ChangeNotifier {
+  AppState(
+    this.repo, {
+    OcrProvider? ocrProvider,
+    ScreenshotMetadataReader? metadataReader,
+    PreferencesStore? prefs,
+    AuthRepository? auth,
+    NotificationScheduler? notifications,
+    AdService? adService,
+  })  : prefs = prefs ?? InMemoryPreferencesStore(),
+        auth = auth ??
+            MockAuthRepository(
+              prefs: prefs,
+              clock: repo.clock,
+            ),
+        notifications =
+            notifications ?? MockNotificationScheduler(clock: repo.clock),
+        adService = adService ?? const DisabledAdService(),
+        verification = VerificationService(
+          clock: repo.clock,
+          ocrProvider: ocrProvider ?? MockOcrProvider(),
+          metadataReader: metadataReader ?? MockScreenshotMetadataReader(),
+        );
+
+  final Repository repo;
+  final PreferencesStore prefs;
+  final AuthRepository auth;
+  final NotificationScheduler notifications;
+  final AdService adService;
+  final VerificationService verification;
+  final Random _rnd = Random();
+
+  AppLang lang = AppLang.tr;
+  ThemeMode themeMode = ThemeMode.light;
+  bool remindersEnabled = true;
+  bool onboardingSeen = false;
+  AuthUser? currentUser;
+  String? persistedSessionSummary;
+
+  int tab = 0;
+  String? reportTestId;
+
+  List<Listing> pool = [];
+  List<Listing> myListings = [];
+  List<ActiveTest> tests = [];
+  final Map<String, List<Tester>> testers = {};
+  final List<AppNotice> notices = [];
+  final Set<String> _reportedTargets = {};
+  Wallet wallet = Wallet();
+  bool isLoading = false;
+  String? loadErrorKey;
+  bool _permissionAsked = false;
+
+  Clock get clock => repo.clock;
+  DateTime get now => clock.now();
+  bool get isSignedIn => currentUser != null;
+
+  Future<void> init() async {
+    final savedLang = await prefs.getString(PrefKeys.lang);
+    if (savedLang == AppLang.en.code) {
+      lang = AppLang.en;
+    } else if (savedLang == AppLang.tr.code) {
+      lang = AppLang.tr;
+    }
+
+    final savedTheme = await prefs.getString(PrefKeys.theme);
+    if (savedTheme == 'dark') {
+      themeMode = ThemeMode.dark;
+    } else if (savedTheme == 'light') {
+      themeMode = ThemeMode.light;
+    }
+
+    final savedReminders = await prefs.getBool(PrefKeys.remindersEnabled);
+    if (savedReminders != null) remindersEnabled = savedReminders;
+
+    final savedOnboarding = await prefs.getBool(PrefKeys.onboardingSeen);
+    if (savedOnboarding != null) onboardingSeen = savedOnboarding;
+
+    persistedSessionSummary = await prefs.getString(PrefKeys.sessionSummary);
+    currentUser = await auth.currentUser();
+
+    await notifications.init();
+    await adService.init();
+    await refreshData();
+  }
+
+  Future<void> refreshData() async {
+    isLoading = true;
+    loadErrorKey = null;
+    notifyListeners();
+    try {
+      await _loadRepoData();
+    } catch (e, st) {
+      loadErrorKey = 'error.network';
+      AppLogger.error('refreshData failed', error: e, stackTrace: st);
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _loadRepoData() async {
+    pool = await repo.fetchPool();
+    myListings = await repo.fetchMyListings();
+    tests = await repo.fetchActiveTests();
+    wallet = await repo.fetchWallet();
+    testers.clear();
+    for (final l in myListings) {
+      testers[l.id] = await repo.fetchTesters(l.id);
+    }
+  }
+
+  // ---- Tanıtım ve Kimlik Doğrulama ----
+  Future<void> completeOnboarding() async {
+    onboardingSeen = true;
+    await prefs.setBool(PrefKeys.onboardingSeen, true);
+    notifyListeners();
+  }
+
+  Future<AuthResult> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    final res = await auth.signInWithEmail(email: email, password: password);
+    if (res.success && res.user != null) {
+      currentUser = res.user;
+      await _persistSessionSummary();
+      notifyListeners();
+    }
+    return res;
+  }
+
+  Future<AuthResult> registerWithEmail({
+    required String email,
+    required String password,
+    String? displayName,
+  }) async {
+    final res = await auth.registerWithEmail(
+      email: email,
+      password: password,
+      displayName: displayName,
+    );
+    if (res.success && res.user != null) {
+      currentUser = res.user;
+      await _persistSessionSummary();
+      notifyListeners();
+    }
+    return res;
+  }
+
+  Future<AuthResult> signInWithGoogle() async {
+    final res = await auth.signInWithGoogle();
+    if (res.success && res.user != null) {
+      currentUser = res.user;
+      await _persistSessionSummary();
+      notifyListeners();
+    }
+    return res;
+  }
+
+  Future<void> signOut() async {
+    await auth.signOut();
+    currentUser = null;
+    tab = 0;
+    await prefs.remove(PrefKeys.sessionSummary);
+    persistedSessionSummary = null;
+    notifyListeners();
+  }
+
+  /// Play Store uyumlu hesap silme:
+  /// Hesap, planlı bildirimler, aktif slotlar, puanlar ve yerel oturum özeti temizlenir.
+  Future<void> deleteAccount() async {
+    await notifications.cancelAll();
+    await auth.deleteAccount();
+    await repo.resetLocalData();
+    await _loadRepoData();
+    currentUser = null;
+    notices.clear();
+    _reportedTargets.clear();
+    reportTestId = null;
+    tab = 0;
+    persistedSessionSummary = null;
+    await prefs.remove(PrefKeys.sessionSummary);
+    notifyListeners();
+  }
+
+  // ---- Ayarlar ----
+  Future<void> setLang(AppLang value) async {
+    lang = value;
+    await prefs.setString(PrefKeys.lang, value.code);
+    if (remindersEnabled) {
+      for (final t in tests) {
+        if (t.status == TestStatus.active) {
+          await notifications.scheduleForSession(
+            session: t.session,
+            appName: t.listing.name,
+            lang: lang,
+          );
+        }
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> setDark(bool dark) async {
+    themeMode = dark ? ThemeMode.dark : ThemeMode.light;
+    await prefs.setString(PrefKeys.theme, dark ? 'dark' : 'light');
+    notifyListeners();
+  }
+
+  Future<void> setRemindersEnabled(bool enabled) async {
+    remindersEnabled = enabled;
+    await prefs.setBool(PrefKeys.remindersEnabled, enabled);
+    if (enabled) {
+      await notifications.requestPermission();
+      _permissionAsked = true;
+      for (final t in tests) {
+        if (t.status == TestStatus.active) {
+          await notifications.scheduleForSession(
+            session: t.session,
+            appName: t.listing.name,
+            lang: lang,
+          );
+        }
+      }
+    } else {
+      await notifications.cancelAll();
+    }
+    notifyListeners();
+  }
+
+  void goTab(int index) {
+    tab = index;
+    notifyListeners();
+  }
+
+  void openReport(String testId) {
+    reportTestId = testId;
+    tab = 3;
+    notifyListeners();
+  }
+
+  // ---- Test akışı ----
+  ActiveTest? testFor(String listingId) {
+    for (final t in tests) {
+      if (t.id == listingId) return t;
+    }
+    return null;
+  }
+
+  bool get hasDelayedTest =>
+      tests.any((t) => t.status == TestStatus.active && t.isDelayed);
+
+  /// Kendi ilanına yeni testçi alımı duruyor mu (3 günden fazla geciken görev).
+  bool get listingPaused =>
+      EscrowEngine.isListingPaused(tests.map((t) => t.session), now);
+
+  bool get canOpenListing => TrustPolicy.canOpenListing(
+      trust: wallet.trust, ownListings: myListings.length);
+
+  JoinCheck joinCheck(Listing l) {
+    if (testFor(l.id) != null) return JoinCheck.already;
+    if (!l.hasFreeSlot) return JoinCheck.full;
+    if (!TrustPolicy.canJoin(
+        trust: wallet.trust, reward: l.reward, tier: l.tier)) {
+      return JoinCheck.trustTooLow;
+    }
+    return JoinCheck.ok;
+  }
+
+  Future<bool> joinTest(Listing listing) async {
+    if (joinCheck(listing) != JoinCheck.ok) return false;
+    final test = await repo.joinListing(listing);
+    listing.filledSlots++;
+    tests.add(test);
+    if (remindersEnabled) {
+      if (!_permissionAsked) {
+        _permissionAsked = true;
+        await notifications.requestPermission();
+      }
+      await notifications.scheduleForSession(
+        session: test.session,
+        appName: listing.name,
+        lang: lang,
+      );
+    }
+    await _afterChange(const []);
+    return true;
+  }
+
+  /// Rastgele kısa oturum kodu, ör. K7-42.
+  String newSessionCode(ActiveTest test) {
+    const letters = 'ABCDEFGHJKLMNPRSTUVYZ';
+    final code = '${letters[_rnd.nextInt(letters.length)]}'
+        '${2 + _rnd.nextInt(8)}-'
+        '${10 + _rnd.nextInt(90)}';
+    test.sessionCode = code;
+    notifyListeners();
+    return code;
+  }
+
+  Future<VerificationOutcome> evaluateScenario({
+    required ActiveTest test,
+    required int checkpoint,
+    required VerificationScenario scenario,
+  }) {
+    return verification.runScenario(
+      scenario: scenario,
+      checkpointDay: checkpoint,
+      appName: test.listing.name,
+      previousHashes: test.previousHashes,
+      sessionCode: test.sessionCode,
+      lowTextMode: test.listing.isLowTextCategory,
+    );
+  }
+
+  Future<VerificationOutcome> evaluatePickedImage({
+    required ActiveTest test,
+    required int checkpoint,
+    required String sourcePath,
+    required Uint8List imageBytes,
+  }) {
+    return verification.evaluatePickedImage(
+      sourcePath: sourcePath,
+      imageBytes: imageBytes,
+      checkpointDay: checkpoint,
+      appName: test.listing.name,
+      previousHashes: test.previousHashes,
+      sessionCode: test.sessionCode,
+      lowTextMode: test.listing.isLowTextCategory,
+    );
+  }
+
+  Future<bool> completeCheckpoint(
+      ActiveTest t, int cp, CheckinEntry entry) async {
+    final result = await repo.submitCheckpoint(t, cp, entry);
+    if (result.accepted &&
+        entry.verificationDecision == VerificationDecision.suspicious &&
+        myListings.isNotEmpty) {
+      final targetId = myListings.first.id;
+      final reviewTester = Tester(
+        id: 'QA-${t.id.toUpperCase()}-G$cp',
+        status: TesterStatus.active,
+        flagged: true,
+        flagReasonKey: entry.reasonCode?.l10nKey,
+        verificationDecision: VerificationDecision.suspicious,
+        dHash: entry.dHash,
+        pendingCheckpoint: cp,
+        escrowSession: t.session,
+      );
+      await repo.saveTester(targetId, reviewTester);
+      testers[targetId] = await repo.fetchTesters(targetId);
+    }
+    await _afterChange(result.events);
+    return result.accepted;
+  }
+
+  Future<void> leaveTest(ActiveTest t) async {
+    final events = await repo.leaveTest(t);
+    await notifications.cancelForSession(t.session.id);
+    await _afterChange(events);
+  }
+
+  /// Simülasyon: sahte UTC saati ileri sarar ve tüm oturumları yeniden değerlendirir.
+  Future<void> advanceClock(Duration d) async {
+    final c = clock;
+    if (c is FakeClock) c.advance(d);
+    final events = await repo.tick();
+    await _afterChange(events);
+  }
+
+  void dismissNotice(AppNotice n) {
+    notices.remove(n);
+    notifyListeners();
+  }
+
+  Future<void> _afterChange(List<EscrowEvent> events) async {
+    for (final e in events) {
+      wallet.trust = TrustPolicy.apply(wallet.trust, e.trustDelta);
+      final test = testFor(e.sessionId);
+      if (e.slotReleased && test != null) {
+        test.listing.filledSlots = max(0, test.listing.filledSlots - 1);
+      }
+      if (e.type == EscrowEventType.completed ||
+          e.type == EscrowEventType.forfeited) {
+        await notifications.cancelForSession(e.sessionId);
+      }
+      if (test != null &&
+          (e.type == EscrowEventType.forfeited ||
+              e.type == EscrowEventType.autoApproved ||
+              e.type == EscrowEventType.approved ||
+              e.type == EscrowEventType.objected)) {
+        notices.add(AppNotice(e, test.listing.name));
+      }
+    }
+    if (notices.length > 6) notices.removeRange(0, notices.length - 6);
+    wallet.available = tests.fold(0, (a, t) => a + t.earned);
+    wallet.locked = tests.fold(0, (a, t) => a + t.lockedLeft);
+    await repo.saveWallet(wallet);
+    await _persistSessionSummary();
+    notifyListeners();
+  }
+
+  Future<void> _persistSessionSummary() async {
+    if (currentUser == null) return;
+    final summary = jsonEncode({
+      'user': currentUser!.email,
+      'activeTests': [
+        for (final t in tests)
+          if (t.status == TestStatus.active)
+            {'id': t.id, 'name': t.listing.name, 'day': t.day},
+      ],
+      'available': wallet.available,
+      'locked': wallet.locked,
+      'trust': wallet.trust,
+    });
+    persistedSessionSummary = summary;
+    await prefs.setString(PrefKeys.sessionSummary, summary);
+  }
+
+  // ---- Topluluk Güvenliği (UGC Şikâyet) ----
+  bool hasReported(ReportTargetType targetType, String targetId) {
+    final reporterId = currentUser?.id ?? 'local-anon';
+    return _reportedTargets.contains('$reporterId:${targetType.name}:$targetId');
+  }
+
+  Future<ReportResult> submitContentReport({
+    required ReportTargetType targetType,
+    required String targetId,
+    required ReportReason reason,
+    String details = '',
+  }) async {
+    final reporterId = currentUser?.id ?? 'local-anon';
+    final report = ContentReport(
+      reporterId: reporterId,
+      targetType: targetType,
+      targetId: targetId,
+      reason: reason,
+      details: details.trim(),
+    );
+    if (_reportedTargets.contains(report.dedupeKey)) {
+      return ReportResult.duplicate;
+    }
+    final result = await repo.submitReport(report);
+    if (result == ReportResult.submitted || result == ReportResult.duplicate) {
+      _reportedTargets.add(report.dedupeKey);
+      notifyListeners();
+    }
+    return result;
+  }
+
+  // ---- Geliştirici paneli ----
+  Future<void> addMyListing(Listing l) async {
+    await repo.addMyListing(l);
+    myListings.add(l);
+    testers[l.id] = [];
+    notifyListeners();
+  }
+
+  /// [approve] true: gönderim onaylanır, false: itiraz edilir (elenir).
+  /// Bağlı [EscrowSession] varsa [EscrowEngine] üzerinde anında işlenir.
+  Future<void> resolveTester(String listingId, Tester t,
+      {required bool approve}) async {
+    final events =
+        await repo.reviewTesterSubmission(listingId, t, approve: approve);
+    testers[listingId] = await repo.fetchTesters(listingId);
+    await _afterChange(events);
+  }
+}
