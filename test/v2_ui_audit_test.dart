@@ -153,20 +153,22 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('12 Testçi × 14 Gün = Üretim Erişimi'), findsOneWidget);
+      // Eski V1/V2 kademeli takvim artıkları tamamen temizlenmiş olmalı.
+      expect(find.text('Kademeli Puan ve Kontrol Takvimi'), findsNothing);
+      expect(find.text('%35'), findsNothing);
       await tester.scrollUntilVisible(
-        find.text('Kademeli Puan ve Kontrol Takvimi'),
+        find.text('4 Aşama'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      expect(find.text('1. Katılım'), findsOneWidget);
+      expect(find.text('4. Tamamlama'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('%35'),
-        150,
+        find.text('Güven Puanı Tablosu'),
+        200,
         scrollable: find.byType(Scrollable).first,
       );
-      for (final cp in kCheckpoints) {
-        final pctText = '%${kCheckpointPercent[cp]}';
-        expect(find.text(pctText), findsWidgets);
-      }
+      expect(find.text('Güven Puanı Tablosu'), findsOneWidget);
 
       // SSS akordeonunu aç ve kapat
       final faqQ1 = find.text('Neden puan kasmak sınırlı?');
@@ -227,6 +229,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('14. Gün QA Raporları'), findsOneWidget);
+      expect(find.text('Çökme'), findsOneWidget);
+      expect(find.text('Çökme / Donma'), findsNothing);
       expect(find.text('Hesabı Sil'), findsNothing);
       expect(find.text('Koyu tema'), findsNothing);
       _assertNoForbiddenTexts();
@@ -237,6 +241,7 @@ void main() {
       expect(copiedClipboard, isNotNull);
       expect(copiedClipboard, contains('Kapalı Beta Test Özeti'));
       expect(copiedClipboard, contains('Not Defteri Lite'));
+      expect(copiedClipboard, isNot(contains('G1, G4, G7, G11, G14')));
       expect(tester.takeException(), isNull);
     });
 
@@ -260,6 +265,10 @@ void main() {
       final profileEmailWidget = tester.widget<Text>(find.text(longEmail));
       expect(profileEmailWidget.maxLines, 1);
       expect(profileEmailWidget.overflow, TextOverflow.ellipsis);
+      // Profil ve Gruplar aynı Güven Puanı kaynağını (100 GP) gösterir; "Yeni" çelişkisi yok.
+      expect(find.text('Güvenilir · 100 GP'), findsOneWidget);
+      expect(find.text('100 GP'), findsOneWidget);
+      expect(find.text('Yeni'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -292,6 +301,8 @@ void main() {
       expect(supportText.maxLines, 1);
       expect(supportText.overflow, TextOverflow.ellipsis);
       expect(supportText.softWrap, isFalse);
+      expect(find.text('Günlük test hatırlatmaları'), findsOneWidget);
+      expect(find.textContaining('Gün 4, 7, 11 ve 14'), findsNothing);
       expect(tester.takeException(), isNull);
 
       // Tema ve Dil değişikliği

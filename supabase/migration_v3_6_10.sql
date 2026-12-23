@@ -1142,3 +1142,13 @@ $$;
 -- Geliştirici tek tıkla testçinin puanını yakamaz: review_checkpoint istemciye kapatılır.
 revoke execute on function public.review_checkpoint(uuid, boolean)
   from public, anon, authenticated;
+
+-- =============================================================================
+-- 7) GERÇEK UYGULAMA İKONU ALANI (Parça 12C — İdempotent, RLS/RPC Uyumlu)
+-- =============================================================================
+
+alter table public.listings
+  add column if not exists icon_url text;
+
+alter table public.discover_apps
+  add column if not exists icon_url text;

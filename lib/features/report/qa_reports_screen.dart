@@ -9,7 +9,8 @@ import '../../core/widgets/state_views.dart';
 import '../../models/models.dart';
 import '../apps/add_app_screen.dart';
 
-/// Ayarlardan tamamen ayrılmış 14. Gün QA Raporları ekranı.
+/// Prototip tasarımına uygun 14. Gün QA Raporları ekranı.
+/// KPI başlıkları kesilmez ("Çökme") ve rapor metni 14 günlük günlük modeli yansıtır.
 class QaReportsScreen extends StatefulWidget {
   const QaReportsScreen({super.key, this.initialListingId});
 
@@ -115,10 +116,10 @@ class _QaReportsScreenState extends State<QaReportsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(context.t('qa.title'))),
-      body: SafeArea(
-        child: selected == null
-            ? ListView(
-                padding: const EdgeInsets.all(16),
+      body: selected == null
+          ? SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(18),
                 children: [
                   EmptyStateView(
                     message: context.t('qa.empty'),
@@ -130,164 +131,164 @@ class _QaReportsScreenState extends State<QaReportsScreen> {
                     ),
                   ),
                 ],
-              )
-            : Column(
-                children: [
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
-                      children: [
-                        if (sources.length > 1) ...[
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Row(
-                              children: [
-                                for (final s in sources)
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 8),
-                                    child: ChoiceChip(
-                                      label: Text(s.listing.name),
-                                      selected:
-                                          s.listing.id == selected.listing.id,
-                                      onSelected: (_) => setState(
-                                        () => _selectedId = s.listing.id,
-                                      ),
+              ),
+            )
+          : Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
+                    children: [
+                      if (sources.length > 1) ...[
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final s in sources)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: ChoiceChip(
+                                    label: Text(s.listing.name),
+                                    selected:
+                                        s.listing.id == selected.listing.id,
+                                    onSelected: (_) => setState(
+                                      () => _selectedId = s.listing.id,
                                     ),
                                   ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 10,
-                          ),
-                          child: Row(
-                            children: [
-                              AppIconBadge.fromListing(
-                                selected.listing,
-                                size: 48,
-                                radius: 12,
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      selected.listing.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w600,
-                                        color: c.textPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      app.developerDisplayFor(selected.listing),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: c.textSecondary,
-                                      ),
-                                    ),
-                                  ],
                                 ),
-                              ),
                             ],
                           ),
                         ),
-                        const HairlineDivider(),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: _StatCell(
-                                  label: context.t('qa.statParticipants'),
-                                  value: '${selected.data.participantsCount}',
-                                ),
-                              ),
-                              Expanded(
-                                child: _StatCell(
-                                  label: context.t('qa.statCompleted'),
-                                  value: '${selected.data.completedCount}',
-                                  accent: true,
-                                ),
-                              ),
-                              Expanded(
-                                child: _StatCell(
-                                  label: context.t('qa.statIssues'),
-                                  value:
-                                      '${selected.data.crashCount + selected.data.freezeCount}',
-                                ),
-                              ),
-                              Expanded(
-                                child: _StatCell(
-                                  label: context.t('qa.statFeedback'),
-                                  value: '${selected.data.notes.length}',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const HairlineDivider(),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                          child: Text(
-                            context.t('qa.previewTitle'),
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: c.textSecondary,
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: AppCard(
-                            padding: const EdgeInsets.all(14),
-                            child: SelectableText(
-                              reportText,
-                              style: kMono.copyWith(
-                                fontSize: 12.5,
-                                height: 1.55,
-                                color: c.textPrimary,
-                              ),
-                            ),
-                          ),
-                        ),
+                        const SizedBox(height: 12),
                       ],
+
+                      // Uygulama başlık kartı
+                      AppCard(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            AppIconBadge.fromListing(
+                              selected.listing,
+                              size: 48,
+                              radius: 14,
+                            ),
+                            const SizedBox(width: 13),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    selected.listing.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 16.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: c.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    app.developerDisplayFor(selected.listing),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: c.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // 4 KPI kutusu (Katılımcı · Tamamlayan · Çökme · Not)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _StatTile(
+                              label: context.t('qa.statParticipants'),
+                              value: '${selected.data.participantsCount}',
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: _StatTile(
+                              label: context.t('qa.statCompleted'),
+                              value: '${selected.data.completedCount}',
+                              valueColor: c.statusSuccess,
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: _StatTile(
+                              label: context.t('qa.statIssues'),
+                              value:
+                                  '${selected.data.crashCount + selected.data.freezeCount}',
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: _StatTile(
+                              label: context.t('qa.statFeedback'),
+                              value: '${selected.data.notes.length}',
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      SectionHeader(context.t('qa.previewTitle')),
+                      AppCard(
+                        padding: const EdgeInsets.all(14),
+                        backgroundColor: c.surfaceElevated,
+                        child: SelectableText(
+                          reportText,
+                          style: kMono.copyWith(
+                            fontSize: 12.5,
+                            height: 1.55,
+                            color: c.textBody,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Opak sabit alt bar + zümrüt kopyala butonu
+                Container(
+                  decoration: BoxDecoration(
+                    color: c.surfaceOpaque,
+                    border: Border(
+                      top: BorderSide(color: c.borderSubtle, width: 1),
                     ),
                   ),
-                  const HairlineDivider(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                    child: ActionButton(
-                      icon: Icons.copy_rounded,
-                      label: context.t('qa.copyBtn'),
-                      onPressed: () async {
-                        final messenger = ScaffoldMessenger.of(context);
-                        final msg = context.t('common.copied');
-                        await Clipboard.setData(ClipboardData(text: reportText));
-                        if (!context.mounted) return;
-                        HapticFeedback.lightImpact();
-                        messenger.showSnackBar(SnackBar(content: Text(msg)));
-                      },
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+                      child: ActionButton(
+                        icon: Icons.copy_rounded,
+                        emerald: true,
+                        label: context.t('qa.copyBtn'),
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          final msg = context.t('common.copied');
+                          await Clipboard.setData(
+                            ClipboardData(text: reportText),
+                          );
+                          if (!context.mounted) return;
+                          HapticFeedback.lightImpact();
+                          messenger.showSnackBar(SnackBar(content: Text(msg)));
+                        },
+                      ),
                     ),
                   ),
-                ],
-              ),
-      ),
+                ),
+              ],
+            ),
     );
   }
 }
@@ -298,41 +299,49 @@ class _ReportSource {
   final QaReportData data;
 }
 
-class _StatCell extends StatelessWidget {
-  const _StatCell({
+class _StatTile extends StatelessWidget {
+  const _StatTile({
     required this.label,
     required this.value,
-    this.accent = false,
+    this.valueColor,
   });
 
   final String label;
   final String value;
-  final bool accent;
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: kMono.copyWith(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: accent ? c.accent : c.textPrimary,
+    return AppCard(
+      radius: 14,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 11),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: kMono.copyWith(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: valueColor ?? c.textPrimary,
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 12, color: c.textSecondary),
-        ),
-      ],
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(fontSize: 11, color: c.textSecondary),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

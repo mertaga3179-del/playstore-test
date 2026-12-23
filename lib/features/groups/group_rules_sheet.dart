@@ -4,16 +4,19 @@ import '../../core/app_scope.dart';
 import '../../core/economy/app_economy.dart';
 import '../../core/theme/app_theme.dart';
 
-/// Grup kuralları rehberini alt sayfa (modal sheet) olarak açar.
+/// Opak Grup Kuralları alt sayfasını açar (`surfaceOpaque` + `Colors.black54` perde).
 Future<void> showGroupRulesSheet(BuildContext context) {
   final c = AppColors.of(context);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: c.surfaceCard,
+    barrierColor: Colors.black54,
+    backgroundColor: c.surfaceOpaque,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(AppTheme.sheetRadius),
+      ),
     ),
     builder: (_) => const FractionallySizedBox(
       heightFactor: 0.9,
@@ -23,7 +26,7 @@ Future<void> showGroupRulesSheet(BuildContext context) {
 }
 
 /// 4 aşama, günlük %70 / 3 ihtar kuralı, 6 kademeli Güven Puanı tablosu
-/// ve ayrılma/erişim kurallarını gösteren temiz rehber.
+/// ve ayrılma/erişim kurallarını gösteren opak rehber alt sayfası.
 class GroupRulesSheet extends StatelessWidget {
   const GroupRulesSheet({super.key});
 
@@ -33,186 +36,205 @@ class GroupRulesSheet extends StatelessWidget {
     final c = AppColors.of(context);
     final myTier = app.groupEntryTerms.tier;
 
-    return SafeArea(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.t('rules.title'),
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      color: c.textPrimary,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: context.t('common.close'),
-                  constraints:
-                      const BoxConstraints(minWidth: 48, minHeight: 48),
-                  icon: Icon(Icons.close_rounded, color: c.textSecondary),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-              ],
-            ),
-          ),
-          const HairlineDivider(),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: 28),
-              children: [
-                // 1) 4 Aşama
-                _RulesHeading(context.t('rules.phasesTitle')),
-                _PhaseRow(
-                  title: context.t('rules.p1Title'),
-                  body: context.t('rules.p1Body'),
-                ),
-                const HairlineDivider(indent: 16, endIndent: 16),
-                _PhaseRow(
-                  title: context.t('rules.p2Title'),
-                  body: context.t('rules.p2Body'),
-                ),
-                const HairlineDivider(indent: 16, endIndent: 16),
-                _PhaseRow(
-                  title: context.t('rules.p3Title'),
-                  body: context.t('rules.p3Body'),
-                ),
-                const HairlineDivider(indent: 16, endIndent: 16),
-                _PhaseRow(
-                  title: context.t('rules.p4Title'),
-                  body: context.t('rules.p4Body'),
-                ),
-                const HairlineDivider(),
-
-                // 2) Günlük Kurallar (%70 / 3 ihtar)
-                _RulesHeading(context.t('rules.dailyTitle')),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 16),
-                  child: Text(
-                    context.t('rules.dailyBody'),
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      height: 1.5,
-                      color: c.textSecondary,
-                    ),
-                  ),
-                ),
-                const HairlineDivider(),
-
-                // 3) Güven Puanı Tablosu (6 Kademe)
-                _RulesHeading(context.t('rules.repTableTitle')),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 5,
-                        child: Text(
-                          context.t('rules.colTier'),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: c.textMuted,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          context.t('rules.colEntry'),
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: c.textMuted,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          context.t('rules.colRefund'),
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: c.textMuted,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          context.t('rules.colFee'),
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: c.textMuted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const HairlineDivider(indent: 16, endIndent: 16),
-                for (var i = 0;
-                    i < AppEconomy.reputationTiers.length;
-                    i++) ...[
-                  _TierRow(
-                    terms: AppEconomy.reputationTiers[i],
-                    isMine: AppEconomy.reputationTiers[i].tier == myTier,
-                  ),
-                  if (i < AppEconomy.reputationTiers.length - 1)
-                    const HairlineDivider(indent: 16, endIndent: 16),
-                ],
-                const HairlineDivider(),
-
-                // 4) Ayrılma ve Erişim Kuralları
-                _RulesHeading(context.t('rules.leaveTitle')),
-                _BulletLine(
-                  dotColor: c.statusWarn,
-                  text: context.t('rules.leave1'),
-                ),
-                const HairlineDivider(indent: 16, endIndent: 16),
-                _BulletLine(
-                  dotColor: c.statusError,
-                  text: context.t('rules.leave2'),
-                ),
-                const HairlineDivider(indent: 16, endIndent: 16),
-                _BulletLine(
-                  dotColor: c.statusWarn,
-                  text: context.t('rules.leave3'),
-                ),
-              ],
-            ),
-          ),
-        ],
+    return Material(
+      color: c.surfaceOpaque,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppTheme.sheetRadius),
+        ),
+        side: BorderSide(color: c.borderStrong, width: 1),
       ),
-    );
-  }
-}
+      child: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: c.borderStrong,
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.t('rules.title'),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: context.t('common.close'),
+                    constraints:
+                        const BoxConstraints(minWidth: 48, minHeight: 48),
+                    icon: Icon(Icons.close_rounded, color: c.textSecondary),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                ],
+              ),
+            ),
+            const HairlineDivider(),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(18, 6, 18, 28),
+                children: [
+                  // 1) 4 Aşama
+                  SectionHeader(context.t('rules.phasesTitle')),
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    backgroundColor: c.surfaceElevated,
+                    child: Column(
+                      children: [
+                        _PhaseRow(
+                          title: context.t('rules.p1Title'),
+                          body: context.t('rules.p1Body'),
+                        ),
+                        const HairlineDivider(indent: 14, endIndent: 14),
+                        _PhaseRow(
+                          title: context.t('rules.p2Title'),
+                          body: context.t('rules.p2Body'),
+                        ),
+                        const HairlineDivider(indent: 14, endIndent: 14),
+                        _PhaseRow(
+                          title: context.t('rules.p3Title'),
+                          body: context.t('rules.p3Body'),
+                        ),
+                        const HairlineDivider(indent: 14, endIndent: 14),
+                        _PhaseRow(
+                          title: context.t('rules.p4Title'),
+                          body: context.t('rules.p4Body'),
+                        ),
+                      ],
+                    ),
+                  ),
 
-class _RulesHeading extends StatelessWidget {
-  const _RulesHeading(this.text);
+                  // 2) Günlük Kurallar (%70 / 3 ihtar)
+                  SectionHeader(context.t('rules.dailyTitle')),
+                  AppCard(
+                    padding: const EdgeInsets.all(14),
+                    backgroundColor: c.surfaceElevated,
+                    child: Text(
+                      context.t('rules.dailyBody'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.48,
+                        color: c.textBody,
+                      ),
+                    ),
+                  ),
 
-  final String text;
+                  // 3) Güven Puanı Tablosu (6 Kademe)
+                  SectionHeader(context.t('rules.repTableTitle')),
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        Container(
+                          color: c.surfaceElevated,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 9,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                flex: 5,
+                                child: Text(
+                                  context.t('rules.colTier'),
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: c.textSecondary,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 2,
+                                child: Text(
+                                  context.t('rules.colEntry'),
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: c.textSecondary,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 2,
+                                child: Text(
+                                  context.t('rules.colRefund'),
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: c.textSecondary,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 2,
+                                child: Text(
+                                  context.t('rules.colFee'),
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: c.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        for (final terms in AppEconomy.reputationTiers) ...[
+                          const HairlineDivider(),
+                          _TierRow(
+                            terms: terms,
+                            isMine: terms.tier == myTier,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
 
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: c.textSecondary,
+                  // 4) Ayrılma ve Erişim Kuralları
+                  SectionHeader(context.t('rules.leaveTitle')),
+                  AppCard(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    backgroundColor: c.surfaceElevated,
+                    child: Column(
+                      children: [
+                        _BulletLine(
+                          dotColor: c.statusWarn,
+                          text: context.t('rules.leave1'),
+                        ),
+                        const HairlineDivider(indent: 14, endIndent: 14),
+                        _BulletLine(
+                          dotColor: c.statusError,
+                          text: context.t('rules.leave2'),
+                        ),
+                        const HairlineDivider(indent: 14, endIndent: 14),
+                        _BulletLine(
+                          dotColor: c.statusWarn,
+                          text: context.t('rules.leave3'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -229,15 +251,15 @@ class _PhaseRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
             style: TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
               color: c.textPrimary,
             ),
           ),
@@ -245,7 +267,7 @@ class _PhaseRow extends StatelessWidget {
           Text(
             body,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 12.5,
               height: 1.45,
               color: c.textSecondary,
             ),
@@ -267,8 +289,8 @@ class _TierRow extends StatelessWidget {
     final c = AppColors.of(context);
     final tierLabel = context.t(terms.tier.labelKey);
     return Container(
-      color: isMine ? c.accent.withValues(alpha: 0.08) : Colors.transparent,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      color: isMine ? c.accentSoft : Colors.transparent,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: [
           Expanded(
@@ -284,9 +306,13 @@ class _TierRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: isMine ? FontWeight.w700 : FontWeight.w600,
-                          color: terms.canJoin ? c.textPrimary : c.statusError,
+                          fontSize: 13,
+                          fontWeight: isMine ? FontWeight.w800 : FontWeight.w600,
+                          color: !terms.canJoin
+                              ? c.statusError
+                              : isMine
+                                  ? c.accent
+                                  : c.textPrimary,
                         ),
                       ),
                     ),
@@ -298,13 +324,14 @@ class _TierRow extends StatelessWidget {
                           vertical: 1,
                         ),
                         decoration: BoxDecoration(
-                          color: c.accent.withValues(alpha: 0.16),
+                          color: c.accentSoft,
                           borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: c.accentBorder),
                         ),
                         child: Text(
                           context.t('rep.youTag'),
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                             color: c.accent,
                           ),
@@ -316,7 +343,7 @@ class _TierRow extends StatelessWidget {
                 const SizedBox(height: 1),
                 Text(
                   '${terms.rangeLabel} ${context.t('rep.unit')}',
-                  style: kMono.copyWith(fontSize: 11.5, color: c.textMuted),
+                  style: kMono.copyWith(fontSize: 11, color: c.textMuted),
                 ),
               ],
             ),
@@ -328,8 +355,8 @@ class _TierRow extends StatelessWidget {
                 context.t('rules.restrictedCell'),
                 textAlign: TextAlign.right,
                 style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
                   color: c.statusError,
                 ),
               ),
@@ -341,8 +368,8 @@ class _TierRow extends StatelessWidget {
                 '${terms.entryPoints}',
                 textAlign: TextAlign.right,
                 style: kMono.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
                   color: c.textPrimary,
                 ),
               ),
@@ -353,9 +380,9 @@ class _TierRow extends StatelessWidget {
                 '${terms.refundPoints}',
                 textAlign: TextAlign.right,
                 style: kMono.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: c.accent,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: c.statusSuccess,
                 ),
               ),
             ),
@@ -365,7 +392,7 @@ class _TierRow extends StatelessWidget {
                 '${terms.feePoints}',
                 textAlign: TextAlign.right,
                 style: kMono.copyWith(
-                  fontSize: 13,
+                  fontSize: 12.5,
                   color: c.textSecondary,
                 ),
               ),
@@ -387,7 +414,7 @@ class _BulletLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -402,12 +429,12 @@ class _BulletLine extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 11),
           Expanded(
             child: Text(
               text,
               style: TextStyle(
-                fontSize: 13.5,
+                fontSize: 12.5,
                 height: 1.45,
                 color: c.textPrimary,
               ),

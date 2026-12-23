@@ -21,6 +21,7 @@ import 'core/theme/app_theme.dart';
 import 'core/verification/file_screenshot_metadata.dart';
 import 'core/verification/mlkit_ocr_provider.dart';
 import 'core/verification/ocr_provider.dart';
+import 'core/widgets/beta_splash_screen.dart';
 import 'data/mock_repository.dart';
 import 'data/repository.dart';
 import 'data/supabase_repository.dart';
@@ -155,6 +156,7 @@ class _BetaKilitBootstrapHost extends StatefulWidget {
 
 class _BetaKilitBootstrapHostState extends State<_BetaKilitBootstrapHost> {
   AppState? _state;
+  bool _splashDone = false;
 
   @override
   void initState() {
@@ -194,28 +196,36 @@ class _BetaKilitBootstrapHostState extends State<_BetaKilitBootstrapHost> {
   @override
   Widget build(BuildContext context) {
     final state = _state;
-    if (state != null) {
-      return BetaKilitApp(state: state);
-    }
-    return MaterialApp(
-      title: AppConfig.appName,
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.dark,
-      home: const Scaffold(
-        backgroundColor: Color(0xFF121212),
-        body: Center(
-          child: SizedBox(
-            width: 24,
-            height: 24,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: Color(0xFF22C55E),
-            ),
-          ),
+    final showApp = state != null && _splashDone;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 360),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.02),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
         ),
       ),
+      child: showApp
+          ? BetaKilitApp(key: const ValueKey('app-ready'), state: state)
+          : MaterialApp(
+              key: const ValueKey('app-splash'),
+              title: AppConfig.appName,
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.light(),
+              darkTheme: AppTheme.dark(),
+              themeMode: ThemeMode.dark,
+              home: BetaSplashScreen(
+                onFinished: () {
+                  if (mounted) setState(() => _splashDone = true);
+                },
+              ),
+            ),
     );
   }
 }

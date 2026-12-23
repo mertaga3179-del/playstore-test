@@ -114,7 +114,26 @@ void main() {
     test('günlük 6 limit (maks 90 Puan) uygulanır ve ertesi gün sıfırlanır',
         () async {
       final ctx = await _setupDiscover();
-      expect(ctx.state.discoverItems.length, greaterThanOrEqualTo(7));
+      // 6 gerçek Play Store uygulaması yüklüdür; günlük limit testi için 7. test öğesi eklenir.
+      expect(ctx.state.discoverItems.length, 6);
+      for (final d in ctx.state.discoverItems) {
+        expect(d.hasExternalLink, isTrue);
+        expect(d.packageId, isNotNull);
+        expect(d.playStoreUrl, isNot(contains('com.example.')));
+      }
+      ctx.state.discoverItems.add(
+        DiscoverItem(
+          id: 'd-extra-7',
+          name: 'Firefox',
+          developer: 'Mozilla',
+          categoryKey: 'cat.tools',
+          description: const {'tr': 'Tarayıcı', 'en': 'Browser'},
+          playStoreUrl:
+              'https://play.google.com/store/apps/details?id=org.mozilla.firefox',
+          remainingSlots: 4,
+          totalSlots: 4,
+        ),
+      );
 
       // İlk 6 uygulama tamamlanır -> 6 x 15 = 90 Puan.
       for (var i = 0; i < AppEconomy.discoverDailyLimit; i++) {
@@ -186,15 +205,19 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('0 Puan'), findsOneWidget);
+        expect(find.text('Bugünkü Test Hedefin'), findsOneWidget);
         expect(
           find.text('Bugün 0/${AppEconomy.discoverDailyLimit} tamamlandı'),
           findsOneWidget,
         );
-        expect(find.text('Bütçem'), findsOneWidget);
-        expect(find.text('+${AppEconomy.discoverRewardPoints}'), findsWidgets);
+        expect(find.text('Google Görevler'), findsOneWidget);
+        expect(
+          find.text('+${AppEconomy.discoverRewardPoints} Puan'),
+          findsWidgets,
+        );
         expect(tester.takeException(), isNull);
 
-        await tester.tap(find.text('Bütçem'));
+        await tester.tap(find.text('Google Görevler'));
         await tester.pumpAndSettle();
 
         expect(
@@ -206,9 +229,10 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Şimdi Test Et'), findsOneWidget);
+        expect(find.text('Uygulama Hakkında'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
-        // Şimdi Test Et -> Test Ediliyor alt sayfası açılır.
+        // Şimdi Test Et -> Opak Test Ediliyor alt sayfası açılır.
         await tester.tap(find.text('Şimdi Test Et'));
         await tester.pumpAndSettle();
 
@@ -219,12 +243,22 @@ void main() {
         expect(find.text("Play Store'da Aç"), findsOneWidget);
         expect(tester.takeException(), isNull);
 
-        // 1. adımı tamamlayıp alt sayfayı kapatınca ilerleme korunur ve buton "Teste Devam Et" olur.
+        // 1. adımı Play Store açıp geri dönerek tamamla -> detayda "Devam Ediyor (1/3)" görünür, "Tamamlandı" değil!
         await tester.tap(find.text("Play Store'da Aç"));
         await tester.pumpAndSettle();
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pumpAndSettle();
+
         await tester.tap(find.byIcon(Icons.close_rounded));
         await tester.pumpAndSettle();
 
+        expect(find.text('• Devam Ediyor (1/3)'), findsOneWidget);
+        expect(find.text('✓ Tamamlandı'), findsNothing);
         expect(find.text('Teste Devam Et'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
@@ -258,11 +292,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Test Ediliyor'), findsOneWidget);
 
-      // Adım 1: Play Store'da Aç
-      await tester.tap(find.text("Play Store'da Aç"));
-      await tester.pumpAndSettle();
-      expect(ctx.state.progressForDiscover(item.id).installDone, isTrue);
-
       // Gerçek Android yaşam döngüsü geçişi: inactive -> hidden -> paused -> (süre) -> hidden -> inactive -> resumed
       void simulateOutsideApp(Duration elapsed) {
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -274,9 +303,17 @@ void main() {
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       }
 
-      // Adım 2: Uygulamayı Aç -> 10 sn dışarıda -> erken dönüş #1
+      // Adım 1: Play Store'da Aç -> geri dönüşle kurulum onaylanır
+      await tester.tap(find.text("Play Store'da Aç"));
+      await tester.pumpAndSettle();
+      simulateOutsideApp(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(ctx.state.progressForDiscover(item.id).installDone, isTrue);
+
+      // Adım 2: Uygulamayı Aç -> gerçek paket başlatma isteği gider -> 10 sn dışarıda -> erken dönüş #1
       await tester.tap(find.text('Uygulamayı Aç'));
       await tester.pumpAndSettle();
+      expect(ctx.launcher.launchedPackages, contains('com.google.android.apps.tasks'));
       simulateOutsideApp(const Duration(seconds: 10));
       await tester.pumpAndSettle();
 
@@ -348,7 +385,11 @@ void main() {
       expect(ctx.state.progressForDiscover(item.id).completed, isTrue);
       // Alt sayfa kapanmış, detay ekranında pasif Tamamlandı görünür
       expect(find.text('Test Ediliyor'), findsNothing);
-      expect(find.text('Tamamlandı'), findsWidgets);
+      expect(find.text('✓ Tamamlandı'), findsOneWidget);
+      expect(
+        find.text('Tamamlandı (+${AppEconomy.discoverRewardPoints} Puan Alındı)'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     });
   });

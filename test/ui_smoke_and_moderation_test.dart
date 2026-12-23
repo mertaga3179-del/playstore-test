@@ -270,11 +270,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // 1) Keşfet ekranında teknik çöp ve eski debug çubuğu görünmez.
+      expect(find.text('Bugünkü Test Hedefin'), findsOneWidget);
       expect(
         find.text('Bugün 0/${AppEconomy.discoverDailyLimit} tamamlandı'),
         findsOneWidget,
       );
-      expect(find.text('Bütçem'), findsOneWidget);
+      expect(find.text('Google Görevler'), findsOneWidget);
       expect(find.textContaining('OCR'), findsNothing);
       expect(find.textContaining('SDK kodu'), findsNothing);
       expect(find.textContaining('MB'), findsNothing);
@@ -282,8 +283,8 @@ void main() {
       expect(find.text('Kullanılabilir Puan'), findsNothing);
       expect(tester.takeException(), isNull);
 
-      // 2) İlan satırına tıklayınca sade Keşfet detayı ve Test Ediliyor alt sayfası açılır.
-      await tester.tap(find.text('Bütçem'));
+      // 2) İlan kartına tıklayınca Keşfet detayı ve Test Ediliyor alt sayfası açılır.
+      await tester.tap(find.text('Google Görevler'));
       await tester.pumpAndSettle();
       expect(find.text('Şimdi Test Et'), findsOneWidget);
       expect(find.textContaining('OCR'), findsNothing);
@@ -467,7 +468,8 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Katılımcı #1'), findsOneWidget);
+      expect(find.text('Selin Aydın'), findsOneWidget);
+      expect(find.textContaining('Katılımcı #'), findsNothing);
       expect(find.text('Onayla'), findsNothing);
       expect(find.text('İtiraz Et'), findsNothing);
       expect(find.textContaining('T-9012'), findsNothing);

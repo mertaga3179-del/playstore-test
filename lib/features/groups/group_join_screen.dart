@@ -8,7 +8,7 @@ import '../../models/models.dart';
 import '../apps/add_app_screen.dart';
 import '../apps/play_console_guide_screen.dart';
 
-/// Gruba Katıl ekranı — uygulama seçimi, dinamik bakiye özeti ve 5 zorunlu taahhüt.
+/// Gruba Katıl ekranı — uygulama seçimi, dinamik bakiye özeti ve 5 zorunlu dokunsal taahhüt.
 class GroupJoinScreen extends StatefulWidget {
   const GroupJoinScreen({super.key, required this.group});
 
@@ -101,300 +101,287 @@ class _GroupJoinScreenState extends State<GroupJoinScreen> {
           '${context.t('join.title')} · ${widget.group.codeLabel(app.lang)}',
         ),
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: 24),
-                children: [
-                  // Üstte 2 satır özet: Alacağın / Vereceğin
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+              children: [
+                // 1) Alacağın / Vereceğin özet kartı
+                AppCard(
+                  padding: const EdgeInsets.all(15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _ExchangeRow(
+                        label: context.t('join.getLabel'),
+                        body: context.t('join.getBody'),
+                        dotColor: c.statusSuccess,
+                      ),
+                      const SizedBox(height: 10),
+                      _ExchangeRow(
+                        label: context.t('join.giveLabel'),
+                        body: context.t('join.giveBody', {
+                          'entry': '${terms.entryPoints}',
+                        }),
+                        dotColor: c.accent,
+                      ),
+                    ],
+                  ),
+                ),
+
+                // 2) Uygulamanı Seç
+                SectionHeader(context.t('join.selectAppTitle')),
+                if (apps.isEmpty)
+                  AppCard(
+                    padding: const EdgeInsets.all(15),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _ExchangeRow(
-                          label: context.t('join.getLabel'),
-                          body: context.t('join.getBody'),
-                          dotColor: c.accent,
+                        Text(
+                          context.t('join.noAppTitle'),
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: c.textSecondary,
+                          ),
                         ),
                         const SizedBox(height: 10),
-                        _ExchangeRow(
-                          label: context.t('join.giveLabel'),
-                          body: context.t('join.giveBody', {
-                            'entry': '${terms.entryPoints}',
-                          }),
-                          dotColor: c.textSecondary,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const HairlineDivider(),
-
-                  // Uygulamanı Seç
-                  _SectionHeading(context.t('join.selectAppTitle')),
-                  if (apps.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.t('join.noAppTitle'),
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              color: c.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(0, 48),
-                            ),
-                            icon: const Icon(Icons.add_rounded, size: 18),
-                            label: Text(context.t('join.addAppBtn')),
-                            onPressed: _addApp,
-                          ),
-                        ],
-                      ),
-                    )
-                  else ...[
-                    for (var i = 0; i < apps.length; i++) ...[
-                      _AppSelectRow(
-                        listing: apps[i],
-                        selected: selectedApp?.id == apps[i].id,
-                        onTap: () =>
-                            setState(() => _selectedListingId = apps[i].id),
-                      ),
-                      if (i < apps.length - 1)
-                        const HairlineDivider(indent: 16, endIndent: 16),
-                    ],
-                  ],
-                  const HairlineDivider(),
-
-                  // Bakiye Özeti
-                  _SectionHeading(context.t('join.balanceTitle')),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                context.t('join.currentPoints'),
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: c.textSecondary,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              '${app.wallet.available} ${context.t('common.pts')}',
-                              style: kMono.copyWith(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w600,
-                                color: c.textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                context.t('join.entryFeeLabel'),
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: c.textSecondary,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              terms.canJoin
-                                  ? '${terms.entryPoints} ${context.t('common.pts')}'
-                                  : context.t('rules.restrictedCell'),
-                              style: kMono.copyWith(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w600,
-                                color: terms.canJoin
-                                    ? (hasEnoughBalance
-                                        ? c.accent
-                                        : c.statusError)
-                                    : c.statusError,
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (!terms.canJoin) ...[
-                          const SizedBox(height: 10),
-                          Text(
-                            context.t('groups.restrictedReason'),
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: c.statusError,
-                            ),
-                          ),
-                        ] else if (!hasEnoughBalance) ...[
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  context.t('join.lowBalanceMsg', {
-                                    'need': '${terms.entryPoints}',
-                                    'have': '${app.wallet.available}',
-                                  }),
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: c.statusWarn,
-                                  ),
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: () {
-                                  Navigator.of(context)
-                                      .popUntil((route) => route.isFirst);
-                                  app.goTab(0);
-                                },
-                                child: Text(context.t('groups.goDiscover')),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const HairlineDivider(),
-
-                  // 5 Zorunlu Onay
-                  _SectionHeading(context.t('join.commitTitle')),
-                  _CommitmentRow(
-                    checked: _checks[0],
-                    title: context.t('join.c1Title'),
-                    onTap: () => _toggleCheck(0),
-                    extraAction: Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          minimumSize: const Size(48, 48),
-                          tapTargetSize: MaterialTapTargetSize.padded,
-                          alignment: Alignment.centerLeft,
-                        ),
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const PlayConsoleGuideScreen(),
-                          ),
-                        ),
-                        child: Text(context.t('apps.guideActionShort')),
-                      ),
-                    ),
-                  ),
-                  const HairlineDivider(indent: 16, endIndent: 16),
-                  _CommitmentRow(
-                    checked: _checks[1],
-                    title: context.t('join.c2Title'),
-                    subtitle: context.t('join.c2Sub'),
-                    onTap: () => _toggleCheck(1),
-                  ),
-                  const HairlineDivider(indent: 16, endIndent: 16),
-                  _CommitmentRow(
-                    checked: _checks[2],
-                    title: context.t('join.c3Title'),
-                    onTap: () => _toggleCheck(2),
-                  ),
-                  const HairlineDivider(indent: 16, endIndent: 16),
-                  _CommitmentRow(
-                    checked: _checks[3],
-                    title: context.t('join.c4Title'),
-                    subtitle: context.t('join.c4Sub'),
-                    onTap: () => _toggleCheck(3),
-                  ),
-                  const HairlineDivider(indent: 16, endIndent: 16),
-                  _CommitmentRow(
-                    checked: _checks[4],
-                    title: context.t('join.c5Title'),
-                    onTap: () => _toggleCheck(4),
-                  ),
-                ],
-              ),
-            ),
-
-            // Alt sabit özet + Vazgeç | Gruba Katıl
-            const HairlineDivider(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    context.t('join.footerSummary', {
-                      'refund': '${terms.refundPoints}',
-                      'entry': '${terms.entryPoints}',
-                    }),
-                    style: kMono.copyWith(
-                      fontSize: 12,
-                      color: c.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
+                        OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(48),
+                            minimumSize: const Size(0, 48),
                           ),
-                          onPressed: () => Navigator.of(context).pop(false),
-                          child: Text(context.t('join.cancelBtn')),
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: Text(context.t('join.addAppBtn')),
+                          onPressed: _addApp,
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(48),
+                      ],
+                    ),
+                  )
+                else
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < apps.length; i++) ...[
+                          _AppSelectRow(
+                            listing: apps[i],
+                            selected: selectedApp?.id == apps[i].id,
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() => _selectedListingId = apps[i].id);
+                            },
                           ),
-                          onPressed:
-                              canConfirm ? () => _submit(selectedApp!) : null,
-                          child: Text(context.t('join.confirmBtn')),
-                        ),
+                          if (i < apps.length - 1)
+                            const HairlineDivider(indent: 14, endIndent: 14),
+                        ],
+                      ],
+                    ),
+                  ),
+
+                // 3) Bakiye Özeti
+                SectionHeader(context.t('join.balanceTitle')),
+                AppCard(
+                  padding: const EdgeInsets.all(15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              context.t('join.currentPoints'),
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: c.textSecondary,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${app.wallet.available} ${context.t('common.pts')}',
+                            style: kMono.copyWith(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: c.textPrimary,
+                            ),
+                          ),
+                        ],
                       ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              context.t('join.entryFeeLabel'),
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: c.textSecondary,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            terms.canJoin
+                                ? '${terms.entryPoints} ${context.t('common.pts')}'
+                                : context.t('rules.restrictedCell'),
+                            style: kMono.copyWith(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: terms.canJoin
+                                  ? (hasEnoughBalance
+                                      ? c.accent
+                                      : c.statusError)
+                                  : c.statusError,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (!terms.canJoin) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          context.t('groups.restrictedReason'),
+                          style:
+                              TextStyle(fontSize: 12.5, color: c.statusError),
+                        ),
+                      ] else if (!hasEnoughBalance) ...[
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                context.t('join.lowBalanceMsg', {
+                                  'need': '${terms.entryPoints}',
+                                  'have': '${app.wallet.available}',
+                                }),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: c.statusWarn,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                Navigator.of(context)
+                                    .popUntil((route) => route.isFirst);
+                                app.goTab(0);
+                              },
+                              child: Text(context.t('groups.goDiscover')),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
-                ],
+                ),
+
+                // 4) 5 Zorunlu Dokunsal Onay (`.check-row`)
+                SectionHeader(context.t('join.commitTitle')),
+                _CommitmentRow(
+                  checked: _checks[0],
+                  title: context.t('join.c1Title'),
+                  onTap: () => _toggleCheck(0),
+                  extraAction: Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(48, 40),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                        alignment: Alignment.centerLeft,
+                      ),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PlayConsoleGuideScreen(),
+                        ),
+                      ),
+                      child: Text(context.t('apps.guideActionShort')),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _CommitmentRow(
+                  checked: _checks[1],
+                  title: context.t('join.c2Title'),
+                  subtitle: context.t('join.c2Sub'),
+                  onTap: () => _toggleCheck(1),
+                ),
+                const SizedBox(height: 8),
+                _CommitmentRow(
+                  checked: _checks[2],
+                  title: context.t('join.c3Title'),
+                  onTap: () => _toggleCheck(2),
+                ),
+                const SizedBox(height: 8),
+                _CommitmentRow(
+                  checked: _checks[3],
+                  title: context.t('join.c4Title'),
+                  subtitle: context.t('join.c4Sub'),
+                  onTap: () => _toggleCheck(3),
+                ),
+                const SizedBox(height: 8),
+                _CommitmentRow(
+                  checked: _checks[4],
+                  title: context.t('join.c5Title'),
+                  onTap: () => _toggleCheck(4),
+                ),
+              ],
+            ),
+          ),
+
+          // Opak sabit alt bar: Vazgeç | Gruba Katıl
+          Container(
+            decoration: BoxDecoration(
+              color: c.surfaceOpaque,
+              border: Border(top: BorderSide(color: c.borderSubtle, width: 1)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      context.t('join.footerSummary', {
+                        'refund': '${terms.refundPoints}',
+                        'entry': '${terms.entryPoints}',
+                      }),
+                      style: kMono.copyWith(
+                        fontSize: 12,
+                        color: c.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                            ),
+                            onPressed: () => Navigator.of(context).pop(false),
+                            child: Text(context.t('join.cancelBtn')),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                            ),
+                            onPressed:
+                                canConfirm ? () => _submit(selectedApp!) : null,
+                            child: Text(context.t('join.confirmBtn')),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: c.textSecondary,
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -430,7 +417,7 @@ class _ExchangeRow extends StatelessWidget {
           child: RichText(
             text: TextSpan(
               style: TextStyle(
-                fontSize: 13.5,
+                fontSize: 13,
                 height: 1.45,
                 color: c.textSecondary,
               ),
@@ -438,7 +425,7 @@ class _ExchangeRow extends StatelessWidget {
                 TextSpan(
                   text: '$label: ',
                   style: TextStyle(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     color: c.textPrimary,
                   ),
                 ),
@@ -468,14 +455,14 @@ class _AppSelectRow extends StatelessWidget {
     final c = AppColors.of(context);
     return ListRow(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      leading: AppIconBadge.fromListing(listing, size: 42, radius: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      leading: AppIconBadge.fromListing(listing, size: 42, radius: 11),
       title: listing.name,
       subtitle: context.t(listing.categoryKey),
       trailing: Icon(
         selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
         size: 22,
-        color: selected ? c.accent : c.textMuted,
+        color: selected ? c.statusSuccess : c.textMuted,
       ),
     );
   }
@@ -499,34 +486,44 @@ class _CommitmentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 52),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    return Material(
+      color: checked ? c.successSoft : c.surfaceCard,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: checked ? c.successBorder : c.borderSubtle,
+              width: 1,
+            ),
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 1),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 140),
-                  width: 24,
-                  height: 24,
+                  duration: const Duration(milliseconds: 160),
+                  width: 22,
+                  height: 22,
                   decoration: BoxDecoration(
-                    color: checked ? c.accent : Colors.transparent,
+                    color: checked ? c.statusSuccess : c.surfaceElevated,
                     borderRadius: BorderRadius.circular(7),
                     border: Border.all(
-                      color: checked ? c.accent : c.borderSubtle,
+                      color: checked ? c.statusSuccess : c.borderStrong,
                       width: 1.5,
                     ),
                   ),
                   child: checked
-                      ? Icon(
+                      ? const Icon(
                           Icons.check_rounded,
-                          size: 16,
-                          color: c.onAccent,
+                          size: 15,
+                          color: Colors.white,
                         )
                       : null,
                 ),
@@ -539,9 +536,9 @@ class _CommitmentRow extends StatelessWidget {
                     Text(
                       title,
                       style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        height: 1.35,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.38,
                         color: c.textPrimary,
                       ),
                     ),
@@ -550,7 +547,7 @@ class _CommitmentRow extends StatelessWidget {
                       Text(
                         subtitle!,
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: 12,
                           height: 1.4,
                           color: c.textSecondary,
                         ),

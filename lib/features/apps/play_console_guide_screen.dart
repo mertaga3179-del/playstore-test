@@ -26,11 +26,10 @@ class PlayConsoleGuideScreen extends StatelessWidget {
       appBar: AppBar(title: Text(context.t('guide.title'))),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
           children: [
             AppCard(
-              borderColor:
-                  done >= 4 ? c.accentGreen.withValues(alpha: 0.55) : null,
+              borderColor: done >= 4 ? c.successBorder : null,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -45,15 +44,13 @@ class PlayConsoleGuideScreen extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: done >= 4 ? c.accentGreen : c.textPrimary,
+                            color: done >= 4 ? c.statusSuccess : c.textPrimary,
                           ),
                         ),
                       ),
-                      StatusPill(
-                        '$done / 4',
-                        color: done >= 4 ? c.accentGreen : c.accentOrange,
-                        mono: true,
-                      ),
+                      done >= 4
+                          ? RewardChip.emerald(context, '$done / 4', mono: true)
+                          : RewardChip.amber(context, '$done / 4', mono: true),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -62,9 +59,9 @@ class PlayConsoleGuideScreen extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: ratio,
                       minHeight: 7,
-                      backgroundColor: c.surfaceElevated,
+                      backgroundColor: c.surfaceTrack,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        done >= 4 ? c.accentGreen : c.accentOrange,
+                        done >= 4 ? c.statusSuccess : c.statusWarn,
                       ),
                     ),
                   ),
@@ -74,7 +71,7 @@ class PlayConsoleGuideScreen extends StatelessWidget {
                       context.t('guide.doneHint'),
                       style: TextStyle(
                         fontSize: 13,
-                        color: c.accentGreen,
+                        color: c.statusSuccess,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -122,28 +119,33 @@ class _GuideStepCard extends StatelessWidget {
     return AppCard(
       onTap: onToggle,
       padding: const EdgeInsets.all(14),
-      borderColor: checked ? c.accentGreen.withValues(alpha: 0.5) : null,
+      backgroundColor: checked ? c.successSoft : c.surfaceCard,
+      borderColor: checked ? c.successBorder : c.borderSubtle,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 28,
-              height: 28,
-              margin: const EdgeInsets.only(top: 2),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 24,
+              height: 24,
+              margin: const EdgeInsets.only(top: 1),
               decoration: BoxDecoration(
-                color: checked ? c.accentGreen : c.surfaceElevated,
-                borderRadius: BorderRadius.circular(8),
+                color: checked ? c.statusSuccess : c.surfaceElevated,
+                borderRadius: BorderRadius.circular(7),
                 border: Border.all(
-                  color: checked ? c.accentGreen : c.borderSubtle,
+                  color: checked ? c.statusSuccess : c.borderStrong,
+                  width: 1.5,
                 ),
               ),
-              child: Icon(
-                checked ? Icons.check_rounded : Icons.circle_outlined,
-                size: 17,
-                color: checked ? Colors.white : c.textMuted,
-              ),
+              child: checked
+                  ? const Icon(
+                      Icons.check_rounded,
+                      size: 16,
+                      color: Colors.white,
+                    )
+                  : null,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -153,7 +155,7 @@ class _GuideStepCard extends StatelessWidget {
                   Text(
                     title,
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                       color: c.textPrimary,
                     ),
@@ -162,7 +164,7 @@ class _GuideStepCard extends StatelessWidget {
                   Text(
                     description,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 12.5,
                       height: 1.45,
                       color: c.textSecondary,
                     ),

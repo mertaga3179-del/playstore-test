@@ -69,6 +69,9 @@ class MockRepository implements Repository {
           categoryKey: myListing.categoryKey,
           iconIndex: myListing.iconIndex,
           colorIndex: myListing.colorIndex,
+          iconUrl: myListing.iconUrl,
+          iconAssetPath: myListing.iconAssetPath,
+          iconBytes: myListing.iconBytes,
           joinedByMe: true,
         ),
       );
@@ -193,94 +196,111 @@ class MockRepository implements Repository {
   static List<DiscoverItem> _seedDiscoverItems() => [
         DiscoverItem(
           id: 'd1',
-          name: 'Bütçem',
-          developer: 'Aksoy Yazılım',
-          categoryKey: 'cat.finance',
+          name: 'Google Görevler',
+          developer: 'Google LLC',
+          categoryKey: 'cat.productivity',
           description: const {
-            'tr': 'Aylık gelir-gider takibi ve sade bütçe özetleri sunar.',
-            'en': 'Monthly income, expense tracking, and clean budget summaries.',
+            'tr':
+                'Günlük yapılacaklar listelerini, hatırlatmaları ve Google Takvim görevlerini sade biçimde yönet.',
+            'en':
+                'Manage daily to-do lists, reminders, and Google Calendar tasks cleanly.',
           },
-          playStoreUrl: 'https://play.google.com/store/apps/details?id=com.example.butcem',
-          remainingSlots: 3,
-          totalSlots: AppEconomy.discoverDefaultSlots,
+          playStoreUrl:
+              'https://play.google.com/store/apps/details?id=com.google.android.apps.tasks',
+          iconUrl:
+              'https://play-lh.googleusercontent.com/CHgl9nsIJn7g-QeUk-08KGHk0baiEsK3buBTVnOpatdFfF5HFzgbiGliR1lt8jRv29sYJQ0HQlDmlz544oMdDQ=s0-br30',
+          remainingSlots: 8,
+          totalSlots: 10,
         ),
         DiscoverItem(
           id: 'd2',
-          name: 'FitSayaç',
-          developer: 'Demir Lab',
-          categoryKey: 'cat.health',
+          name: 'Google Keep',
+          developer: 'Google LLC',
+          categoryKey: 'cat.productivity',
           description: const {
-            'tr': 'Günlük adım, su ve kısa antrenman kayıtlarını tek yerde toplar.',
-            'en': 'Tracks daily steps, water intake, and short workouts in one place.',
+            'tr':
+                'Hızlı notlar, sesli kayıtlar ve renkli kontrol listeleriyle fikirlerini anında yakala.',
+            'en':
+                'Capture ideas quickly with notes, voice memos, and color-coded checklists.',
           },
-          playStoreUrl: 'https://play.google.com/store/apps/details?id=com.example.fitsayac',
-          remainingSlots: 4,
-          totalSlots: AppEconomy.discoverDefaultSlots,
+          playStoreUrl:
+              'https://play.google.com/store/apps/details?id=com.google.android.keep',
+          iconUrl:
+              'https://play-lh.googleusercontent.com/0AM0MfDO-MWUAKwg8vpbftm7GqvEW1JfLGHCgwsgIemF6hMW61XOVnnNDHCGeRMiYZtVaxV2M-AYoP_zMoJt6w=s0-br30',
+          remainingSlots: 5,
+          totalSlots: 8,
         ),
         DiscoverItem(
           id: 'd3',
-          name: 'Kelime Avı',
-          developer: 'Oyun Atölyesi',
-          categoryKey: 'cat.games',
+          name: 'Hesap Makinesi',
+          developer: 'Google LLC',
+          categoryKey: 'cat.tools',
           description: const {
-            'tr': 'Çevrimdışı oynanabilen günlük Türkçe kelime bulmaca oyunu.',
-            'en': 'Offline daily word puzzle game with quick sessions.',
+            'tr':
+                'Temel ve bilimsel hesaplamaları akıcı, sade ve hızlı bir arayüzde gerçekleştir.',
+            'en':
+                'Perform everyday and scientific calculations in a fast, clean interface.',
           },
-          playStoreUrl: 'https://play.google.com/store/apps/details?id=com.example.kelimeavi',
-          remainingSlots: 2,
-          totalSlots: AppEconomy.discoverDefaultSlots,
+          playStoreUrl:
+              'https://play.google.com/store/apps/details?id=com.google.android.calculator',
+          iconUrl:
+              'https://play-lh.googleusercontent.com/VBPoo5bxW4MYDd6pZLZ6W8XqyvubpatbvF55sYJaIzDqyMg2GK_tg3Nopo2rHAXc8NJMKPyL7RI8zoP_J6r8tmY=s0-br30',
+          remainingSlots: 11,
+          totalSlots: 12,
         ),
         DiscoverItem(
           id: 'd4',
-          name: 'Rota Defteri',
-          developer: 'Kuzey Harita',
-          categoryKey: 'cat.travel',
+          name: 'Files by Google',
+          developer: 'Google LLC',
+          categoryKey: 'cat.tools',
           description: const {
-            'tr': 'Gezi notları, çevrimdışı durak listeleri ve harita işaretleri.',
-            'en': 'Trip notes, offline stop lists, and saved route pins.',
+            'tr':
+                'Depolama alanını güvenle temizle, dosyalarını hızlıca bul ve çevrimdışı paylaş.',
+            'en':
+                'Clean up storage safely, find files faster, and share offline.',
           },
-          playStoreUrl: 'https://play.google.com/store/apps/details?id=com.example.rotadefteri',
+          playStoreUrl:
+              'https://play.google.com/store/apps/details?id=com.google.android.apps.nbu.files',
+          iconUrl:
+              'https://play-lh.googleusercontent.com/cjyFg0ABFwOFdLf1GsCGRvOoAANqCnIsFCgwGe8g-FPVaQ5STxoqZAKQOph44Hlx-gO0GMx8AZC9AY1VUBiO=s0-br30',
           remainingSlots: 3,
-          totalSlots: AppEconomy.discoverDefaultSlots,
+          totalSlots: 6,
         ),
         DiscoverItem(
           id: 'd5',
-          name: 'Odak Zamanlayıcı',
-          developer: 'Pomo Works',
-          categoryKey: 'cat.productivity',
+          name: 'Wikipedia',
+          developer: 'Wikimedia Foundation',
+          categoryKey: 'cat.education',
           description: const {
-            'tr': 'Sessiz çalışma seansları ve sade mola hatırlatıcıları.',
-            'en': 'Distraction-free focus sessions and simple break reminders.',
+            'tr':
+                'Milyonlarca açık kaynaklı maddeye reklamsız ve düzenli biçimde eriş.',
+            'en':
+                'Explore millions of free encyclopedia articles ad-free in a clean reader.',
           },
-          playStoreUrl: 'https://play.google.com/store/apps/details?id=com.example.odakzamanlayici',
-          remainingSlots: 4,
-          totalSlots: AppEconomy.discoverDefaultSlots,
+          playStoreUrl:
+              'https://play.google.com/store/apps/details?id=org.wikipedia',
+          iconUrl:
+              'https://play-lh.googleusercontent.com/qurdJcCdD7Z62t_F84epGg4YoKgjVPapiqLNUKI3__O3vvHHF20SRcWkN3OKLZQFF6C_EPxHD7aAj8uHox_JwVo=s0-br30',
+          remainingSlots: 6,
+          totalSlots: 8,
         ),
         DiscoverItem(
           id: 'd6',
-          name: 'Fatura Takip',
-          developer: 'Aksoy Yazılım',
-          categoryKey: 'cat.finance',
-          description: const {
-            'tr': 'Düzenli fatura tarihlerini ve ödeme hatırlatmalarını düzenler.',
-            'en': 'Organizes recurring bills and upcoming due date reminders.',
-          },
-          playStoreUrl: 'https://play.google.com/store/apps/details?id=com.example.faturatakip',
-          remainingSlots: 2,
-          totalSlots: AppEconomy.discoverDefaultSlots,
-        ),
-        DiscoverItem(
-          id: 'd7',
-          name: 'PDF Kutusu',
-          developer: 'Sade Araçlar',
+          name: 'VLC for Android',
+          developer: 'Videolabs',
           categoryKey: 'cat.tools',
           description: const {
-            'tr': 'Hızlı PDF birleştirme, bölme ve sayfa sıralama aracı.',
-            'en': 'Fast PDF merge, split, and page reordering utility.',
+            'tr':
+                'Tüm video ve ses formatlarını destekleyen hızlı, ücretsiz ve açık kaynaklı oynatıcı.',
+            'en':
+                'Fast, free, open-source media player supporting virtually every audio and video format.',
           },
-          playStoreUrl: 'https://play.google.com/store/apps/details?id=com.example.pdfkutusu',
-          remainingSlots: 3,
-          totalSlots: AppEconomy.discoverDefaultSlots,
+          playStoreUrl:
+              'https://play.google.com/store/apps/details?id=org.videolan.vlc',
+          iconUrl:
+              'https://play-lh.googleusercontent.com/BG5YwziGHjh0wvWg6VO9c3iprYa3vFww1CnNqPvFszUVxcY4yB29dy7t2jsLwwI4jAqX08_--12FmMxgNG1JFg=s0-br30',
+          remainingSlots: 9,
+          totalSlots: 10,
         ),
       ];
 

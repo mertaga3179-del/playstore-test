@@ -10,7 +10,7 @@ import '../../models/models.dart';
 import '../active_tests/active_tests_screen.dart';
 import '../legal/legal_screen.dart';
 
-/// Sade, ince ayırıcılı Ayarlar ekranı.
+/// Koyu Arduvaz / Açık Seramik tema, TR/EN dil, günlük hatırlatma ve hesap ayarları ekranı.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, this.supportEmailOverride});
 
@@ -45,273 +45,312 @@ class SettingsScreen extends StatelessWidget {
     final c = AppColors.of(context);
     final supportEmail = supportEmailOverride ?? AppConfig.supportEmail;
     final hasPublicSupport = AppConfig.isConfiguredPublicValue(supportEmail);
+    final isDark = app.themeMode == ThemeMode.dark;
 
     return Scaffold(
       appBar: AppBar(title: Text(context.t('settings.title'))),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
           children: [
-            _SectionLabel(context.t('settings.sectionAppearance')),
-            SwitchListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-              title: Text(context.t('settings.dark')),
-              value: app.themeMode == ThemeMode.dark,
-              onChanged: app.setDark,
-            ),
-            const HairlineDivider(indent: 16, endIndent: 16),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            SectionHeader(context.t('settings.sectionAppearance')),
+            AppCard(
+              padding: EdgeInsets.zero,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    context.t('settings.language'),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: c.textSecondary,
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 2,
                     ),
+                    title: Text(
+                      context.t('settings.dark'),
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                    subtitle: Text(
+                      context.t(
+                        isDark
+                            ? 'settings.themeDarkName'
+                            : 'settings.themeLightName',
+                      ),
+                      style: TextStyle(fontSize: 12.5, color: c.textSecondary),
+                    ),
+                    value: isDark,
+                    onChanged: (v) {
+                      HapticFeedback.selectionClick();
+                      app.setDark(v);
+                    },
                   ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      ChoiceChip(
-                        label: Text(context.t('settings.langSystem')),
-                        selected:
-                            app.langPreference == AppLangPreference.system,
-                        onSelected: (_) =>
-                            app.setLangPreference(AppLangPreference.system),
-                      ),
-                      ChoiceChip(
-                        label: Text(context.t('settings.langTr')),
-                        selected: app.langPreference == AppLangPreference.tr,
-                        onSelected: (_) =>
-                            app.setLangPreference(AppLangPreference.tr),
-                      ),
-                      ChoiceChip(
-                        label: Text(context.t('settings.langEn')),
-                        selected: app.langPreference == AppLangPreference.en,
-                        onSelected: (_) =>
-                            app.setLangPreference(AppLangPreference.en),
-                      ),
-                    ],
+                  const HairlineDivider(indent: 16, endIndent: 16),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.t('settings.language'),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: c.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ChoiceChip(
+                              label: Text(context.t('settings.langSystem')),
+                              selected: app.langPreference ==
+                                  AppLangPreference.system,
+                              onSelected: (_) {
+                                HapticFeedback.selectionClick();
+                                app.setLangPreference(AppLangPreference.system);
+                              },
+                            ),
+                            ChoiceChip(
+                              label: Text(context.t('settings.langTr')),
+                              selected:
+                                  app.langPreference == AppLangPreference.tr,
+                              onSelected: (_) {
+                                HapticFeedback.selectionClick();
+                                app.setLangPreference(AppLangPreference.tr);
+                              },
+                            ),
+                            ChoiceChip(
+                              label: Text(context.t('settings.langEn')),
+                              selected:
+                                  app.langPreference == AppLangPreference.en,
+                              onSelected: (_) {
+                                HapticFeedback.selectionClick();
+                                app.setLangPreference(AppLangPreference.en);
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-            const HairlineDivider(),
 
-            _SectionLabel(context.t('settings.sectionNotifications')),
-            SwitchListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-              title: Text(context.t('settings.reminders')),
-              subtitle: Text(
-                context.t('settings.remindersHint'),
-                style: TextStyle(fontSize: 12.5, color: c.textSecondary),
-              ),
-              value: app.remindersEnabled,
-              onChanged: app.setRemindersEnabled,
-            ),
-            const HairlineDivider(),
-
-            _SectionLabel(context.t('settings.sectionLegal')),
-            ListRow(
-              leading: Icon(
-                Icons.privacy_tip_outlined,
-                size: 20,
-                color: c.textSecondary,
-              ),
-              title: context.t('legal.privacy'),
-              trailing: Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: c.textMuted,
-              ),
-              onTap: () => _openLegal(context, LegalDocType.privacyPolicy),
-            ),
-            const HairlineDivider(indent: 16, endIndent: 16),
-            ListRow(
-              leading: Icon(
-                Icons.gavel_outlined,
-                size: 20,
-                color: c.textSecondary,
-              ),
-              title: context.t('legal.terms'),
-              trailing: Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: c.textMuted,
-              ),
-              onTap: () => _openLegal(context, LegalDocType.termsOfUse),
-            ),
-            const HairlineDivider(indent: 16, endIndent: 16),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-              child: hasPublicSupport
-                  ? Row(
-                      children: [
-                        Icon(
-                          Icons.support_agent_rounded,
-                          size: 20,
-                          color: c.textSecondary,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                context.t('settings.support'),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: c.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                supportEmail,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                softWrap: false,
-                                style: kMono.copyWith(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: c.textPrimary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: context.t('common.copy'),
-                          constraints: const BoxConstraints(
-                            minWidth: 48,
-                            minHeight: 48,
-                          ),
-                          icon: const Icon(Icons.copy_rounded, size: 18),
-                          onPressed: () async {
-                            final messenger = ScaffoldMessenger.of(context);
-                            final msg = context.t('common.copied');
-                            await Clipboard.setData(
-                              ClipboardData(text: supportEmail),
-                            );
-                            if (!context.mounted) return;
-                            HapticFeedback.lightImpact();
-                            messenger.showSnackBar(SnackBar(content: Text(msg)));
-                          },
-                        ),
-                      ],
-                    )
-                  : Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.support_agent_rounded,
-                          size: 20,
-                          color: c.textSecondary,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                context.t('settings.support'),
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w500,
-                                  color: c.textPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                context.t('settings.supportNote'),
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  height: 1.4,
-                                  color: c.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-            const HairlineDivider(),
-
-            _SectionLabel(context.t('settings.sectionAccount')),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-              child: SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                  label: Text(context.t('delete.button')),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    foregroundColor: c.statusError,
-                    side: BorderSide(
-                      color: c.statusError.withValues(alpha: 0.5),
-                    ),
-                  ),
-                  onPressed: () => _confirmDeleteAccount(context),
+            SectionHeader(context.t('settings.sectionNotifications')),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
                 ),
+                title: Text(
+                  context.t('settings.reminders'),
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: c.textPrimary,
+                  ),
+                ),
+                subtitle: Text(
+                  context.t('settings.remindersHint'),
+                  style: TextStyle(fontSize: 12.5, color: c.textSecondary),
+                ),
+                value: app.remindersEnabled,
+                onChanged: (v) {
+                  HapticFeedback.selectionClick();
+                  app.setRemindersEnabled(v);
+                },
+              ),
+            ),
+
+            SectionHeader(context.t('settings.sectionLegal')),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  ListRow(
+                    leading: Icon(
+                      Icons.privacy_tip_outlined,
+                      size: 20,
+                      color: c.textSecondary,
+                    ),
+                    title: context.t('legal.privacy'),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: c.textMuted,
+                    ),
+                    onTap: () =>
+                        _openLegal(context, LegalDocType.privacyPolicy),
+                  ),
+                  const HairlineDivider(indent: 16, endIndent: 16),
+                  ListRow(
+                    leading: Icon(
+                      Icons.gavel_outlined,
+                      size: 20,
+                      color: c.textSecondary,
+                    ),
+                    title: context.t('legal.terms'),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: c.textMuted,
+                    ),
+                    onTap: () => _openLegal(context, LegalDocType.termsOfUse),
+                  ),
+                  const HairlineDivider(indent: 16, endIndent: 16),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                    child: hasPublicSupport
+                        ? Row(
+                            children: [
+                              Icon(
+                                Icons.support_agent_rounded,
+                                size: 20,
+                                color: c.textSecondary,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      context.t('settings.support'),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: c.textSecondary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      supportEmail,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      softWrap: false,
+                                      style: kMono.copyWith(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: c.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: context.t('common.copy'),
+                                constraints: const BoxConstraints(
+                                  minWidth: 48,
+                                  minHeight: 48,
+                                ),
+                                icon: const Icon(Icons.copy_rounded, size: 18),
+                                onPressed: () async {
+                                  final messenger =
+                                      ScaffoldMessenger.of(context);
+                                  final msg = context.t('common.copied');
+                                  await Clipboard.setData(
+                                    ClipboardData(text: supportEmail),
+                                  );
+                                  if (!context.mounted) return;
+                                  HapticFeedback.lightImpact();
+                                  messenger.showSnackBar(
+                                    SnackBar(content: Text(msg)),
+                                  );
+                                },
+                              ),
+                            ],
+                          )
+                        : Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.support_agent_rounded,
+                                size: 20,
+                                color: c.textSecondary,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      context.t('settings.support'),
+                                      style: TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: c.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      context.t('settings.supportNote'),
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        height: 1.4,
+                                        color: c.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+            ),
+
+            SectionHeader(context.t('settings.sectionAccount')),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                label: Text(context.t('delete.button')),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  backgroundColor: c.errorSoft,
+                  foregroundColor: c.statusError,
+                  side: BorderSide(color: c.errorBorder),
+                ),
+                onPressed: () => _confirmDeleteAccount(context),
               ),
             ),
 
             if (kDebugMode) ...[
-              const HairlineDivider(),
-              Theme(
-                data: Theme.of(context)
-                    .copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  initiallyExpanded: false,
-                  tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  title: Text(
-                    context.t('debug.toolsTitle'),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: c.textSecondary,
+              const SizedBox(height: 14),
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: Theme(
+                  data: Theme.of(context)
+                      .copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    initiallyExpanded: false,
+                    tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    title: Text(
+                      context.t('debug.toolsTitle'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: c.textSecondary,
+                      ),
                     ),
+                    children: const [
+                      SizedBox(
+                        width: double.infinity,
+                        child: DayAdvanceButton(),
+                      ),
+                    ],
                   ),
-                  children: const [
-                    SizedBox(
-                      width: double.infinity,
-                      child: DayAdvanceButton(),
-                    ),
-                  ],
                 ),
               ),
             ],
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-          color: c.textSecondary,
         ),
       ),
     );

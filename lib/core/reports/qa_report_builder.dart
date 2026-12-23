@@ -103,7 +103,7 @@ class QaReportBuilder {
       b.writeln(
           'Katılımcı / Tamamlayan: ${data.participantsCount} katılımcı, ${data.completedCount} tamamlayan');
       b.writeln(
-          'Kontrol Noktaları: G1, G4, G7, G11, G14 (${data.completedChecks}/${data.totalChecks})');
+          'Günlük Test Modeli: ${data.durationDays} gün kesintisiz (günlük ≥%70 katılım eşiği)');
       b.writeln('Doğrulama Yöntemi: $modeText');
       b.writeln(
           'Kararlılık Özeti: ${data.crashCount} çökme, ${data.freezeCount} donma bildirimi');
@@ -122,7 +122,7 @@ class QaReportBuilder {
       b.writeln(
           'Participants / Completed: ${data.participantsCount} participants, ${data.completedCount} completed');
       b.writeln(
-          'Checkpoints: D1, D4, D7, D11, D14 (${data.completedChecks}/${data.totalChecks})');
+          'Daily Test Model: ${data.durationDays} consecutive days (≥70% daily participation)');
       b.writeln('Verification Method: $modeText');
       b.writeln(
           'Stability Summary: ${data.crashCount} crash, ${data.freezeCount} freeze report(s)');

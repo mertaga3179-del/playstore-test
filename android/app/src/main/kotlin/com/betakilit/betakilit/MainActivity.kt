@@ -18,26 +18,58 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             EXTERNAL_LINK_CHANNEL,
         ).setMethodCallHandler { call, result ->
-            if (call.method == "openUrl") {
-                val url = call.argument<String>("url")?.trim().orEmpty()
-                if (url.startsWith("https://") || url.startsWith("market://")) {
-                    try {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                        startActivity(intent)
-                        result.success(true)
-                    } catch (_: ActivityNotFoundException) {
-                        result.success(false)
-                    } catch (_: Exception) {
-                        result.success(false)
-                    }
-                } else {
-                    result.success(false)
+            when (call.method) {
+                "openUrl" -> {
+                    val url = call.argument<String>("url")?.trim().orEmpty()
+                    result.success(openExternalUrl(url))
                 }
-            } else {
-                result.notImplemented()
+                "launchApp" -> {
+                    val pkg = call.argument<String>("packageName")?.trim().orEmpty()
+                    val fallbackUrl = call.argument<String>("fallbackUrl")?.trim().orEmpty()
+                    result.success(launchInstalledOrFallback(pkg, fallbackUrl))
+                }
+                else -> result.notImplemented()
             }
         }
+    }
+
+    private fun openExternalUrl(url: String): Boolean {
+        if (!(url.startsWith("https://") || url.startsWith("market://"))) {
+            return false
+        }
+        return try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun launchInstalledOrFallback(pkg: String, fallbackUrl: String): Boolean {
+        if (pkg.isNotEmpty() && !pkg.startsWith("com.example.")) {
+            try {
+                val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
+                if (launchIntent != null) {
+                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(launchIntent)
+                    return true
+                }
+            } catch (_: ActivityNotFoundException) {
+                // Güvenli fallback'e geç
+            } catch (_: SecurityException) {
+                // Güvenli fallback'e geç
+            } catch (_: Exception) {
+                // Güvenli fallback'e geç
+            }
+        }
+        if (fallbackUrl.isNotEmpty()) {
+            return openExternalUrl(fallbackUrl)
+        }
+        return false
     }
 }

@@ -75,6 +75,9 @@ class SupabaseRepository implements Repository {
           rewardPoints: AppEconomy.discoverRewardPoints,
           iconIndex: l.iconIndex,
           colorIndex: l.colorIndex,
+          iconUrl: l.iconUrl,
+          iconAssetPath: l.iconAssetPath,
+          iconBytes: l.iconBytes,
           isOwn: l.isOwn,
         ),
     ];
@@ -105,6 +108,7 @@ class SupabaseRepository implements Repository {
     if (uid == null) throw const RepositoryFailure('error.authRequired');
     try {
       final packageName = _extractPackageName(listing.playUrl);
+      final iconUrl = listing.iconUrl?.trim();
       await _client.from('listings').insert({
         'owner_id': uid,
         'title': listing.name,
@@ -114,6 +118,8 @@ class SupabaseRepository implements Repository {
         'reward_points': listing.reward,
         'target_slots': listing.totalSlots,
         'is_paused': listing.isPaused,
+        if (iconUrl != null && iconUrl.startsWith('https://'))
+          'icon_url': iconUrl,
       });
     } on RepositoryFailure {
       rethrow;
@@ -480,6 +486,7 @@ class SupabaseRepository implements Repository {
       playUrl: 'https://play.google.com/apps/testing/$pkg',
       isOwn: isOwn,
       tier: r['pool_tier'] == 'paid' ? ListingTier.paidV2 : ListingTier.free,
+      iconUrl: (r['icon_url'] as String?)?.trim(),
     );
   }
 

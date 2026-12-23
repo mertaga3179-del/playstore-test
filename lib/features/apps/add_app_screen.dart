@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_config.dart';
@@ -8,7 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_icon_badge.dart';
 import '../../models/models.dart';
 
-/// 2 Yayın Seçenekli Yeni Uygulama Ekle ekranı: Yayında (Keşfet · 25/hak) veya Kapalı Beta (Gruplar · 150).
+/// 2 Yayın Seçenekli Yeni Uygulama Ekle ekranı: Keşfet (25/hak) veya Kapalı Beta (120).
 class AddAppScreen extends StatefulWidget {
   const AddAppScreen({super.key, this.initialMode});
 
@@ -21,13 +22,16 @@ class AddAppScreen extends StatefulWidget {
 class _AddAppScreenState extends State<AddAppScreen> {
   final _nameCtrl = TextEditingController();
   final _devCtrl = TextEditingController();
+  final _iconUrlCtrl = TextEditingController();
   final _playLinkCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
+  final _imagePicker = ImagePicker();
 
   ListingPublishMode _mode = ListingPublishMode.discover;
   int _discoverSlots = AppEconomy.discoverDefaultSlots;
   int _iconIndex = 0;
   int _colorIndex = 0;
+  Uint8List? _pickedIconBytes;
   String _categoryKey = 'cat.tools';
   String? _error;
   bool _saving = false;
@@ -47,7 +51,9 @@ class _AddAppScreenState extends State<AddAppScreen> {
   int _totalCostFor(GroupEntryTerms terms) =>
       _mode == ListingPublishMode.discover
           ? _discoverSlots * AppEconomy.discoverSlotCost
-          : (terms.canJoin ? terms.entryPoints : AppEconomy.groupEntryTotalPoints);
+          : (terms.canJoin
+              ? terms.entryPoints
+              : AppEconomy.groupEntryTotalPoints);
 
   @override
   void didChangeDependencies() {
@@ -70,9 +76,30 @@ class _AddAppScreenState extends State<AddAppScreen> {
   void dispose() {
     _nameCtrl.dispose();
     _devCtrl.dispose();
+    _iconUrlCtrl.dispose();
     _playLinkCtrl.dispose();
     _noteCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickDeviceIcon() async {
+    try {
+      final file = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 256,
+        maxHeight: 256,
+        imageQuality: 90,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (!mounted || bytes.isEmpty) return;
+      HapticFeedback.selectionClick();
+      setState(() => _pickedIconBytes = bytes);
+    } on MissingPluginException {
+      // Test veya masaüstü ortamında sessizce yedek ikona düşer.
+    } on PlatformException {
+      // Kullanıcı iptali veya seçici hatasında çökmeden devam eder.
+    }
   }
 
   static final RegExp _pkgPattern =
@@ -139,6 +166,10 @@ class _AddAppScreenState extends State<AddAppScreen> {
         .replaceAll('ç', 'c')
         .replaceAll(RegExp(r'[^a-z0-9]'), '');
 
+    final rawIconUrl = _iconUrlCtrl.text.trim();
+    final validIconUrl =
+        AppIconBadge.isValidHttpsIconUrl(rawIconUrl) ? rawIconUrl : null;
+
     final listing = Listing(
       id: 'own-${DateTime.now().millisecondsSinceEpoch}',
       name: name,
@@ -163,6 +194,8 @@ class _AddAppScreenState extends State<AddAppScreen> {
       isOwn: true,
       iconIndex: _iconIndex,
       colorIndex: _colorIndex,
+      iconUrl: validIconUrl,
+      iconBytes: _pickedIconBytes,
       publishMode: _mode,
       groupDay: 1,
     );
@@ -195,18 +228,26 @@ class _AddAppScreenState extends State<AddAppScreen> {
     final terms = app.groupEntryTerms;
     final cost = _totalCostFor(terms);
     final hasEnough = app.wallet.available >= cost;
+    final isDiscover = _mode == ListingPublishMode.discover;
 
     return Scaffold(
       appBar: AppBar(title: Text(context.t('addApp.title'))),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                children: [
-                  if (_error != null) ...[
-                    Text(
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
+              children: [
+                if (_error != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: c.errorSoft,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: c.errorBorder),
+                    ),
+                    child: Text(
                       _error!,
                       style: TextStyle(
                         fontSize: 13,
@@ -214,377 +255,509 @@ class _AddAppScreenState extends State<AddAppScreen> {
                         color: c.statusError,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                  ],
-
-                  // 2 Yayın Seçeneği: Keşfet vs Gruplar
-                  Text(
-                    context.t('addApp.modeTitle'),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: c.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  _ModeOptionTile(
-                    selected: _mode == ListingPublishMode.discover,
-                    title: context.t('addApp.modeDiscoverTitle'),
-                    subtitle: context.t('addApp.modeDiscoverSub', {
-                      'slotCost': '${AppEconomy.discoverSlotCost}',
-                    }),
-                    onTap: () => setState(() {
-                      _mode = ListingPublishMode.discover;
-                      _error = null;
-                    }),
-                  ),
-                  const SizedBox(height: 8),
-                  _ModeOptionTile(
-                    selected: _mode == ListingPublishMode.group,
-                    title: context.t('addApp.modeGroupTitle'),
-                    subtitle: context.t('addApp.modeGroupSub', {
-                      'entry': '${terms.canJoin ? terms.entryPoints : AppEconomy.groupEntryTotalPoints}',
-                      'refund': '${terms.canJoin ? terms.refundPoints : AppEconomy.groupRefundableDeposit}',
-                      'fee': '${terms.canJoin ? terms.feePoints : AppEconomy.groupPlatformBurnFee}',
-                    }),
-                    onTap: () => setState(() {
-                      _mode = ListingPublishMode.group;
-                      _error = null;
-                    }),
-                  ),
-
-                  if (_mode == ListingPublishMode.discover) ...[
-                    const SizedBox(height: 14),
-                    Text(
-                      context.t('addApp.slotsLabel'),
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: c.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final n in _slotPackages)
-                          ChoiceChip(
-                            label: Text(
-                              '$n = ${n * AppEconomy.discoverSlotCost} ${context.t('common.pts')}',
-                            ),
-                            selected: _discoverSlots == n,
-                            onSelected: (_) =>
-                                setState(() => _discoverSlots = n),
-                          ),
-                      ],
-                    ),
-                  ],
-
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          context.t('addApp.costTotal', {'n': '$cost'}),
-                          style: kMono.copyWith(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: hasEnough ? c.textPrimary : c.statusWarn,
-                          ),
-                        ),
-                      ),
-                      if (!hasEnough)
-                        TextButton(
-                          onPressed: () {
-                            Navigator.of(context).pop();
-                            app.goTab(0);
-                          },
-                          child: Text(context.t('groups.goDiscover')),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const HairlineDivider(),
-                  const SizedBox(height: 16),
-
-                  // Canlı ikon önizleme
-                  Row(
-                    children: [
-                      AppIconBadge(
-                        seedId: 'preview',
-                        categoryKey: _categoryKey,
-                        iconIndex: _iconIndex,
-                        colorIndex: _colorIndex,
-                        size: 56,
-                        radius: 14,
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _nameCtrl.text.trim().isEmpty
-                                  ? context.t('addApp.name')
-                                  : _nameCtrl.text.trim(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: c.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${_devCtrl.text.trim().isEmpty ? context.t('addApp.developer') : _devCtrl.text.trim()} · ${context.t(_categoryKey)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: c.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  Text(
-                    context.t('addApp.pickIcon'),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: c.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (var i = 0; i < AppIconBadge.iconChoices.length; i++)
-                        InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () => setState(() => _iconIndex = i),
-                          child: Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: _iconIndex == i
-                                  ? c.accent.withValues(alpha: 0.16)
-                                  : c.surfaceElevated,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: _iconIndex == i
-                                    ? c.accent
-                                    : c.borderSubtle,
-                              ),
-                            ),
-                            child: Icon(
-                              AppIconBadge.iconChoices[i],
-                              color: _iconIndex == i
-                                  ? c.accent
-                                  : c.textSecondary,
-                              size: 22,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    context.t('addApp.pickColor'),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: c.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (var i = 0; i < AppIconBadge.colorChoices.length; i++)
-                        InkWell(
-                          borderRadius: BorderRadius.circular(999),
-                          onTap: () => setState(() => _colorIndex = i),
-                          child: SizedBox(
-                            width: 48,
-                            height: 48,
-                            child: Center(
-                              child: Container(
-                                width: 32,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: AppIconBadge.colorChoices[i].$2,
-                                  border: Border.all(
-                                    color: _colorIndex == i
-                                        ? c.textPrimary
-                                        : Colors.transparent,
-                                    width: 2.5,
-                                  ),
-                                ),
-                                child: _colorIndex == i
-                                    ? Icon(
-                                        Icons.check_rounded,
-                                        color: AppIconBadge.colorChoices[i].$1,
-                                        size: 16,
-                                      )
-                                    : null,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _nameCtrl,
-                    onChanged: (_) => setState(() {}),
-                    textInputAction: TextInputAction.next,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(
-                      labelText: context.t('addApp.name'),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _devCtrl,
-                    onChanged: (_) => setState(() {}),
-                    textInputAction: TextInputAction.next,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(
-                      labelText: context.t('addApp.developer'),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    context.t('addApp.category'),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: c.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final cat in _categories)
-                        ChoiceChip(
-                          label: Text(context.t(cat)),
-                          selected: _categoryKey == cat,
-                          onSelected: (_) => setState(() => _categoryKey = cat),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: _playLinkCtrl,
-                    keyboardType: TextInputType.url,
-                    textInputAction: TextInputAction.next,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    decoration: InputDecoration(
-                      labelText: context.t('addApp.playLink'),
-                      hintText: context.t('addApp.playLinkHint'),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _noteCtrl,
-                    minLines: 2,
-                    maxLines: 4,
-                    textInputAction: TextInputAction.done,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      labelText: context.t('addApp.note'),
-                      hintText: context.t('addApp.noteHint'),
-                      alignLabelWithHint: true,
-                    ),
                   ),
                 ],
+
+                // 1) Prototipteki 2'li mod geçişi (Keşfet vs Kapalı Beta)
+                _AddModeSegment(
+                  isDiscover: isDiscover,
+                  discoverLabel: context.t('addApp.modeDiscoverTitle'),
+                  groupLabel: context.t('addApp.modeGroupTitle'),
+                  onChanged: (discover) {
+                    HapticFeedback.selectionClick();
+                    setState(() {
+                      _mode = discover
+                          ? ListingPublishMode.discover
+                          : ListingPublishMode.group;
+                      _error = null;
+                    });
+                  },
+                ),
+                const SizedBox(height: 10),
+
+                // Mod maliyet kartı + slot seçici
+                AppCard(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isDiscover
+                            ? context.t('addApp.modeDiscoverSub', {
+                                'slotCost': '${AppEconomy.discoverSlotCost}',
+                              })
+                            : context.t('addApp.modeGroupSub', {
+                                'entry':
+                                    '${terms.canJoin ? terms.entryPoints : AppEconomy.groupEntryTotalPoints}',
+                                'refund':
+                                    '${terms.canJoin ? terms.refundPoints : AppEconomy.groupRefundableDeposit}',
+                                'fee':
+                                    '${terms.canJoin ? terms.feePoints : AppEconomy.groupPlatformBurnFee}',
+                              }),
+                        style: TextStyle(fontSize: 12.5, color: c.textSecondary),
+                      ),
+                      if (isDiscover) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final n in _slotPackages)
+                              ChoiceChip(
+                                label: Text(
+                                  context.t('addApp.slotPkg', {
+                                    'n': '$n',
+                                    'cost': '${n * AppEconomy.discoverSlotCost}',
+                                  }),
+                                ),
+                                selected: _discoverSlots == n,
+                                onSelected: (_) {
+                                  HapticFeedback.selectionClick();
+                                  setState(() => _discoverSlots = n);
+                                },
+                              ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              context.t('addApp.costTotal', {'n': '$cost'}),
+                              style: kMono.copyWith(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: hasEnough ? c.textPrimary : c.statusWarn,
+                              ),
+                            ),
+                          ),
+                          if (!hasEnough)
+                            TextButton(
+                              onPressed: () {
+                                Navigator.of(context).pop();
+                                app.goTab(0);
+                              },
+                              child: Text(context.t('groups.goDiscover')),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                // 2) Canlı squircle ikon önizleme + seçici
+                AppCard(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          AppIconBadge(
+                            seedId: 'preview',
+                            categoryKey: _categoryKey,
+                            iconIndex: _iconIndex,
+                            colorIndex: _colorIndex,
+                            iconUrl: _iconUrlCtrl.text.trim(),
+                            iconBytes: _pickedIconBytes,
+                            size: 54,
+                            radius: 15,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _nameCtrl.text.trim().isEmpty
+                                      ? context.t('addApp.name')
+                                      : _nameCtrl.text.trim(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: c.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${_devCtrl.text.trim().isEmpty ? context.t('addApp.developer') : _devCtrl.text.trim()} · ${context.t(_categoryKey)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: c.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        context.t('addApp.iconSection'),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: c.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _iconUrlCtrl,
+                        onChanged: (_) => setState(() {}),
+                        keyboardType: TextInputType.url,
+                        textInputAction: TextInputAction.next,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: InputDecoration(
+                          filled: true,
+                          fillColor: c.surfaceElevated,
+                          labelText: context.t('addApp.iconUrlLabel'),
+                          hintText: context.t('addApp.iconUrlHint'),
+                          suffixIcon: _iconUrlCtrl.text.isNotEmpty
+                              ? IconButton(
+                                  tooltip: context.t('addApp.clearPickedIcon'),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 48,
+                                    minHeight: 48,
+                                  ),
+                                  icon: Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                    color: c.textSecondary,
+                                  ),
+                                  onPressed: () {
+                                    _iconUrlCtrl.clear();
+                                    setState(() {});
+                                  },
+                                )
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: _pickDeviceIcon,
+                            icon: const Icon(
+                              Icons.photo_library_outlined,
+                              size: 17,
+                            ),
+                            label: Text(context.t('addApp.pickPhotoIcon')),
+                          ),
+                          if (_pickedIconBytes != null)
+                            TextButton(
+                              onPressed: () =>
+                                  setState(() => _pickedIconBytes = null),
+                              child: Text(context.t('addApp.clearPickedIcon')),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        context.t('addApp.pickIcon'),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (var i = 0;
+                              i < AppIconBadge.iconChoices.length;
+                              i++)
+                            InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => setState(() => _iconIndex = i),
+                              child: Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: _iconIndex == i
+                                      ? c.accentSoft
+                                      : c.surfaceElevated,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: _iconIndex == i
+                                        ? c.accent
+                                        : c.borderSubtle,
+                                  ),
+                                ),
+                                child: Icon(
+                                  AppIconBadge.iconChoices[i],
+                                  color: _iconIndex == i
+                                      ? c.accent
+                                      : c.textSecondary,
+                                  size: 22,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        context.t('addApp.pickColor'),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (var i = 0;
+                              i < AppIconBadge.colorChoices.length;
+                              i++)
+                            InkWell(
+                              borderRadius: BorderRadius.circular(999),
+                              onTap: () => setState(() => _colorIndex = i),
+                              child: SizedBox(
+                                width: 48,
+                                height: 48,
+                                child: Center(
+                                  child: Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          AppIconBadge.colorChoices[i].$1,
+                                          AppIconBadge.colorChoices[i].$2,
+                                        ],
+                                      ),
+                                      border: Border.all(
+                                        color: _colorIndex == i
+                                            ? c.textPrimary
+                                            : Colors.transparent,
+                                        width: 2.5,
+                                      ),
+                                    ),
+                                    child: _colorIndex == i
+                                        ? const Icon(
+                                            Icons.check_rounded,
+                                            color: Colors.white,
+                                            size: 16,
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                // 3) Uygulama bilgileri
+                TextField(
+                  controller: _nameCtrl,
+                  onChanged: (_) => setState(() {}),
+                  textInputAction: TextInputAction.next,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: context.t('addApp.name'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _devCtrl,
+                  onChanged: (_) => setState(() {}),
+                  textInputAction: TextInputAction.next,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: context.t('addApp.developer'),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  context.t('addApp.category'),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: c.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final cat in _categories)
+                      ChoiceChip(
+                        label: Text(context.t(cat)),
+                        selected: _categoryKey == cat,
+                        onSelected: (_) => setState(() => _categoryKey = cat),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _playLinkCtrl,
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.next,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    labelText: context.t('addApp.playLink'),
+                    hintText: context.t('addApp.playLinkHint'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _noteCtrl,
+                  minLines: 2,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.done,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: context.t('addApp.note'),
+                    hintText: context.t('addApp.noteHint'),
+                    alignLabelWithHint: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Opak sabit alt bar
+          Container(
+            decoration: BoxDecoration(
+              color: c.surfaceOpaque,
+              border: Border(top: BorderSide(color: c.borderSubtle, width: 1)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+                child: ActionButton(
+                  label: isDiscover
+                      ? context.t('addApp.submitDiscover', {'cost': '$cost'})
+                      : context.t('addApp.submitGroup', {'cost': '$cost'}),
+                  busy: _saving,
+                  onPressed: _saving ? null : _submit,
+                ),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-              decoration: BoxDecoration(
-                color: c.scaffold,
-                border: Border(top: BorderSide(color: c.borderSubtle)),
-              ),
-              child: ActionButton(
-                label: context.t('addApp.submit'),
-                busy: _saving,
-                onPressed: _saving ? null : _submit,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _ModeOptionTile extends StatelessWidget {
-  const _ModeOptionTile({
-    required this.selected,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
+class _AddModeSegment extends StatelessWidget {
+  const _AddModeSegment({
+    required this.isDiscover,
+    required this.discoverLabel,
+    required this.groupLabel,
+    required this.onChanged,
   });
 
-  final bool selected;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
+  final bool isDiscover;
+  final String discoverLabel;
+  final String groupLabel;
+  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return AppCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(14),
-      borderColor: selected ? c.accent : c.borderSubtle,
-      child: Row(
-        children: [
-          Icon(
-            selected
-                ? Icons.radio_button_checked_rounded
-                : Icons.radio_button_off_rounded,
-            color: selected ? c.accent : c.textMuted,
-            size: 20,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: c.textPrimary,
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: c.surfaceElevated,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: c.borderSubtle, width: 1),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final halfWidth = constraints.maxWidth / 2;
+          return Stack(
+            children: [
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                left: isDiscover ? 0 : halfWidth,
+                top: 0,
+                bottom: 0,
+                width: halfWidth,
+                child: IgnorePointer(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: c.surfaceCard,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: c.borderStrong, width: 1),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: TextStyle(fontSize: 12.5, color: c.textSecondary),
-                ),
-              ],
-            ),
-          ),
-        ],
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => onChanged(true),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          discoverLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: isDiscover ? c.textPrimary : c.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => onChanged(false),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          groupLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color:
+                                !isDiscover ? c.textPrimary : c.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }

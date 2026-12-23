@@ -379,6 +379,21 @@ class AppState extends ChangeNotifier {
 
   Future<bool> openExternalUrl(String url) => linkLauncher.openUrl(url);
 
+  /// Adım 2 ("Uygulamayı Aç"): önce yüklü paketi başlatmayı dener, açılamazsa Play Store'a düşer.
+  Future<bool> openDiscoverApp(DiscoverItem item) {
+    final pkg = item.packageId;
+    if (pkg != null && pkg.isNotEmpty) {
+      return linkLauncher.launchApp(
+        pkg,
+        fallbackUrl: item.hasExternalLink ? item.playStoreUrl : null,
+      );
+    }
+    if (item.hasExternalLink) {
+      return linkLauncher.openUrl(item.playStoreUrl);
+    }
+    return Future<bool>.value(false);
+  }
+
   void markDiscoverInstallPending(String itemId) {
     final p = progressForDiscover(itemId);
     if (!p.installDone) {
@@ -870,6 +885,9 @@ class AppState extends ChangeNotifier {
           rewardPoints: AppEconomy.discoverRewardPoints,
           iconIndex: listing.iconIndex,
           colorIndex: listing.colorIndex,
+          iconUrl: listing.iconUrl,
+          iconAssetPath: listing.iconAssetPath,
+          iconBytes: listing.iconBytes,
           isOwn: true,
         ),
       );

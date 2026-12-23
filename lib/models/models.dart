@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../core/economy/app_economy.dart';
 import '../core/services/escrow_engine.dart';
 import '../core/verification/verification_decision_engine.dart';
@@ -66,6 +68,9 @@ class Listing {
     this.tier = ListingTier.free,
     this.iconIndex,
     this.colorIndex,
+    this.iconUrl,
+    this.iconAssetPath,
+    this.iconBytes,
     this.isPaused = false,
     this.publishMode = ListingPublishMode.group,
     this.groupDay = 1,
@@ -87,6 +92,9 @@ class Listing {
   final ListingTier tier;
   final int? iconIndex;
   final int? colorIndex;
+  final String? iconUrl;
+  final String? iconAssetPath;
+  final Uint8List? iconBytes;
   bool isPaused;
   final ListingPublishMode publishMode;
   int groupDay;
@@ -216,6 +224,9 @@ class GroupMemberApp {
     required this.categoryKey,
     this.iconIndex,
     this.colorIndex,
+    this.iconUrl,
+    this.iconAssetPath,
+    this.iconBytes,
     this.joinedByMe = false,
   });
 
@@ -224,6 +235,9 @@ class GroupMemberApp {
   final String categoryKey;
   final int? iconIndex;
   final int? colorIndex;
+  final String? iconUrl;
+  final String? iconAssetPath;
+  final Uint8List? iconBytes;
   final bool joinedByMe;
 }
 
@@ -331,6 +345,9 @@ class DiscoverItem {
     this.rewardPoints = AppEconomy.discoverRewardPoints,
     this.iconIndex,
     this.colorIndex,
+    this.iconUrl,
+    this.iconAssetPath,
+    this.iconBytes,
     this.isOwn = false,
   });
 
@@ -345,6 +362,9 @@ class DiscoverItem {
   final int rewardPoints;
   final int? iconIndex;
   final int? colorIndex;
+  final String? iconUrl;
+  final String? iconAssetPath;
+  final Uint8List? iconBytes;
   final bool isOwn;
 
   bool get hasFreeSlot => remainingSlots > 0;
@@ -354,6 +374,16 @@ class DiscoverItem {
     return (u.startsWith('https://play.google.com/') ||
             u.startsWith('market://')) &&
         !u.contains('com.example.');
+  }
+
+  /// Play Store bağlantısındaki `id` paket adını çıkarır (ör. `com.google.android.apps.tasks`).
+  String? get packageId {
+    final uri = Uri.tryParse(playStoreUrl.trim());
+    final id = uri?.queryParameters['id']?.trim();
+    if (id == null || id.isEmpty || id.startsWith('com.example.')) {
+      return null;
+    }
+    return id;
   }
 
   String descriptionFor(AppLang lang) =>
@@ -390,9 +420,17 @@ class DiscoverProgress {
   int rating;
   String feedback;
 
+  int get completedStepsCount {
+    if (completed) return 3;
+    if (exploreDone) return 2;
+    if (installDone) return 1;
+    return 0;
+  }
+
   DiscoverProgressStatus get status {
     if (completed) return DiscoverProgressStatus.completed;
     if (installDone ||
+        awaitingInstallReturn ||
         exploreDone ||
         exploredSeconds > 0 ||
         openedAtUtc != null ||

@@ -1,63 +1,49 @@
-# BetaKilit — Doğal Mobil Tasarım Kılavuzu (`DESIGN.md`)
+# BetaKilit — Tasarım Sistemi Kılavuzu (`DESIGN.md`)
 
-Bu belge, `.agents/skills/mobile-design` ve Android Material 3 ilkeleri doğrultusunda BetaKilit'in kalıcı tasarım kurallarını tanımlar. Amaç; şablon ("AI slop") gradyan, gökkuşağı rozet ve her satırı çerçeveleyen kutu yığınlarından arındırılmış, sakin, okunaklı ve yerel Android hissi veren bir ürün dili korumaktır.
+Bu belge, `design_ref/betakilit_prototype.html` referans prototipinden birebir çıkarılan **Koyu Arduvaz** (varsayılan koyu tema) ve **Açık Seramik** (açık tema) görsel dilini tanımlar.
 
 ---
 
-## 1. Renk Sistemi (Tek Vurgu, Nötr Yüzeyler)
+## 1. Renk Sistemi (`AppColors` `ThemeExtension`)
 
-Uygulama varsayılan olarak **nötr antrasit koyu tema** ile açılır; Ayarlar'dan **doğal açık tema**ya anında geçilebilir.
-
-| Rol | Koyu Tema (Varsayılan) | Açık Tema | Kullanım |
+| Rol | Koyu Arduvaz (Varsayılan) | Açık Seramik | Kullanım |
 |---|---|---|---|
-| Zemin (`scaffold`) | `#121212` | `#F7F7F5` | Ana sayfa zemini, AppBar, açılış ekranı |
-| İkincil yüzey (`surfaceCard`) | `#1A1A1A` | `#FFFFFF` | Gruplanmış bölümler, alt sayfalar, diyaloglar |
-| Yükseltilmiş yüzey (`surfaceElevated`) | `#222222` | `#EFEFEA` | Giriş alanları, pasif çipler, küçük rozet zemini |
-| İnce ayırıcı (`borderSubtle`) | `#2A2A2A` | `#E6E6E2` | `HairlineDivider` (1px yatay ayırıcı) |
-| Birincil metin (`textPrimary`) | `#EDEDED` | `#161614` | Başlıklar, ana satır metinleri (saf `#FFF` kullanılmaz) |
-| İkincil metin (`textSecondary`) | `#9E9E9E` | `#5F5F5B` | Alt başlıklar, açıklamalar, zaman bilgileri |
-| Soluk metin (`textMuted`) | `#6E6E6E` | `#8A8A84` | İpucu metni, pasif oklar/ikonlar |
-| Tek ana vurgu (`accent`) | `#22C55E` | `#15803D` | Birincil buton, aktif sekme göstergesi, odak kenarlığı |
-| Vurgu üzeri metin (`onAccent`) | `#071D0F` | `#FFFFFF` | WCAG AA/AAA kontrastlı buton yazısı |
-
-### Anlamsal Durum Renkleri (Sadece Nokta / İkon / Kısa Yazı)
-- **Başarı:** `#22C55E` (koyu) / `#15803D` (açık)
-- **Uyarı / İnceleme:** `#EAB308` (koyu) / `#B45309` (açık)
-- **Hata / Ceza:** `#F87171` (koyu) / `#DC2626` (açık)
-- **Kural:** Durum renkleri hiçbir zaman tüm kartı, dev bir şeridi veya arka planı boyamak için kullanılmaz; yalnızca `StatusDot` (8dp nokta), ince ikon veya kısa durum metninde yer alır.
-
----
-
-## 2. Tipografi Hiyerarşisi (Material 3 / Roboto)
-
-- Sistem yazı tipi (`Roboto`) kullanılır; harici ağır font paketi eklenmez.
-- Sayfa başlığı (`titleLarge`): `22–24sp`, SemiBold (`w600`), `-0.3` tracking.
-- Satır / kart başlığı (`titleMedium`): `15–16sp`, SemiBold (`w600`), `maxLines: 1`, `TextOverflow.ellipsis`.
-- Gövde metni (`bodyMedium`): `14sp`, Regular (`w400`), `1.45` satır yüksekliği.
-- İkincil bilgi (`bodySmall`): `13sp`, `textSecondary`.
-- Tüm puan, gün ve oran değerlerinde `FontFeature.tabularFigures()` (`kMono`) kullanılır.
-- Kelime ortası kırılma (`destek@example.co / m`) ve tek başına alt satıra düşen sözcükler yasaktır.
+| Açılış zemini (`splashBg`) | `#070A12` | `#070A12` | Android `launch_bg` ve kalkan/kilit açılış animasyonu |
+| Ana zemin (`scaffold`) | `#090C14` | `#F2F5FA` | Sayfa zemini, AppBar |
+| Kart yüzeyi (`surfaceCard`) | `#121723` | `#FFFFFF` | Yükseltilmiş kartlar, arama kutusu, bakiye kapsülü |
+| İkincil yüzey (`surfaceElevated`) | `#1B2233` | `#F1F5F9` | İstatistik kutuları, segment zemini, ikincil buton |
+| İz / çubuk zemini (`surfaceTrack`) | `#222B40` | `#E2E8F0` | İlerleme çubuğu ve dairesel halka tabanı |
+| Opak alt sayfa (`surfaceOpaque`) | `#141A28` | `#FFFFFF` | `ModalBottomSheet` ve sabit alt çubuk (`Colors.black54` karartma) |
+| Buzlu alt bar (`navBg`) | `rgba(15, 20, 32, 0.82)` | `rgba(255, 255, 255, 0.86)` | `BackdropFilter(sigma: 18)` 4 sekmeli yüzen alt navigasyon |
+| İnce kenarlık (`borderSubtle`) | `rgba(255,255,255,0.08)` | `#E2E8F0` | Kart çerçevesi ve ince ayırıcı |
+| Güçlü kenarlık (`borderStrong`) | `rgba(255,255,255,0.14)` | `#CBD5E1` | Alt bar, bakiye kapsülü, modal üst kenar |
+| Birincil metin (`textPrimary`) | `#F8FAFC` | `#0F172A` | Ekran başlıkları, kart başlıkları |
+| Gövde metni (`textBody`) | `#CBD5E1` | `#334155` | Açıklama metinleri |
+| İkincil metin (`textSecondary`) | `#8B97AD` | `#64748B` | Alt başlıklar, kategori, pasif sekme |
+| Soluk metin (`textMuted`) | `#64748B` | `#94A3B8` | Yardımcı notlar, pasif ikon |
+| Ana vurgu (`accent` · İndigo) | `#6366F1` | `#4F46E5` | Ana buton (`#6366F1 → #4F46E5`), aktif sekme kapsülü |
+| Başarı / Ödül (`statusSuccess` · Zümrüt) | `#10B981` | `#059669` | Puan ödül rozetleri, tamamlanan adımlar, zümrüt buton |
+| Uyarı / Devam (`statusWarn` · Kehribar) | `#F59E0B` | `#D97706` | Devam eden adım rozetleri, erken dönüş uyarısı |
+| Hata / Çıkış (`statusError` · Mercan) | `#F43F5E` | `#E11D48` | Hata metinleri, kısıtlı kademe, çıkış aksiyonu |
 
 ---
 
-## 3. Yerleşim, Boşluk ve Dokunma Psikolojisi
+## 2. Köşe Yarıçapları, Gölge ve Derinlik
 
-- **8dp taban ızgarası:** Yatay kenar boşluğu `16–20dp`; kutu-içinde-kutu yerine `ListRow` + `HairlineDivider` (`Divider(height: 1)`) kullanılır.
-- **Dokunma hedefi:** Tüm etkileşimli öğeler en az `48dp × 48dp`, birincil aksiyonlar `50–52dp` yüksekliğinde ve başparmak bölgesinde (ekran altı / sabit alt çubuk) konumlanır.
-- **Hedefler arası boşluk:** Yan yana butonlar veya ikonlar arasında en az `8–12dp` boşluk bulunur.
-- **Alt gezinme:** En fazla 4 sekme, her zaman etiketli, aktif sekmede sakin vurgu ikonu/metni.
-
----
-
-## 4. Açılış Hızı ve Performans Kuralları
-
-- Android açılış ekranı (`launch_background.xml`) `#121212` zemin üzerinde küçük, hafif bir vektör işaret taşır; beyaz açılış flaşı olmaz.
-- `runApp()` öncesinde ağ isteği, `Supabase.initialize`, bildirim kurulumu veya zaman dilimi yüklemesi gibi engelleyici işlemler çalıştırılmaz; ikincil başlatmalar ilk kareden sonra arka planda güvenli `try/catch` ile yürütülür.
+- **Ana kart (`.card`):** `20dp`, `1px` `borderSubtle`, yumuşak gölge (`blur: 30 / -12` koyu, `blur: 24 / -10` açık).
+- **Günlük hedef kahraman kartı:** `22dp`, `#1E1B4B → #151C32 → #0F172A` (koyu) / `#4338CA → #3730A3 → #1E1B4B` (açık).
+- **Uygulama kartı:** `18dp`, `48×48` (`14dp` köşeli) gradyanlı uygulama rozeti (`Hero` ile detaydaki `64×64` `18dp` rozete geçiş).
+- **Butonlar:** `14dp`, minimum `48dp` yükseklik.
+- **Arama kutusu:** `15dp`; filtre çipleri `999dp` kapsül.
+- **Buzlu alt navigasyon:** `22dp` yüzen kapsül, `16dp` kayan aktif sekme göstergesi, `SafeArea(top: false)`.
+- **Opak alt sayfalar (`ModalBottomSheet`):** üst `28dp` köşe, opak `surfaceOpaque` yüzey, `Colors.black54` karartma, `40×4` sürükleme tutamacı.
 
 ---
 
-## 5. Ekonomi ve Ürün Dili Tutarlılığı
+## 3. Tipografi, Dokunma ve Doğrulama İlkeleri
 
-- Tüm puan, kontenjan, grup ve ceza sabitleri tek merkezde (`lib/core/economy/app_economy.dart`) tutulur.
-- Arayüzde `dHash`, `Hamming`, `OCR`, `SDK`, `MockAuthRepository`, `Aşama 2`, `example.com`, `T-9012` gibi teknik veya geliştirici artıkları gösterilmez.
-- Fiyatlandırma, abonelik planı veya rakip terminoloji kullanılmaz.
+- Sayı, puan, sayaç ve oran değerlerinin tamamında `FontFeature.tabularFigures()` (`kMono`) kullanılır.
+- Tüm etkileşimli öğelerde en az `48dp` dokunma alanı ve `SafeArea` korunur; Android gesture / 3 tuşlu navigasyon çubuğu altında buton kalmaz.
+- Açılış animasyonu (`BetaSplashScreen`): kalkan çizimi → kilit açılışı → onay tiki (~0.95 sn, 60fps `CustomPainter`) ardından ana ekrana yumuşak `Fade + Slide` geçiş; `runApp()` öncesi engelleyici işlem yapılmaz.
+- **6/10 Ekonomi tek kaynak:** Tüm rakamlar yalnızca `lib/core/economy/app_economy.dart` üzerinden okunur.
+- **Gerçek yaşam döngüsü ölçümü:** Keşfet 2. adım 30 sn sayacı uygulama içinde kendi kendine akmaz; yalnızca `paused → resumed` dışarıda geçen gerçek süre ölçülür.

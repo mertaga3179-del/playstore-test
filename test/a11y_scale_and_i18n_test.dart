@@ -7,6 +7,9 @@ import 'package:betakilit/core/services/clock.dart';
 import 'package:betakilit/core/services/preferences_store.dart';
 import 'package:betakilit/core/theme/app_theme.dart';
 import 'package:betakilit/data/mock_repository.dart';
+import 'package:betakilit/features/apps/add_app_screen.dart';
+import 'package:betakilit/features/apps/app_participants_screen.dart';
+import 'package:betakilit/features/apps/play_console_guide_screen.dart';
 import 'package:betakilit/features/discover/discover_detail_screen.dart';
 import 'package:betakilit/features/groups/group_detail_screen.dart';
 import 'package:betakilit/features/groups/group_join_screen.dart';
@@ -156,6 +159,12 @@ void main() {
           ('GroupDetailScreen', GroupDetailScreen(group: openGroup)),
           ('GroupRulesSheet', const Scaffold(body: GroupRulesSheet())),
           ('GroupJoinScreen', GroupJoinScreen(group: openGroup)),
+          ('PlayConsoleGuideScreen', const PlayConsoleGuideScreen()),
+          (
+            'AppParticipantsScreen',
+            AppParticipantsScreen(listing: state.myListings.first),
+          ),
+          ('AddAppScreen', const AddAppScreen()),
           ('HowItWorksScreen', const HowItWorksScreen()),
           ('QaReportsScreen', const QaReportsScreen()),
           ('SettingsScreen', const SettingsScreen()),
