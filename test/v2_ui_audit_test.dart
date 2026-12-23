@@ -1,6 +1,7 @@
 import 'package:betakilit/core/app_scope.dart';
 import 'package:betakilit/core/app_state.dart';
 import 'package:betakilit/core/auth/auth_repository.dart';
+import 'package:betakilit/core/economy/app_economy.dart';
 import 'package:betakilit/core/monetization/ad_service.dart';
 import 'package:betakilit/core/services/clock.dart';
 import 'package:betakilit/core/services/preferences_store.dart';
@@ -55,12 +56,18 @@ void _assertNoForbiddenTexts() {
     'Aşama 2',
     'Phase 2',
     'example.com',
+    'tester.google@local.mock',
+    'Google QA Tester',
+    '(BetaKilit QA)',
+    'şeref',
     'dHash',
     'Hamming',
     'Onayla',
     'İtiraz Et',
     'Moons',
     'Nighthowl',
+    'Pack',
+    'Wolf',
     'Starter',
   ];
   for (final word in forbidden) {
@@ -162,7 +169,7 @@ void main() {
       }
 
       // SSS akordeonunu aç ve kapat
-      final faqQ1 = find.text('Neden 14 gün sürüyor?');
+      final faqQ1 = find.text('Neden puan kasmak sınırlı?');
       await tester.scrollUntilVisible(
         faqQ1,
         250,
@@ -170,11 +177,21 @@ void main() {
       );
       await tester.tap(faqQ1);
       await tester.pumpAndSettle();
-      expect(find.textContaining('en az 12 test kullanıcısının'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'günde en fazla ${AppEconomy.discoverDailyLimit} uygulama (${AppEconomy.discoverDailyMaxPoints} Puan)',
+        ),
+        findsOneWidget,
+      );
 
       await tester.tap(faqQ1);
       await tester.pumpAndSettle();
-      expect(find.textContaining('en az 12 test kullanıcısının'), findsNothing);
+      expect(
+        find.textContaining(
+          'günde en fazla ${AppEconomy.discoverDailyLimit} uygulama (${AppEconomy.discoverDailyMaxPoints} Puan)',
+        ),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
     });
 
@@ -292,6 +309,8 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.ensureVisible(find.text('Delete Account'));
+      await tester.pumpAndSettle();
       expect(find.text('Delete Account'), findsOneWidget);
       await tester.tap(find.text('Delete Account'));
       await tester.pumpAndSettle();
@@ -303,6 +322,81 @@ void main() {
 
       expect(state.isSignedIn, isFalse);
       expect(tester.takeException(), isNull);
+    });
+
+    test('6/10 Ekonomi: Grup 120 giriş, 80 iade (ekstra puan yok), +15 GP ve Keşfet/Grup yayın maliyeti',
+        () async {
+      final state = await _buildAuditState(signedIn: true, dark: true);
+      final group = state.groups.firstWhere((g) => g.isOpen);
+      final myApp = state.myListings.first;
+
+      // Başlangıç bakiyesi 0 iken gruba katılamaz.
+      expect(state.wallet.available, AppEconomy.startingPoints);
+      expect(
+        await state.joinGroupWithDeposit(group, myApp),
+        GroupJoinResult.insufficientPoints,
+      );
+
+      // 120 puanlık bakiye biriktiğini simüle et (8 Keşfet testi = 120 Puan).
+      state.discoverEarnedPoints = AppEconomy.groupEntryTotalPoints;
+      state.wallet.available = AppEconomy.groupEntryTotalPoints;
+      expect(state.wallet.available, AppEconomy.groupEntryTotalPoints);
+
+      // Gruba katıl: 120 düşer (0 kullanılabilir), 80 teminat kilitlenir, 40 hizmet payı.
+      expect(
+        await state.joinGroupWithDeposit(group, myApp),
+        GroupJoinResult.joined,
+      );
+      expect(state.wallet.available, 0);
+      expect(state.wallet.locked, AppEconomy.groupRefundableDeposit);
+
+      // 14 gün tamamlanınca: 80 teminat iade edilir (ekstra puan yok), +15 GP ve +10 güven artar.
+      final trustBefore = state.wallet.trust;
+      final repBefore = state.reputation;
+      await state.completeGroupSession(group);
+      expect(state.wallet.available, AppEconomy.groupRefundableDeposit);
+      expect(state.wallet.locked, 0);
+      expect(state.reputation, repBefore + AppEconomy.reputationFinishBonus);
+      expect(
+        state.wallet.trust,
+        (trustBefore + AppEconomy.groupCompletionTrustBonus).clamp(0, 100),
+      );
+
+      // Yayında (Keşfet) 3 testçi = 75 Puan harcanır ve Keşfet listesine eklenir (kalan 5 Puan).
+      final discoverBefore = state.discoverItems.length;
+      final discoverApp = Listing(
+        id: 'pub-discover-1',
+        name: 'Hızlı Liste',
+        developer: 'Audit Developer',
+        description: const {'tr': 'Notlar', 'en': 'Notes'},
+        categoryKey: 'cat.productivity',
+        reward: AppEconomy.discoverRewardPoints,
+        verificationMode: VerificationMode.screenshotOcr,
+        filledSlots: 0,
+        totalSlots: 3,
+        sizeMb: 12,
+        groupUrl: '',
+        playUrl: 'https://play.google.com/store/apps/details?id=com.audit.list',
+        isOwn: true,
+        publishMode: ListingPublishMode.discover,
+      );
+      final ok = await state.publishApp(
+        listing: discoverApp,
+        costPoints: AppEconomy.discoverSlotCost * 3,
+      );
+      expect(ok, isTrue);
+      expect(
+        state.wallet.available,
+        AppEconomy.groupRefundableDeposit - AppEconomy.discoverSlotCost * 3,
+      );
+      expect(state.discoverItems.length, discoverBefore + 1);
+
+      // Yetersiz bakiye (kalan 5 < 25) ile yeni yayın reddedilir.
+      final rejected = await state.publishApp(
+        listing: discoverApp,
+        costPoints: AppEconomy.discoverSlotCost,
+      );
+      expect(rejected, isFalse);
     });
   });
 }

@@ -44,8 +44,8 @@ class AppBootstrapResult {
 
 /// Ortam değişkenlerine göre Supabase veya yerel Mock modunu seçer.
 /// `isSupabaseConfigured == false` ise hiçbir ağ çağrısı yapılmaz.
-/// [deferSecondaryInit] `true` olduğunda bildirim, zaman dilimi ve ağ kurulumu
-/// ilk kare çizildikten sonra çalıştırılır (sıfır başlangıç takılması).
+/// [deferSecondaryInit] `true` olduğunda bildirim, zaman dilimi ve ikincil kurulumlar
+/// ilk kare çizildikten sonra arka planda çalıştırılır.
 Future<AppBootstrapResult> bootstrapApp({
   bool? useSupabaseOverride,
   PreferencesStore? prefsOverride,
@@ -57,7 +57,7 @@ Future<AppBootstrapResult> bootstrapApp({
   final isProduction = isProductionOverride ?? AppConfig.isProductionMode();
   final prefs = prefsOverride ??
       await SharedPreferencesStore.create().timeout(
-        const Duration(seconds: 2),
+        const Duration(milliseconds: 1200),
         onTimeout: () => InMemoryPreferencesStore(),
       );
 
@@ -83,7 +83,7 @@ Future<AppBootstrapResult> bootstrapApp({
       await Supabase.initialize(
         url: AppConfig.supabaseUrl,
         publishableKey: AppConfig.supabaseAnonKey,
-      ).timeout(const Duration(seconds: 5));
+      ).timeout(const Duration(seconds: 4));
       final client = Supabase.instance.client;
       clock = clockOverride ?? const SystemUtcClock();
       repo = SupabaseRepository(client, clock: clock);
@@ -123,7 +123,7 @@ Future<AppBootstrapResult> bootstrapApp({
   );
 }
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
   FlutterError.onError = (details) {
     AppLogger.error(
@@ -140,11 +140,84 @@ Future<void> main() async {
     );
     return true;
   };
-  final boot = await bootstrapApp(deferSecondaryInit: true);
-  runApp(BetaKilitApp(state: boot.state));
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    unawaited(boot.state.initSecondary());
-  });
+  // runApp() öncesi ağır disk/ağ/bildirim işlemi yapılmaz; ilk kare anında çizilir.
+  runApp(const _BetaKilitBootstrapHost());
+}
+
+/// İlk kareyi anında çizip tercih/oturum ve ikincil servisleri ilk kareden sonra yükler.
+class _BetaKilitBootstrapHost extends StatefulWidget {
+  const _BetaKilitBootstrapHost();
+
+  @override
+  State<_BetaKilitBootstrapHost> createState() =>
+      _BetaKilitBootstrapHostState();
+}
+
+class _BetaKilitBootstrapHostState extends State<_BetaKilitBootstrapHost> {
+  AppState? _state;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_hydrate());
+    });
+  }
+
+  Future<void> _hydrate() async {
+    try {
+      final boot = await bootstrapApp(deferSecondaryInit: true);
+      if (!mounted) return;
+      setState(() => _state = boot.state);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_runSecondary(boot.state));
+      });
+    } catch (e, st) {
+      AppLogger.error('Bootstrap hydrate failed', error: e, stackTrace: st);
+      final clock = FakeClock(const SystemUtcClock().now());
+      final fallback = AppState(MockRepository(clock: clock));
+      await fallback.init(deferSecondary: true);
+      if (!mounted) return;
+      setState(() => _state = fallback);
+      unawaited(_runSecondary(fallback));
+    }
+  }
+
+  Future<void> _runSecondary(AppState state) async {
+    try {
+      await state.initSecondary();
+    } catch (e, st) {
+      AppLogger.error('Secondary init failed', error: e, stackTrace: st);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = _state;
+    if (state != null) {
+      return BetaKilitApp(state: state);
+    }
+    return MaterialApp(
+      title: AppConfig.appName,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: ThemeMode.dark,
+      home: const Scaffold(
+        backgroundColor: Color(0xFF121212),
+        body: Center(
+          child: SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: Color(0xFF22C55E),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class BetaKilitApp extends StatelessWidget {

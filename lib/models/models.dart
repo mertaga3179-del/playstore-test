@@ -1,3 +1,4 @@
+import '../core/economy/app_economy.dart';
 import '../core/services/escrow_engine.dart';
 import '../core/verification/verification_decision_engine.dart';
 
@@ -37,6 +38,16 @@ enum TesterStatus { active, delayed, eliminated }
 int pointsFor(int reward, int checkpoint) =>
     EscrowEngine.distribute(reward)[checkpoint]!;
 
+enum ListingPublishMode { discover, group }
+
+enum GroupJoinResult {
+  joined,
+  insufficientPoints,
+  groupClosed,
+  alreadyJoined,
+  reputationRestricted,
+}
+
 class Listing {
   Listing({
     required this.id,
@@ -56,6 +67,8 @@ class Listing {
     this.iconIndex,
     this.colorIndex,
     this.isPaused = false,
+    this.publishMode = ListingPublishMode.group,
+    this.groupDay = 1,
   });
 
   final String id;
@@ -75,6 +88,8 @@ class Listing {
   final int? iconIndex;
   final int? colorIndex;
   bool isPaused;
+  final ListingPublishMode publishMode;
+  int groupDay;
 
   bool get hasFreeSlot => filledSlots < totalSlots;
 
@@ -192,7 +207,7 @@ class Tester {
   CrashReport crashNote;
 }
 
-enum BetaGroupStatus { open, active, completed }
+enum BetaGroupStatus { open, setup, active, completed }
 
 class GroupMemberApp {
   const GroupMemberApp({
@@ -244,11 +259,27 @@ class BetaGroup {
 }
 
 class Wallet {
-  Wallet({this.available = 0, this.locked = 0, this.trust = 80});
+  Wallet({
+    this.available = AppEconomy.startingPoints,
+    this.locked = 0,
+    int? trust,
+    this.reputation = AppEconomy.startingReputation,
+  }) : trustScore = trust;
 
   int available;
   int locked;
-  int trust;
+
+  /// İlk doğrulanmış işlem gerçekleşene kadar `null` (arayüzde "Yeni" gösterilir).
+  int? trustScore;
+
+  /// Gelişmiş grup kuralları Güven Puanı (GP · başlangıç 100).
+  int reputation;
+
+  bool get hasTrustScore => trustScore != null;
+
+  /// Politika kontrolleri için etkin güven skoru (yeni hesaplar standart erişim alır).
+  int get trust => trustScore ?? 80;
+  set trust(int value) => trustScore = value;
 }
 
 enum ReportTargetType { listing, feedback, user }
@@ -273,4 +304,101 @@ class ContentReport {
   final String details;
 
   String get dedupeKey => '$reporterId:${targetType.name}:$targetId';
+}
+
+enum DiscoverProgressStatus { fresh, inProgress, completed }
+
+enum DiscoverClaimResult {
+  claimed,
+  alreadyCompleted,
+  dailyLimitReached,
+  stepsIncomplete,
+  invalidRating,
+  feedbackTooShort,
+}
+
+/// Keşfet sekmesindeki Play Store'da yayındaki uygulama kaydı (+15 Puan hızlı test).
+class DiscoverItem {
+  DiscoverItem({
+    required this.id,
+    required this.name,
+    required this.developer,
+    required this.categoryKey,
+    required this.description,
+    required this.playStoreUrl,
+    required this.remainingSlots,
+    required this.totalSlots,
+    this.rewardPoints = AppEconomy.discoverRewardPoints,
+    this.iconIndex,
+    this.colorIndex,
+    this.isOwn = false,
+  });
+
+  final String id;
+  final String name;
+  final String developer;
+  final String categoryKey;
+  final Map<String, String> description;
+  final String playStoreUrl;
+  int remainingSlots;
+  final int totalSlots;
+  final int rewardPoints;
+  final int? iconIndex;
+  final int? colorIndex;
+  final bool isOwn;
+
+  bool get hasFreeSlot => remainingSlots > 0;
+
+  bool get hasExternalLink {
+    final u = playStoreUrl.trim().toLowerCase();
+    return (u.startsWith('https://play.google.com/') ||
+            u.startsWith('market://')) &&
+        !u.contains('com.example.');
+  }
+
+  String descriptionFor(AppLang lang) =>
+      description[lang.code] ?? description.values.first;
+}
+
+/// Kullanıcının bir Keşfet uygulamasındaki 3 adımlı test ilerlemesi.
+class DiscoverProgress {
+  DiscoverProgress({
+    required this.itemId,
+    this.installDone = false,
+    this.awaitingInstallReturn = false,
+    this.openedAtUtc,
+    this.pausedAtUtc,
+    this.exploredSeconds = 0,
+    this.earlyReturnCount = 0,
+    this.exploreDone = false,
+    this.completed = false,
+    this.completedAtUtc,
+    this.rating = 0,
+    this.feedback = '',
+  });
+
+  final String itemId;
+  bool installDone;
+  bool awaitingInstallReturn;
+  DateTime? openedAtUtc;
+  DateTime? pausedAtUtc;
+  int exploredSeconds;
+  int earlyReturnCount;
+  bool exploreDone;
+  bool completed;
+  DateTime? completedAtUtc;
+  int rating;
+  String feedback;
+
+  DiscoverProgressStatus get status {
+    if (completed) return DiscoverProgressStatus.completed;
+    if (installDone ||
+        exploreDone ||
+        exploredSeconds > 0 ||
+        openedAtUtc != null ||
+        pausedAtUtc != null) {
+      return DiscoverProgressStatus.inProgress;
+    }
+    return DiscoverProgressStatus.fresh;
+  }
 }

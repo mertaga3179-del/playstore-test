@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_scope.dart';
@@ -89,7 +90,10 @@ class PlayConsoleGuideScreen extends StatelessWidget {
                   title: steps[i].$1,
                   description: steps[i].$2,
                   checked: app.playConsoleSteps.contains(i),
-                  onToggle: () => app.togglePlayConsoleStep(i),
+                  onToggle: () {
+                    HapticFeedback.selectionClick();
+                    app.togglePlayConsoleStep(i);
+                  },
                 ),
               ),
           ],

@@ -1,7 +1,8 @@
 // Saf Dart escrow (emanet puan) motoru. Flutter/UI bağımlılığı yoktur.
+import '../economy/app_economy.dart';
 import 'clock.dart';
 
-const List<int> kCheckpoints = [1, 4, 7, 11, 14];
+const List<int> kCheckpoints = AppEconomy.groupCheckinDays;
 
 /// Gün 1: %10, Gün 4: %15, Gün 7: %20, Gün 11: %20, Gün 14: %35.
 const Map<int, int> kCheckpointPercent = {
@@ -43,8 +44,9 @@ class EscrowRules {
   static const approvalDelay = Duration(hours: 48);
   static const pauseAfter = Duration(days: 3);
 
-  static const forfeitTrustPenalty = -12;
-  static const completionTrustBonus = 3;
+  static const forfeitTrustPenalty = -AppEconomy.groupEarlyDropTrustPenalty;
+  static const completionTrustBonus = AppEconomy.groupCompletionTrustBonus;
+  static const dropCooldown = Duration(days: AppEconomy.groupDropCooldownDays);
 
   static const highRewardTrust = 80;
   static const newListingTrust = 75;
@@ -190,12 +192,18 @@ class TrustPolicy {
       trust >= EscrowRules.newListingTrust || ownListings < 1;
 }
 
-/// Ücretsiz havuz: 16-18 slot. V2 ücretli havuz: 20 slot, 1.5x-2x çarpan.
+/// Grup havuzu: 16 kontenjan (12 aktif + 4 yedek). V2 şablonu: 20 slot, 1.5x-2x çarpan.
 class PoolTemplate {
   const PoolTemplate._(this.tier, this.minSlots, this.maxSlots,
       this.minMultiplier, this.maxMultiplier);
 
-  static const free = PoolTemplate._(ListingTier.free, 16, 18, 1.0, 1.0);
+  static const free = PoolTemplate._(
+    ListingTier.free,
+    AppEconomy.groupTotalSeats,
+    AppEconomy.groupTotalSeats,
+    1.0,
+    1.0,
+  );
   static const paidV2 = PoolTemplate._(ListingTier.paidV2, 20, 20, 1.5, 2.0);
 
   final ListingTier tier;

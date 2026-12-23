@@ -1,5 +1,7 @@
+import 'package:betakilit/core/economy/app_economy.dart';
 import 'package:betakilit/core/services/clock.dart';
 import 'package:betakilit/core/services/escrow_engine.dart';
+import 'package:betakilit/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final t0 = DateTime.utc(2026, 1, 1, 9);
@@ -42,7 +44,7 @@ void main() {
   });
 
   group('14 günlük akış', () {
-    test('sorunsuz tamamlama: tüm puan serbest, güven +3', () {
+    test('sorunsuz tamamlama: tüm puan serbest, güven +10', () {
       final x = setup();
       final s = x.engine.join(id: 'a', reward: 100);
       expect(s.state, EscrowState.pendingInstall);
@@ -79,7 +81,7 @@ void main() {
       expect(s.lockedRemaining, 0);
       expect(s.burned, 0);
       final done = r.events.singleWhere((e) => e.type == EscrowEventType.completed);
-      expect(done.trustDelta, 3);
+      expect(done.trustDelta, AppEconomy.groupCompletionTrustBonus);
     });
 
     test('Erken gönderim ve sıra dışı kontrol reddedilir', () {
@@ -171,7 +173,7 @@ void main() {
   });
 
   group('Ceza', () {
-    test('Pencere kaçırma: kilitli puan yanar, -12 güven, slot açılır', () {
+    test('Pencere kaçırma: kilitli puan yanar, -15 güven, slot açılır', () {
       final x = setup();
       final s = x.engine.join(id: 'a', reward: 100);
       x.engine.submitCheckpoint(s, 1);
@@ -179,7 +181,7 @@ void main() {
       final ev = x.engine.advance(s);
       final f = ev.singleWhere((e) => e.type == EscrowEventType.forfeited);
       expect(f.points, 90);
-      expect(f.trustDelta, -12);
+      expect(f.trustDelta, -AppEconomy.groupEarlyDropTrustPenalty);
       expect(f.slotReleased, isTrue);
       expect(f.reason, ForfeitReason.missedWindow);
       expect(s.lockedRemaining, 0);
@@ -195,7 +197,7 @@ void main() {
       final ev = x.engine.leaveEarly(s);
       final f = ev.singleWhere((e) => e.type == EscrowEventType.forfeited);
       expect(f.points, 135);
-      expect(f.trustDelta, -12);
+      expect(f.trustDelta, -AppEconomy.groupEarlyDropTrustPenalty);
       expect(f.slotReleased, isTrue);
       expect(f.reason, ForfeitReason.leftEarly);
       expect(s.state, EscrowState.forfeited);
@@ -257,14 +259,38 @@ void main() {
     });
 
     test('Güven skoru 0-100 arasında sınırlanır', () {
-      expect(TrustPolicy.apply(99, 3), 100);
-      expect(TrustPolicy.apply(5, -12), 0);
+      expect(TrustPolicy.apply(95, AppEconomy.groupCompletionTrustBonus), 100);
+      expect(TrustPolicy.apply(5, -AppEconomy.groupEarlyDropTrustPenalty), 0);
     });
 
-    test('Havuz şablonları: ücretsiz 16-18, V2 20 slot ve 1.5x-2x', () {
+    test('Havuz şablonları ve 6/10 AppEconomy sabitleri tutarlıdır', () {
+      expect(AppEconomy.startingPoints, 0);
+      expect(AppEconomy.discoverRewardPoints, 15);
+      expect(AppEconomy.discoverDailyLimit, 6);
+      expect(AppEconomy.discoverDailyMaxPoints, 90);
+      expect(AppEconomy.discoverSlotCost, 25);
+      expect(AppEconomy.discoverSlotBurnPoints, 10);
+      expect(AppEconomy.discoverDefaultSlots, 4);
+      expect(AppEconomy.discoverDefaultPackageCost, 100);
+      expect(AppEconomy.groupActiveSeats, 12);
+      expect(AppEconomy.groupBackupSeats, 4);
+      expect(AppEconomy.groupTotalSeats, 16);
+      expect(AppEconomy.groupDurationDays, 14);
+      expect(AppEconomy.groupCheckinDays, [1, 4, 7, 11, 14]);
+      expect(AppEconomy.groupEntryTotalPoints, 120);
+      expect(AppEconomy.groupRefundableDeposit, 80);
+      expect(AppEconomy.groupPlatformBurnFee, 40);
+      expect(AppEconomy.groupMissedCheckinPenalty, 0);
+      expect(AppEconomy.groupEarlyDropTrustPenalty, 15);
+      expect(AppEconomy.groupCompletionTrustBonus, 10);
+      expect(AppEconomy.groupDropCooldownDays, 7);
+
+      final freshWallet = Wallet();
+      expect(freshWallet.available, 0);
+      expect(freshWallet.hasTrustScore, isFalse);
+
       expect(PoolTemplate.free.validSlots(16), isTrue);
-      expect(PoolTemplate.free.validSlots(18), isTrue);
-      expect(PoolTemplate.free.validSlots(19), isFalse);
+      expect(PoolTemplate.free.validSlots(17), isFalse);
       expect(PoolTemplate.paidV2.validSlots(20), isTrue);
       expect(PoolTemplate.paidV2.validSlots(18), isFalse);
       expect(PoolTemplate.paidV2.rewardFor(100, 1.5), 150);

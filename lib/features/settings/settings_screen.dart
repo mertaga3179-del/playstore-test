@@ -10,7 +10,7 @@ import '../../models/models.dart';
 import '../active_tests/active_tests_screen.dart';
 import '../legal/legal_screen.dart';
 
-/// Ayrı, modern koyu gruplandırılmış Ayarlar ekranı.
+/// Sade, ince ayırıcılı Ayarlar ekranı.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, this.supportEmailOverride});
 
@@ -50,28 +50,26 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(title: Text(context.t('settings.title'))),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          padding: const EdgeInsets.only(bottom: 32),
           children: [
-            // Görünüm ve Dil
-            SectionHeader(context.t('settings.sectionAppearance')),
-            AppCard(
-              padding: const EdgeInsets.all(14),
+            _SectionLabel(context.t('settings.sectionAppearance')),
+            SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              title: Text(context.t('settings.dark')),
+              value: app.themeMode == ThemeMode.dark,
+              onChanged: app.setDark,
+            ),
+            const HairlineDivider(indent: 16, endIndent: 16),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(context.t('settings.dark')),
-                    value: app.themeMode == ThemeMode.dark,
-                    onChanged: app.setDark,
-                  ),
-                  Divider(color: c.borderSubtle),
-                  const SizedBox(height: 8),
                   Text(
                     context.t('settings.language'),
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: c.textSecondary,
                     ),
                   ),
@@ -104,140 +102,150 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
+            const HairlineDivider(),
 
-            // Bildirimler
-            SectionHeader(context.t('settings.sectionNotifications')),
-            AppCard(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              child: SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(context.t('settings.reminders')),
-                subtitle: Text(
-                  context.t('settings.remindersHint'),
-                  style: TextStyle(fontSize: 12, color: c.textSecondary),
-                ),
-                value: app.remindersEnabled,
-                onChanged: app.setRemindersEnabled,
+            _SectionLabel(context.t('settings.sectionNotifications')),
+            SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              title: Text(context.t('settings.reminders')),
+              subtitle: Text(
+                context.t('settings.remindersHint'),
+                style: TextStyle(fontSize: 12.5, color: c.textSecondary),
               ),
+              value: app.remindersEnabled,
+              onChanged: app.setRemindersEnabled,
             ),
+            const HairlineDivider(),
 
-            // Yasal ve Destek
-            SectionHeader(context.t('settings.sectionLegal')),
-            AppCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.privacy_tip_outlined, size: 20),
-                    title: Text(context.t('legal.privacy')),
-                    trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-                    onTap: () => _openLegal(context, LegalDocType.privacyPolicy),
-                  ),
-                  Divider(height: 1, color: c.borderSubtle),
-                  ListTile(
-                    leading: const Icon(Icons.gavel_outlined, size: 20),
-                    title: Text(context.t('legal.terms')),
-                    trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-                    onTap: () => _openLegal(context, LegalDocType.termsOfUse),
-                  ),
-                  Divider(height: 1, color: c.borderSubtle),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-                    child: hasPublicSupport
-                        ? Row(
-                            children: [
-                              Icon(Icons.support_agent_rounded,
-                                  size: 20, color: c.textSecondary),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      context.t('settings.support'),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: c.textSecondary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      supportEmail,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      softWrap: false,
-                                      style: kMono.copyWith(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: c.textPrimary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: context.t('common.copy'),
-                                constraints: const BoxConstraints(
-                                  minWidth: 48,
-                                  minHeight: 48,
-                                ),
-                                icon: const Icon(Icons.copy_rounded, size: 18),
-                                onPressed: () async {
-                                  final messenger =
-                                      ScaffoldMessenger.of(context);
-                                  final msg = context.t('common.copied');
-                                  await Clipboard.setData(
-                                    ClipboardData(text: supportEmail),
-                                  );
-                                  messenger.showSnackBar(
-                                    SnackBar(content: Text(msg)),
-                                  );
-                                },
-                              ),
-                            ],
-                          )
-                        : Row(
+            _SectionLabel(context.t('settings.sectionLegal')),
+            ListRow(
+              leading: Icon(
+                Icons.privacy_tip_outlined,
+                size: 20,
+                color: c.textSecondary,
+              ),
+              title: context.t('legal.privacy'),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: c.textMuted,
+              ),
+              onTap: () => _openLegal(context, LegalDocType.privacyPolicy),
+            ),
+            const HairlineDivider(indent: 16, endIndent: 16),
+            ListRow(
+              leading: Icon(
+                Icons.gavel_outlined,
+                size: 20,
+                color: c.textSecondary,
+              ),
+              title: context.t('legal.terms'),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: c.textMuted,
+              ),
+              onTap: () => _openLegal(context, LegalDocType.termsOfUse),
+            ),
+            const HairlineDivider(indent: 16, endIndent: 16),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+              child: hasPublicSupport
+                  ? Row(
+                      children: [
+                        Icon(
+                          Icons.support_agent_rounded,
+                          size: 20,
+                          color: c.textSecondary,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(Icons.support_agent_rounded,
-                                  size: 20, color: c.textSecondary),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      context.t('settings.support'),
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: c.textPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      context.t('settings.supportNote'),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        height: 1.4,
-                                        color: c.textSecondary,
-                                      ),
-                                    ),
-                                  ],
+                              Text(
+                                context.t('settings.support'),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                supportEmail,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                softWrap: false,
+                                style: kMono.copyWith(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.textPrimary,
                                 ),
                               ),
                             ],
                           ),
-                  ),
-                ],
-              ),
+                        ),
+                        IconButton(
+                          tooltip: context.t('common.copy'),
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          icon: const Icon(Icons.copy_rounded, size: 18),
+                          onPressed: () async {
+                            final messenger = ScaffoldMessenger.of(context);
+                            final msg = context.t('common.copied');
+                            await Clipboard.setData(
+                              ClipboardData(text: supportEmail),
+                            );
+                            if (!context.mounted) return;
+                            HapticFeedback.lightImpact();
+                            messenger.showSnackBar(SnackBar(content: Text(msg)));
+                          },
+                        ),
+                      ],
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.support_agent_rounded,
+                          size: 20,
+                          color: c.textSecondary,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.t('settings.support'),
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                  color: c.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                context.t('settings.supportNote'),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  height: 1.4,
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
             ),
+            const HairlineDivider(),
 
-            // Hesap
-            SectionHeader(context.t('settings.sectionAccount')),
-            AppCard(
-              padding: const EdgeInsets.all(14),
-              borderColor: c.accentRed.withValues(alpha: 0.35),
+            _SectionLabel(context.t('settings.sectionAccount')),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               child: SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
@@ -245,8 +253,10 @@ class SettingsScreen extends StatelessWidget {
                   label: Text(context.t('delete.button')),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
-                    foregroundColor: c.accentRed,
-                    side: BorderSide(color: c.accentRed.withValues(alpha: 0.6)),
+                    foregroundColor: c.statusError,
+                    side: BorderSide(
+                      color: c.statusError.withValues(alpha: 0.5),
+                    ),
                   ),
                   onPressed: () => _confirmDeleteAccount(context),
                 ),
@@ -254,36 +264,54 @@ class SettingsScreen extends StatelessWidget {
             ),
 
             if (kDebugMode) ...[
-              const SizedBox(height: 16),
-              AppCard(
-                padding: EdgeInsets.zero,
-                child: Theme(
-                  data: Theme.of(context)
-                      .copyWith(dividerColor: Colors.transparent),
-                  child: ExpansionTile(
-                    initiallyExpanded: false,
-                    tilePadding: const EdgeInsets.symmetric(horizontal: 14),
-                    childrenPadding:
-                        const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                    title: Text(
-                      context.t('debug.toolsTitle'),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: c.textSecondary,
-                      ),
+              const HairlineDivider(),
+              Theme(
+                data: Theme.of(context)
+                    .copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  initiallyExpanded: false,
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  title: Text(
+                    context.t('debug.toolsTitle'),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: c.textSecondary,
                     ),
-                    children: const [
-                      SizedBox(
-                        width: double.infinity,
-                        child: DayAdvanceButton(),
-                      ),
-                    ],
                   ),
+                  children: const [
+                    SizedBox(
+                      width: double.infinity,
+                      child: DayAdvanceButton(),
+                    ),
+                  ],
                 ),
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: c.textSecondary,
         ),
       ),
     );
@@ -323,12 +351,16 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
             const SizedBox(height: 12),
             Text(
               context.t('delete.prompt', {'word': widget.requiredWord}),
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: _controller,
               autofocus: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.done,
+              textCapitalization: TextCapitalization.characters,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(hintText: widget.requiredWord),
             ),

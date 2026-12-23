@@ -6,7 +6,7 @@ const Map<String, List<String>> _strings = {
   'common.day': ['Gün {n}', 'Day {n}'],
   'common.dayShort': ['G', 'D'],
   'common.days': ['gün', 'days'],
-  'common.pts': ['puan', 'pts'],
+  'common.pts': ['Puan', 'Pts'],
   'common.copy': ['Kopyala', 'Copy'],
   'common.copied': ['Panoya kopyalandı', 'Copied to clipboard'],
   'common.cancel': ['Vazgeç', 'Cancel'],
@@ -24,6 +24,7 @@ const Map<String, List<String>> _strings = {
   'wallet.available': ['Kullanılabilir Puan', 'Available Points'],
   'wallet.locked': ['Kilitli Puan', 'Locked Points'],
   'wallet.trust': ['Güven Skoru', 'Trust Score'],
+  'wallet.trustNew': ['Yeni', 'New'],
 
   // Doğrulama modları / durumlar
   'mode.screenshotOcr': ['Ekran görüntüsü (OCR)', 'Screenshot (OCR)'],
@@ -49,12 +50,55 @@ const Map<String, List<String>> _strings = {
   'cat.education': ['Eğitim', 'Education'],
   'cat.other': ['Diğer', 'Other'],
 
-  // Keşfet
-  'discover.subtitle': ['Puan kazanmak için uygulamaları test et ve geri bildirim ver.', 'Test apps and share feedback to earn points.'],
-  'discover.search': ['Uygulama veya geliştirici ara...', 'Search app or developer...'],
+  // Keşfet (Yayındaki Uygulamalar — 3 Adımlı Hızlı Test)
+  'discover.subtitle': ['Uygulamaları dene, geri bildirim paylaş ve puan kazan.', 'Try apps, share feedback, and earn points.'],
+  'discover.search': ['Uygulama veya geliştirici ara', 'Search app or developer'],
+  'discover.dailyProgress': ['Bugün {a}/{b} tamamlandı', '{a}/{b} completed today'],
+  'discover.dailyLimitWarn': ['Bugünkü {b}/{b} limitine ulaştın, yarın devam edebilirsin.', 'You reached today\'s {b}/{b} limit; continue tomorrow.'],
+  'discover.addOwnLink': ['Kendi uygulamanı ekle', 'Add your own app'],
   'discover.addCtaTitle': ['Uygulamanı listeye ekle', 'List your app'],
   'discover.addCtaSub': ['Gerçek geliştiriciler tarafından test edilsin', 'Get tested by real developers'],
   'discover.all': ['Tümü', 'All'],
+  'discover.filterFresh': ['Yeni', 'New'],
+  'discover.filterInProgress': ['Devam Ettiklerim', 'In Progress'],
+  'discover.filterCompleted': ['Tamamlananlar', 'Completed'],
+  'discover.rowInProgress': ['Devam', 'In progress'],
+  'discover.rowCompleted': ['Tamamlandı', 'Done'],
+  'discover.rewardLine': ['Tamamlayınca +{n} Puan', '+{n} Pts on completion'],
+  'discover.step1Desc': ['Uygulamayı Play Store üzerinden cihazına kur.', 'Install the app on your device via Play Store.'],
+  'discover.testNowBtn': ['Şimdi Test Et', 'Test Now'],
+  'discover.continueTestBtn': ['Teste Devam Et', 'Continue Test'],
+  'discover.completedBtn': ['Tamamlandı', 'Completed'],
+  'discover.testingSheetTitle': ['Test Ediliyor', 'Testing'],
+  'discover.todayStatus': ['Bugün {a}/{b}', 'Today {a}/{b}'],
+  'discover.step1Title': ['Uygulamayı yükle', 'Install the app'],
+  'discover.step1Btn': ['Play Store\'da Aç', 'Open in Play Store'],
+  'discover.step1Done': ['Tamamlandı', 'Completed'],
+  'discover.step1DemoInfo': ['Demo kaydı: kurulum adımı işaretlendi.', 'Demo item: install step marked complete.'],
+  'discover.step2Title': ['En az 30 saniye kullan', 'Use for at least 30 seconds'],
+  'discover.step2Desc': ['Uygulamayı aç, temel ekranlarda en az 30 saniye gezinip geri dön.', 'Open the app, explore core screens for at least 30 seconds, then return.'],
+  'discover.step2Btn': ['Uygulamayı Aç', 'Open App'],
+  'discover.step2ReturnBtn': ['Uygulamaya Dön', 'Return to App'],
+  'discover.step2Waiting': ['Uygulamada gezinip döndüğünde süre otomatik ölçülür.', 'Time is measured automatically when you return from the app.'],
+  'discover.step2Partial': ['{a} sn kullanıldı · {b} sn kaldı', '{a}s used · {b}s left'],
+  'discover.step2Hint0': ['Ana özellikleri dene', 'Try the core features'],
+  'discover.step2Hint1': ['Ekranlar arasında gezin', 'Navigate between screens'],
+  'discover.step2Hint2': ['Ayarlar veya menüleri kontrol et', 'Check settings or menus'],
+  'discover.step2Hint3': ['Geçişleri ve tasarımı incele', 'Inspect transitions and layout'],
+  'discover.step2Done': ['Tamamlandı ({s} sn)', 'Completed ({s}s)'],
+  'discover.step2DebugBtn': ['Demo: 30 sn tamamla (Debug)', 'Demo: Complete 30s (Debug)'],
+  'discover.step3Title': ['Değerlendir ve puanı al', 'Rate and claim points'],
+  'discover.step3Desc': ['Deneyimini uygulama içinde puanla ve istersen kısa not bırak.', 'Rate your experience in-app and optionally add a brief note.'],
+  'discover.step3FeedbackLabel': ['Kısa geri bildirim (isteğe bağlı)', 'Short feedback (optional)'],
+  'discover.step3FeedbackHint': ['Yazarsan en az {n} karakter ekle', 'Add at least {n} characters if writing'],
+  'discover.step3Btn': ['Tamamla ve +{n} Puan Al', 'Complete & Claim +{n} Pts'],
+  'discover.step3Claimed': ['+{n} Puan hesabına eklendi.', '+{n} Points added to your balance.'],
+  'discover.step3PlayOptional': ['İstersen Play Store\'da da yorum bırakabilirsin', 'Optionally leave a review on Play Store too'],
+  'discover.step3PlayOptionalNote': ['Play Store yorumu tamamen isteğe bağlıdır, puanını etkilemez.', 'Play Store reviews are optional and do not affect your points.'],
+  'discover.errSteps': ['Önce 1. ve 2. adımı tamamla.', 'Complete steps 1 and 2 first.'],
+  'discover.errRating': ['Devam etmek için 1 ile 5 arasında yıldız seç.', 'Pick a 1 to 5 star rating to continue.'],
+  'discover.errFeedbackShort': ['Not yazıyorsan en az {n} karakter gir.', 'Written feedback must be at least {n} characters.'],
+  'discover.errAlready': ['Bu uygulama için puanını zaten aldın.', 'You already claimed points for this app.'],
   'discover.openSlots': ['Boş Yer Var', 'Open Spots'],
   'discover.activeFilter': ['Aktif Testlerim', 'Active Tests'],
   'discover.clearFilter': ['Filtreyi Temizle', 'Clear Filters'],
@@ -65,7 +109,7 @@ const Map<String, List<String>> _strings = {
   'discover.empty': ['Aramana veya filtreye uyan uygulama yok.', 'No apps match your search or filter.'],
   'discover.points': ['+{n} Puan', '+{n} Pts'],
   'discover.spotsLeft': ['{n} yer kaldı', '{n} spots left'],
-  'discover.spotsOf': ['{b} kontenjandan {a} yer kaldı', '{a} of {b} spots left'],
+  'discover.spotsOf': ['{a} / {b} yer boş', '{a} / {b} spots open'],
   'discover.spotFull': ['Dolu', 'Full'],
   'discover.slots': ['{a}/{b} slot', '{a}/{b} slots'],
   'discover.joined': ['Katıldın', 'Joined'],
@@ -107,8 +151,8 @@ const Map<String, List<String>> _strings = {
   ],
   'detail.earlyLeaveTitle': ['Erken ayrılma uyarısı', 'Early leave warning'],
   'detail.earlyLeaveText': [
-    'Testten erken ayrılırsan kalan kilitli puanların yanar, güven skorun 12 puan düşer, yerin havuza geri açılır.',
-    'If you leave early, your remaining locked points are forfeited, your trust score drops by 12, and your spot reopens.'
+    'Testten erken ayrılırsan kalan kilitli puanların yanar, güven skorun 15 puan düşer, yerin havuza geri açılır.',
+    'If you leave early, your remaining locked points are forfeited, your trust score drops by 15, and your spot reopens.'
   ],
   'detail.commit': [
     '14 günlük kontrol günlerine ve kurallara uyacağımı onaylıyorum.',
@@ -207,9 +251,9 @@ const Map<String, List<String>> _strings = {
   'notice.autoApproved': ['{app}: Gün {d} gönderimine 48 saat içinde itiraz gelmedi, otomatik onaylandı. {p} puan kilitten çıktı.', '{app}: no objection to the Day {d} submission within 48 h; auto-approved. {p} points released.'],
   'notice.approved': ['{app}: Gün {d} gönderimi geliştirici tarafından onaylandı. {p} puan kilitten çıktı.', '{app}: Day {d} submission approved by developer. {p} points released.'],
   'notice.objected': ['{app}: Gün {d} gönderimine itiraz edildi, {p} puan yandı.', '{app}: the Day {d} submission was objected; {p} points burned.'],
-  'notice.forfeit.missedWindow': ['{app}: kontrol penceresi ve telafi hakkı kaçırıldı. {p} kilitli puan yandı, güven skoru -12, slot yedek havuza açıldı.', '{app}: check window and make-up missed. {p} locked points burned, trust -12, slot reopened to the reserve pool.'],
-  'notice.forfeit.installTimeout': ['{app}: 12 saat içinde ilk doğrulama yapılmadı. Slot düştü, güven skoru -12.', '{app}: no initial verification within 12 h. Slot dropped, trust -12.'],
-  'notice.forfeit.leftEarly': ['{app}: erken ayrıldın. {p} kilitli puan yandı, güven skoru -12, slot yedek havuza açıldı.', '{app}: you left early. {p} locked points burned, trust -12, slot reopened to the reserve pool.'],
+  'notice.forfeit.missedWindow': ['{app}: kontrol penceresi ve telafi hakkı kaçırıldı. {p} kilitli puan yandı, güven skoru -15, slot yedek havuza açıldı.', '{app}: check window and make-up missed. {p} locked points burned, trust -15, slot reopened to the reserve pool.'],
+  'notice.forfeit.installTimeout': ['{app}: 12 saat içinde ilk doğrulama yapılmadı. Slot düştü, güven skoru -15.', '{app}: no initial verification within 12 h. Slot dropped, trust -15.'],
+  'notice.forfeit.leftEarly': ['{app}: erken ayrıldın. {p} kilitli puan yandı, güven skoru -15, slot yedek havuza açıldı.', '{app}: you left early. {p} locked points burned, trust -15, slot reopened to the reserve pool.'],
   'active.countUpcoming': ['Gün {d} kontrolüne {t}', 'Day {d} check in {t}'],
   'active.countOpen': ['Gün {d} penceresi açık · {t} kaldı', 'Day {d} window open · {t} left'],
   'active.countInstall': ['İlk doğrulama için {t} kaldı', '{t} left for initial verification'],
@@ -258,7 +302,7 @@ const Map<String, List<String>> _strings = {
   'dev.fSlots': ['Yedekli slot hedefi (16-18)', 'Reserve slot target (16-18)'],
   'dev.add': ['İlanı Ekle', 'Add Listing'],
   'dev.added': ['İlan eklendi.', 'Listing added.'],
-  'dev.me': ['Ben', 'Me'],
+  'dev.me': ['Geliştirici', 'Developer'],
   'dev.errName': ['Uygulama adı en az 2 karakter olmalı.', 'App name must be at least 2 characters.'],
   'dev.errLinks': ['Bağlantılar https:// ile başlamalı.', 'Links must start with https://.'],
   'dev.errReward': ['Ödül 20 ile 300 puan arasında olmalı.', 'Reward must be between 20 and 300 points.'],
@@ -307,16 +351,16 @@ const Map<String, List<String>> _strings = {
   ],
 
   // Profil
-  'profile.available': ['Kullanılabilir', 'Available'],
-  'profile.locked': ['Kilitli', 'Locked'],
-  'profile.trust': ['Güven Skoru', 'Trust Score'],
+  'profile.available': ['Puan', 'Points'],
+  'profile.locked': ['Teminat', 'Deposit'],
+  'profile.trust': ['Güven', 'Trust'],
   'profile.menuApps': ['Uygulamalarım', 'My Apps'],
   'profile.menuHow': ['Nasıl Çalışır', 'How It Works'],
-  'profile.menuGuide': ['Play Console Kurulum Rehberi', 'Play Console Setup Guide'],
+  'profile.menuGuide': ['Kurulum Rehberi', 'Setup Guide'],
   'profile.menuReports': ['14. Gün QA Raporları', 'Day 14 QA Reports'],
   'profile.menuSettings': ['Ayarlar', 'Settings'],
-  'profile.guideReady': ['Tamamlandı', 'Completed'],
-  'profile.guideSteps': ['{a}/4 Adım', '{a}/4 Steps'],
+  'profile.guideReady': ['Hazır', 'Ready'],
+  'profile.guideSteps': ['{a}/4', '{a}/4'],
   'profile.defaultName': ['Geliştirici', 'Developer'],
 
   // 14. Gün QA Raporları
@@ -330,22 +374,33 @@ const Map<String, List<String>> _strings = {
   'qa.previewTitle': ['Play Console Özet Önizleme', 'Play Console Summary Preview'],
   'qa.copyBtn': ['Raporu Panoya Kopyala', 'Copy Report to Clipboard'],
 
-  // Nasıl Çalışır (Canlı infografik + SSS)
+  // Nasıl Çalışır (2 Sistem + Tek Ekonomi + 5 SSS)
   'how.title': ['Nasıl Çalışır', 'How It Works'],
   'how.heroFormula': ['12 Testçi × 14 Gün = Üretim Erişimi', '12 Testers × 14 Days = Production Access'],
   'how.heroSub': [
-    'Düzenli kullanım ve şeffaf sistem kurallarıyla Play Console kapalı test sürecini tamamlayın.',
-    'Complete your Play Console closed beta process with regular testing and transparent system rules.'
+    'İki ayrı sistem, tek şeffaf ekonomi: Keşfet\'ten puan kazan, Gruplar\'da 14 günlük kapalı betayı tamamla.',
+    'Two separate systems, one transparent economy: earn points in Discover, finish 14-day closed beta in Groups.'
+  ],
+  'how.compareTitle': ['İki Sistem Nasıl Çalışır?', 'How Both Systems Work'],
+  'how.discoverBlockTitle': ['Keşfet — Yayındaki Uygulamalar', 'Discover — Published Apps'],
+  'how.discoverBlockBody': [
+    'İndir → 30 sn dolaş → Uygulama içinde değerlendir: +{reward} Puan. Günlük limit {limit} uygulama ({max} Puan). Kendi uygulamanı Keşfet\'e eklemek testçi hakkı başına {slotCost} Puan.',
+    'Install → Browse 30s → Rate in-app: +{reward} Pts. Daily limit {limit} apps ({max} Pts). Listing your app in Discover costs {slotCost} Pts per tester spot.'
+  ],
+  'how.groupBlockTitle': ['Gruplar — 14 Günlük Kapalı Beta', 'Groups — 14-Day Closed Beta'],
+  'how.groupBlockBody': [
+    '{active} aktif + {backup} yedek = {total} katılımcı. Güvenilir kademede giriş {entry} Puan ({refund} iade edilebilir teminat + {fee} hizmet payı). Grupta ekstra puan kasma yok; 14 gün sonunda {refund} Puan iade, +{gp} GP ve 14. Gün QA Raporu alırsın.',
+    '{active} active + {backup} backup = {total} members. Reliable tier entry is {entry} Pts ({refund} refundable deposit + {fee} service fee). No extra points farming; after 14 days you get {refund} Pts back, +{gp} RP, and your Day 14 QA Report.'
   ],
   'how.intro': [
-    'Puanlar, 14 günlük kapalı beta QA kontrollerini tamamladıkça kademeli olarak kilitten çıkar.',
-    'Points unlock gradually as you complete the 14-day closed beta QA checkpoints.'
+    'Keşfet\'ten puan topla, Gruplar\'da 14 günlük kapalı beta sürecini şeffaf kurallarla tamamla.',
+    'Earn points in Discover and complete your 14-day closed beta in Groups under transparent rules.'
   ],
   'how.processTitle': ['4 Adımlı Test Süreci', '4-Step Beta Flow'],
-  'how.p1Title': ['1. Katılım ve Teminat', '1. Entry & Commitment'],
+  'how.p1Title': ['1. Katılım ve Teminat', '1. Entry & Deposit'],
   'how.p1Body': [
-    'Keşfet havuzundan veya gruplardan katılın; ödül puanları kontrol günlerine göre emanette ayrılır.',
-    'Join from Discover or Groups; reward points are reserved in escrow across your check days.'
+    'Keşfet havuzundan veya gruplardan katılın; puanlar kontrol günlerine göre teminat olarak ayrılır.',
+    'Join from Discover or Groups; points are reserved as a deposit across your check days.'
   ],
   'how.p2Title': ['2. Ara Kontroller (Gün 4 / 7 / 11 / 14)', '2. Checkpoints (Day 4 / 7 / 11 / 14)'],
   'how.p2Body': [
@@ -354,13 +409,13 @@ const Map<String, List<String>> _strings = {
   ],
   'how.p3Title': ['3. Otomatik Sistem Doğrulaması', '3. Automatic System Verification'],
   'how.p3Body': [
-    'Kontroller sistem kurallarıyla otomatik değerlendirilir; gerekirse 48 saatlik otomatik incelemeye alınır.',
-    'Checks are evaluated automatically by system rules, with a 48-hour automatic review window when needed.'
+    'Kontroller şeffaf sistem kurallarıyla otomatik değerlendirilir; gerekirse 48 saatlik otomatik incelemeye alınır.',
+    'Checks are evaluated automatically by transparent system rules, with a 48-hour automatic review window when needed.'
   ],
-  'how.p4Title': ['4. Puan Açılışı ve 14. Gün Raporu', '4. Points Release & Day 14 Report'],
+  'how.p4Title': ['4. Teminat İadesi ve 14. Gün Raporu', '4. Deposit Refund & Day 14 Report'],
   'how.p4Body': [
-    'Gün 14 sonunda tüm kilitli puanlar açılır ve Play Console\'a kopyalanabilir QA özeti hazırlanır.',
-    'At Day 14 completion all locked points unlock and a Play Console-ready QA summary is produced.'
+    'Gün 14 sonunda kademene ait teminat iade edilir, +15 GP eklenir ve Play Console\'a kopyalanabilir QA özeti hazırlanır.',
+    'At Day 14 completion your tier deposit is refunded, +15 RP is added, and a Play Console-ready QA summary is produced.'
   ],
   'how.scheduleTitle': ['Kademeli Puan ve Kontrol Takvimi', 'Staged Point & Check Schedule'],
   'how.scheduleDay': ['Gün {d}', 'Day {d}'],
@@ -371,8 +426,8 @@ const Map<String, List<String>> _strings = {
   'how.guardTitle': ['Adalet ve Gizlilik Güvenceleri', 'Fairness & Privacy Guarantees'],
   'how.g1Title': ['Geliştirici tek başına puan yakamaz', 'Developers cannot burn points arbitrarily'],
   'how.g1Body': [
-    'Tüm doğrulama ve puan serbest bırakma kararları sabit otomatik sistem kurallarıyla verilir.',
-    'All verification and point release outcomes are decided by deterministic system rules.'
+    'Tüm doğrulama ve puan kararları sabit otomatik sistem kurallarıyla verilir.',
+    'All verification and point outcomes are decided by deterministic system rules.'
   ],
   'how.g2Title': ['Ham ekran görüntüleri saklanmaz', 'Raw screenshots are not stored'],
   'how.g2Body': [
@@ -385,30 +440,30 @@ const Map<String, List<String>> _strings = {
     'The app does not scan installed apps or request broad storage or gallery access.'
   ],
   'how.faqTitle': ['Sık Sorulan Sorular', 'Frequently Asked Questions'],
-  'how.q1': ['Neden 14 gün sürüyor?', 'Why does it take 14 days?'],
+  'how.q1': ['Neden puan kasmak sınırlı?', 'Why is earning points capped daily?'],
   'how.a1': [
-    'Google Play Console, bireysel geliştirici hesapları için üretim erişimi öncesinde en az 12 test kullanıcısının 14 gün boyunca kesintisiz kapalı testte kalmasını şart koşar.',
-    'Google Play Console requires personal developer accounts to have at least 12 testers opted into a closed test continuously for 14 days before production access.'
+    'Keşfet\'te günde en fazla {limit} uygulama ({max} Puan) tamamlanabilir. Bu sınır, hızlı tıklama yerine gerçek inceleme ve dengeli puan ekonomisi sağlar.',
+    'Discover is capped at {limit} apps per day ({max} Pts). This encourages genuine testing over spam tapping and keeps the point economy balanced.'
   ],
-  'how.q2': ['Bir kontrol gününü kaçırırsam ne olur?', 'What happens if I miss a check day?'],
+  'how.q2': ['Grupta neden ekstra puan verilmiyor?', 'Why are no extra points awarded in Groups?'],
   'how.a2': [
-    'Her testte 1 kez kullanılabilen 12 saatlik telafi penceresi otomatik açılır. Telafi hakkı yoksa veya süresi dolarsa kalan kilitli puan yanar ve güven skoru düşer.',
-    'A one-time 12-hour make-up window opens automatically per test. If already used or expired, remaining locked points are forfeited and trust decreases.'
+    '14 günlük kapalı beta grupları puan kasma alanı değil, karşılıklı üretim erişimi tamamlama alanıdır. Güvenilir kademede giriş {entry} Puandır; 14 günü tamamlayınca {refund} Puan teminat iade edilir ve +{gp} GP kazanılır.',
+    '14-day closed beta groups are built to reach production access, not point farming. Reliable tier entry is {entry} Pts; completing all 14 days refunds the {refund} Pts deposit and adds +{gp} RP.'
   ],
-  'how.q3': ['Geliştirici geri bildirimime itiraz edip puanımı silebilir mi?', 'Can a developer object and delete my points?'],
+  'how.q3': ['Play Store\'da 5 yıldız zorunlu mu?', 'Is leaving a 5-star Play Store rating required?'],
   'how.a3': [
-    'Hayır. Geliştirici tek başına onay veya itiraz kararı verip puanınızı silemez; tüm kontroller otomatik sistem doğrulama kurallarına göre sonuçlanır.',
-    'No. Developers cannot manually approve or delete your points; every check resolves via automatic system verification rules.'
+    'Hayır. Puan karşılığı Play Store\'da 5 yıldız şartı yoktur; değerlendirme uygulama içinde yapılır ve harici Play Store yorumu tamamen isteğe bağlıdır.',
+    'No. There is never a requirement to leave 5 stars on Play Store for points; ratings happen in-app and external Play Store reviews are completely optional.'
   ],
-  'how.q4': ['Ekran görüntülerim kalıcı olarak saklanıyor mu?', 'Are my screenshots stored permanently?'],
+  'how.q4': ['Geliştirici puanımı silebilir mi?', 'Can a developer delete my points?'],
   'how.a4': [
-    'Hayır. Doğrulama yalnızca cihaz içi özet ve zaman sinyaliyle yapılır; ham ekran görüntüsü kalıcı olarak depolanmaz.',
-    'No. Verification uses on-device summary and timestamp signals; raw screenshots are never stored permanently.'
+    'Hayır. Geliştiricilerin Onayla veya İtiraz Et butonu yoktur; tüm doğrulama ve teminat kararları otomatik sistem kurallarıyla verilir.',
+    'No. Developers have no manual Approve or Object buttons; every verification and deposit decision runs via automatic system rules.'
   ],
-  'how.q5': ['Uygulama ücretli mi?', 'Is the app paid?'],
+  'how.q5': ['Ekran görüntülerim saklanıyor mu?', 'Are my screenshots stored permanently?'],
   'how.a5': [
-    'Hayır, şu anda tamamen ücretsiz puan tabanlı topluluk QA modeliyle çalışır. Başka geliştiricilerin uygulamalarını test ederek kazandığınız puanlarla kendi uygulamanızı listelersiniz.',
-    'No, it currently runs free on a points-based community QA model. You earn points by testing other developers\' apps and use them to list your own.'
+    'Hayır. Doğrulama yalnızca cihaz içi özet ve zaman sinyaliyle yapılır; ham ekran görüntüleri kalıcı olarak depolanmaz.',
+    'No. Verification uses on-device summary and timestamp signals; raw screenshots are never stored permanently.'
   ],
   'how.step1Title': ['1. Kapalı Betaya Katıl', '1. Join a Closed Beta'],
   'how.step1Body': [
@@ -426,9 +481,34 @@ const Map<String, List<String>> _strings = {
     'Each checkpoint stays open for 24 hours with one 12-hour grace extension per test. Completing on time builds your trust score.'
   ],
   'how.pointsSummary': ['Mevcut Puan Durumun', 'Your Current Points'],
-  'groups.subtitle': ['Aktif 14 günlük kapalı beta oturumların', 'Your active 14-day closed beta sessions'],
-  'groups.tabAvailable': ['Mevcut', 'Available'],
-  'groups.tabMine': ['Gruplarım', 'My Groups'],
+  'groups.subtitle': ['14 günlük kapalı beta için 16 kişilik test gruplarına katıl.', 'Join 16-member test groups for your 14-day closed beta.'],
+  'groups.subtitleAvailable': ['14 günlük kapalı beta için 16 kişilik test gruplarına katıl.', 'Join 16-member test groups for your 14-day closed beta.'],
+  'groups.subtitleMine': ['Katıldığın kapalı beta grubunun günlük kontrol akışı.', 'Daily check-in progress for your joined closed beta group.'],
+  'groups.tabAvailable': ['Açık Gruplar', 'Open Groups'],
+  'groups.tabMine': ['Grubum', 'My Group'],
+  'groups.headerLine': ['{code} · {f} / {t} Katılımcı', '{code} · {f} / {t} Members'],
+  'groups.targetLine': ['Hedef {a} aktif + {b} yedek', 'Target {a} active + {b} backup'],
+  'groups.waitStart': ['Dolunca 14 günlük sayaç başlar', '14-day countdown starts once full'],
+  'groups.activeDay': ['Devam ediyor · Gün {d} / {td}', 'In progress · Day {d} / {td}'],
+  'groups.costSummary': [
+    '{entry} Puan · {refund} iade teminat · {fee} hizmet payı · ekstra puan yok',
+    '{entry} Pts · {refund} refundable deposit · {fee} service fee · no extra points'
+  ],
+  'groups.joinWithCost': ['Gruba Katıl ({entry} Puan)', 'Join Group ({entry} Pts)'],
+  'groups.insufficientBalance': ['Yetersiz bakiye · Keşfet\'ten puan topla', 'Insufficient balance · Earn points in Discover'],
+  'groups.goDiscover': ['Keşfet\'e Git', 'Go to Discover'],
+  'groups.waitingDetail': ['{f} / {t} katıldı — {need} aktif katılımcı daha gelince 14 günlük test başlar. Şu an ekstra işlem gerekmiyor.', '{f} / {t} joined — the 14-day test begins once {need} more active members join. No action needed right now.'],
+  'groups.depositBadge': ['Teminat: {n} Puan', 'Deposit: {n} Pts'],
+  'groups.dailyChecklistTitle': ['Grup Uygulamaları Günlük Kontrolü', 'Daily Group App Checks'],
+  'groups.checkAction': ['Doğrula', 'Verify'],
+  'groups.completionOutcome': [
+    '14 gün tamamlanınca: {refund} Puan teminat iadesi + +{gp} GP + Beta Mezunu rozeti + 14. Gün QA Raporu',
+    'On Day 14 completion: {refund} Pts deposit refund + +{gp} RP + Beta Graduate badge + Day 14 QA Report'
+  ],
+  'groups.rule1': ['Giriş: {entry} Puan (ekstra puan kasma yok)', 'Entry: {entry} Pts (no extra points farming)'],
+  'groups.rule2': ['İade: 14 gün sonunda {refund} Puan teminat iade edilir (+{gp} GP)', 'Refund: {refund} Pts deposit returned after 14 days (+{gp} RP)'],
+  'groups.rule3': ['Günlük eksik görev: %70 altı gün = 1 ihtar; 3 ihtarda atılma (giriş yanar, -25 GP)', 'Daily shortfall: below 70% = 1 strike; 3 strikes = removal (entry burned, -25 RP)'],
+  'groups.rule4': ['Erken çıkış: test sırasında ayrılmada giriş puanı yanar ve -25 GP düşer', 'Early exit: quitting during testing burns entry points and deducts 25 RP'],
   'groups.statusOpen': ['Kayıtlar Açık', 'Open'],
   'groups.statusActive': ['Devam Ediyor', 'In Progress'],
   'groups.statusCompleted': ['Tamamlandı', 'Completed'],
@@ -455,13 +535,16 @@ const Map<String, List<String>> _strings = {
   'groups.t4Body': ['Kilitli puanlar açılır, 14. gün QA özeti hazırlanır.', 'Locked points unlock and the Day 14 QA summary is prepared.'],
   'groups.rulesTitle': ['Grup Kuralları', 'Group Rules'],
   'groups.r1Title': ['Giriş Teminatı', 'Entry Pledge'],
-  'groups.r1Body': ['Katılımda puan teminatı ayrılır ve kademeli olarak açılır.', 'Points are reserved at entry and released gradually.'],
+  'groups.r1Body': [
+    'Giriş ücreti Güven Puanı kademene göre belirlenir; teminat kısmı 14 gün sonunda iade edilir.',
+    'Entry fee depends on your Reputation tier; the deposit portion is refunded after 14 days.'
+  ],
   'groups.r2Title': ['Tamamlama Bonusu', 'Completion Bonus'],
-  'groups.r2Body': ['14 günü eksiksiz tamamlayan hesaplara +3 güven eklenir.', 'Completing all 14 days adds +3 to your trust score.'],
-  'groups.r3Title': ['Eksik Gün Kesintisi', 'Missed Day Deduction'],
-  'groups.r3Body': ['Telafi hakkı dışındaki kaçırılan kontrollerde ilgili dilim yanar.', 'Missed checks beyond the make-up window forfeit that share.'],
+  'groups.r2Body': ['14 günü eksiksiz tamamlayan hesaplara +15 GP eklenir.', 'Completing all 14 days adds +15 RP to your reputation.'],
+  'groups.r3Title': ['Günlük İhtar Kuralı', 'Daily Strike Rule'],
+  'groups.r3Body': ['%70 altı gün 1 ihtar sayılır; 3 ihtarda gruptan atılma ve -25 GP uygulanır.', 'Below 70% adds 1 strike; 3 strikes removes you and deducts 25 RP.'],
   'groups.r4Title': ['Erken Çıkış Cezası', 'Early Exit Penalty'],
-  'groups.r4Body': ['14 gün bitmeden ayrılmada kalan kilitli puan yanar, -12 güven uygulanır.', 'Leaving before Day 14 forfeits remaining locked points and -12 trust.'],
+  'groups.r4Body': ['Test sırasında erken ayrılmada giriş puanı yanar ve -25 GP düşer.', 'Quitting during testing burns entry points and deducts 25 RP.'],
   'groups.membersTitle': ['Grup Katılımcı Uygulamaları', 'Group Member Apps'],
   'groups.myAppBadge': ['Senin Uygulaman', 'Your App'],
 
@@ -484,6 +567,19 @@ const Map<String, List<String>> _strings = {
   'apps.resumeAction': ['Testi Sürdür', 'Resume Listing'],
   'apps.pausedToast': ['Uygulama listesi geçici olarak duraklatıldı.', 'App listing paused temporarily.'],
   'apps.resumedToast': ['Uygulama tekrar test havuzuna açıldı.', 'App listing resumed.'],
+  'apps.guideLinePending': ['Play Console kurulumunu tamamla ({a}/4)', 'Complete Play Console setup ({a}/4)'],
+  'apps.guideActionShort': ['Kurulum Rehberi', 'Setup Guide'],
+  'apps.guideLineReady': ['Play Console hazır', 'Play Console ready'],
+  'apps.modeDiscover': ['Keşfet', 'Discover'],
+  'apps.modeGroupDay': ['Grup · Gün {d}/14', 'Group · Day {d}/14'],
+  'addApp.modeTitle': ['Yayın seçeneği', 'Publish mode'],
+  'addApp.modeDiscoverTitle': ['Yayında (Keşfet)', 'Published (Discover)'],
+  'addApp.modeDiscoverSub': ['{slotCost} Puan / testçi hakkı', '{slotCost} Pts / tester spot'],
+  'addApp.modeGroupTitle': ['Kapalı Beta (Gruplar)', 'Closed Beta (Groups)'],
+  'addApp.modeGroupSub': ['{entry} Puan ({refund} teminat + {fee} hizmet payı)', '{entry} Pts ({refund} deposit + {fee} fee)'],
+  'addApp.slotsLabel': ['Testçi hakkı adedi', 'Tester spots'],
+  'addApp.costTotal': ['Toplam: {n} Puan', 'Total: {n} Pts'],
+  'addApp.errBalance': ['Yetersiz bakiye ({need} Puan gerekli, mevcut {have} Puan).', 'Insufficient balance ({need} Pts required, {have} Pts available).'],
   'apps.qaReportTitle': ['Uygulama QA Raporu', 'App QA Report'],
   'guide.title': ['Play Console Kurulum Rehberi', 'Play Console Setup Guide'],
   'guide.progress': ['{a} / {b} adım tamamlandı', '{a} / {b} steps completed'],
@@ -511,6 +607,8 @@ const Map<String, List<String>> _strings = {
   'addApp.errName': ['Uygulama adı en az 2 karakter olmalı.', 'App name must be at least 2 characters.'],
   'addApp.errDev': ['Geliştirici veya stüdyo adını gir.', 'Enter a developer or studio name.'],
   'addApp.errPlayLink': ['Bağlantı girildiyse https://play.google.com/ ile başlamalıdır.', 'If provided, the link must start with https://play.google.com/.'],
+  'addApp.errPlayLinkRequired': ['Geçerli bir Google Play Store bağlantısı gir (https://play.google.com/store/apps/details?id=...).', 'Enter a valid Google Play Store link (https://play.google.com/store/apps/details?id=...).'],
+  'error.invalidPackageName': ['Geçersiz veya eksik uygulama paket adı.', 'Invalid or missing app package name.'],
   'addApp.added': ['Uygulama listeye eklendi.', 'App added to your list.'],
   'participants.title': ['Katılımcılar', 'Participants'],
   'participants.infoStrip': ['Doğrulamalar ve puan kararları otomatik sistem kurallarıyla yapılır.', 'Verifications and point decisions are handled automatically by system rules.'],
@@ -608,6 +706,168 @@ const Map<String, List<String>> _strings = {
   'delete.prompt': ['Onaylamak için "{word}" yaz:', 'Type "{word}" to confirm:'],
   'delete.keyword': ['SİL', 'DELETE'],
   'delete.confirm': ['Hesabı Kalıcı Sil', 'Delete Permanently'],
+
+  // Güven Puanı (GP) kademeleri ve Gelişmiş Grup Kuralları (Parça 10D)
+  'tier.master': ['Usta', 'Master'],
+  'tier.verified': ['Onaylı', 'Verified'],
+  'tier.reliable': ['Güvenilir', 'Reliable'],
+  'tier.risky': ['Riskli', 'Risky'],
+  'tier.probation': ['Gözetim', 'Probation'],
+  'tier.restricted': ['Kısıtlı', 'Restricted'],
+  'rep.unit': ['GP', 'RP'],
+  'rep.bannerEntry': [
+    '{tier} · {rep} GP → Giriş: {entry} Puan',
+    '{tier} · {rep} RP → Entry: {entry} Pts',
+  ],
+  'rep.bannerRestricted': [
+    '{tier} · {rep} GP → Gruplara katılım kısıtlı',
+    '{tier} · {rep} RP → Group entry restricted',
+  ],
+  'rep.youTag': ['Sen', 'You'],
+
+  // Grup Detayı & Kurallar Rehberi
+  'groups.statusSetup': ['Kurulum Aşaması', 'Setup Phase'],
+  'groups.statusOpenShort': ['Alım Açık', 'Open'],
+  'groups.rulesBtn': ['Kurallar', 'Rules'],
+  'groups.whyTitle': ['Neden bu grup?', 'Why this group?'],
+  'groups.why1': [
+    '15 geliştirici uygulamanı 14 gün boyunca düzenli test eder.',
+    '15 developers test your app regularly for 14 days.',
+  ],
+  'groups.why2': [
+    'Google Play kapalı test şartını düzenli şekilde tamamlamana yardımcı olur.',
+    'Helps you satisfy Google Play closed testing requirements smoothly.',
+  ],
+  'groups.why3': [
+    'Güven puanın arttıkça grup giriş ücretin düşer.',
+    'Higher reputation lowers your group entry fee.',
+  ],
+  'groups.membersListTitle': ['Katılımcı Uygulamalar', 'Member Apps'],
+  'groups.joinCtaDynamic': ['Gruba Katıl ({entry} Puan)', 'Join Group ({entry} Pts)'],
+  'groups.goDailyTasks': ['Günlük Görevlerime Git', 'Go to Daily Tasks'],
+  'groups.restrictedReason': [
+    'Güven puanın 20 altında olduğu için şu an yeni gruplara katılamazsın.',
+    'Your reputation is below 20, so you cannot join new groups right now.',
+  ],
+  'groups.inaccessibleAction': ['Erişilemiyor Bildir', 'Report Inaccessible'],
+  'groups.inaccessibleSent': [
+    'Erişilemiyor bildirimi kaydedildi ({n}/5).',
+    'Inaccessible report recorded ({n}/5).',
+  ],
+  'groups.inaccessibleRemoved': [
+    '5 bildirim eşiğine ulaşıldı; uygulama gruptan çıkarılma kuralına girdi (-10 GP, yarım iade).',
+    '5-report threshold reached; app triggers removal rule (-10 RP, half refund).',
+  ],
+  'groups.inaccessibleAlready': [
+    'Bu uygulama için erişilemiyor bildirimin zaten kayıtlı.',
+    'You already reported this app as inaccessible.',
+  ],
+
+  // GroupRulesSheet
+  'rules.title': ['Grup Kuralları', 'Group Rules'],
+  'rules.phasesTitle': ['4 Aşama', '4 Phases'],
+  'rules.p1Title': ['1. Katılım', '1. Enrollment'],
+  'rules.p1Body': [
+    'Geliştiriciler kapalı beta uygulamalarını ekler; 16 katılımcı tamamlanınca kurulum aşaması başlar.',
+    'Developers add their closed beta apps; once 16 members join, setup begins.',
+  ],
+  'rules.p2Title': ['2. Kurulum Süresi', '2. Setup Period'],
+  'rules.p2Body': [
+    'Üyeler diğer uygulamaları kurar; süresi içinde kurmayan üye çıkarılır ve yeri doldurulur.',
+    'Members install the other apps; anyone who misses setup is removed and replaced.',
+  ],
+  'rules.p3Title': ['3. 14 Günlük Test', '3. 14-Day Testing'],
+  'rules.p3Body': [
+    '14 gün boyunca her gün gruptaki diğer uygulamalar açılıp kontrol edilir ve geri bildirim verilir.',
+    'For 14 days, members open and check the other group apps daily and share feedback.',
+  ],
+  'rules.p4Title': ['4. Tamamlama', '4. Completion'],
+  'rules.p4Body': [
+    'Ekstra puan basımı yoktur; yalnızca teminat iadesi döner, +15 GP eklenir ve 14. Gün QA Raporu açılır.',
+    'No extra points are minted; only your deposit refund returns, +15 RP is added, and the Day 14 QA Report unlocks.',
+  ],
+  'rules.dailyTitle': ['Günlük Kurallar', 'Daily Rules'],
+  'rules.dailyBody': [
+    'Her gün diğer uygulamaların en az %70\'i test edilmelidir. %70 altında kalınan gün 1 ihtar sayılır; 3 ihtara ulaşan üye gruptan çıkarılır.',
+    'At least 70% of the other apps must be tested each day. Falling below 70% adds 1 strike; reaching 3 strikes removes you from the group.',
+  ],
+  'rules.repTableTitle': ['Güven Puanı Tablosu', 'Reputation Tiers'],
+  'rules.colTier': ['Kademe', 'Tier'],
+  'rules.colEntry': ['Giriş', 'Entry'],
+  'rules.colRefund': ['İade', 'Refund'],
+  'rules.colFee': ['Hizmet', 'Fee'],
+  'rules.restrictedCell': ['Katılamaz', 'Restricted'],
+  'rules.leaveTitle': ['Ayrılma ve Erişim Kuralları', 'Exit & Access Rules'],
+  'rules.leave1': [
+    'Başlamadan çıkış veya kurulum gecikmesi: -10 GP düşer, hizmet payı yanar.',
+    'Leaving before start or missing setup: -10 RP penalty and service fee is burned.',
+  ],
+  'rules.leave2': [
+    'Test sırasında ayrılma veya 3 ihtarla çıkarılma: tüm giriş puanı yanar ve -25 GP düşer.',
+    'Quitting during testing or 3-strike removal: entire entry fee is burned and -25 RP.',
+  ],
+  'rules.leave3': [
+    '5 üye erişilemiyor bildirimi: uygulama çıkarılır, -10 GP düşer ve iade tutarının yarısı döner.',
+    '5 inaccessible reports: app is removed, -10 RP penalty, and half of the refund returns.',
+  ],
+
+  // GroupJoinScreen (5 Zorunlu Taahhüt)
+  'join.title': ['Gruba Katıl', 'Join Group'],
+  'join.getLabel': ['Alacağın', 'What you get'],
+  'join.getBody': [
+    '15 geliştiriciden 14 gün düzenli test ve 14. Gün QA Raporu.',
+    '14 days of steady testing from 15 developers plus a Day 14 QA Report.',
+  ],
+  'join.giveLabel': ['Vereceğin', 'What you give'],
+  'join.giveBody': [
+    'Her gün diğer uygulamaları kontrol et + {entry} Puan giriş.',
+    'Daily checks on the other apps + {entry} Pts entry.',
+  ],
+  'join.selectAppTitle': ['Uygulamanı Seç', 'Select Your App'],
+  'join.noAppTitle': ['Henüz kayıtlı kapalı beta uygulaman yok.', 'You have no closed beta app added yet.'],
+  'join.addAppBtn': ['Uygulama Ekle', 'Add App'],
+  'join.balanceTitle': ['Bakiye Özeti', 'Balance Summary'],
+  'join.currentPoints': ['Mevcut Puan', 'Available Points'],
+  'join.entryFeeLabel': ['Giriş Ücreti', 'Entry Fee'],
+  'join.lowBalanceMsg': [
+    'Yetersiz bakiye ({need} Puan gerekli, mevcut {have} Puan).',
+    'Insufficient balance ({need} Pts required, {have} Pts available).',
+  ],
+  'join.commitTitle': ['Katılmadan Önce (5 Zorunlu Onay)', 'Before Joining (5 Required Commitments)'],
+  'join.c1Title': [
+    'Google Group veya test listesini Kapalı Test\'e ekledim',
+    'I added the Google Group or tester list to Closed Testing',
+  ],
+  'join.c2Title': [
+    'Uygulamam ücretliyse ücretsiz test erişimi tanımladım',
+    'If my app is paid, I enabled free tester access',
+  ],
+  'join.c2Sub': [
+    'Ücretli uygulamalarda promosyon veya ücretsiz test kanalı açılmalıdır.',
+    'Paid apps must provide promo codes or free testing access.',
+  ],
+  'join.c3Title': [
+    'Uygulamam Android 10 (API 29) ve üzeri cihazlarla uyumlu',
+    'My app supports Android 10 (API 29) and newer devices',
+  ],
+  'join.c4Title': [
+    '14 gün boyunca düzenli test yapmayı kabul ediyorum',
+    'I commit to regular daily testing for all 14 days',
+  ],
+  'join.c4Sub': [
+    'Yarıda bırakırsam giriş puanım yanar ve -25 GP düşer.',
+    'Quitting early forfeits my entry points and deducts 25 RP.',
+  ],
+  'join.c5Title': [
+    'Geri bildirimlerde saygılı ve yapıcı olacağım',
+    'I will keep my feedback respectful and constructive',
+  ],
+  'join.footerSummary': [
+    'Tamamlama: {refund} iade + 15 GP · Yarıda çıkış: {entry} yanar, -25 GP',
+    'Completion: {refund} refund + 15 RP · Early quit: {entry} burned, -25 RP',
+  ],
+  'join.cancelBtn': ['Vazgeç', 'Cancel'],
+  'join.confirmBtn': ['Gruba Katıl', 'Join Group'],
 };
 
 String translate(AppLang lang, String key, [Map<String, String>? args]) {

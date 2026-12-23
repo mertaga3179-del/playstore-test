@@ -191,17 +191,17 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<AuthResult> signInWithGoogle() async {
-    const email = 'tester.google@local.mock';
-    final existing = _accounts[email];
+    const accountKey = 'local-google-user';
+    final existing = _accounts[accountKey];
     final user = existing?.user ??
         AuthUser(
-          id: 'local-google-user',
-          email: email,
-          displayName: 'Google QA Tester',
+          id: accountKey,
+          email: '',
+          displayName: 'Deniz Kaya',
           provider: AuthProviderKind.google,
           createdAtUtc: _clock.now(),
         );
-    _accounts[email] = _StoredAccount(user: user, password: '');
+    _accounts[accountKey] = _StoredAccount(user: user, password: '');
     _current = user;
     await _persistUser(user);
     return AuthResult(success: true, user: user);

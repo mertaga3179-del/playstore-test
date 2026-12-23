@@ -8,6 +8,7 @@ abstract class Repository {
   Clock get clock;
 
   Future<List<Listing>> fetchPool();
+  Future<List<DiscoverItem>> fetchDiscoverItems();
   Future<List<Listing>> fetchMyListings();
   Future<void> addMyListing(Listing listing);
   Future<void> setMyListingPaused(String listingId, {required bool paused});

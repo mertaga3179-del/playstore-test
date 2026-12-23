@@ -181,6 +181,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               TextField(
                                 controller: _name,
                                 textInputAction: TextInputAction.next,
+                                textCapitalization: TextCapitalization.words,
                                 decoration: InputDecoration(
                                   prefixIcon:
                                       const Icon(Icons.person_outline_rounded),
@@ -193,6 +194,9 @@ class _AuthScreenState extends State<AuthScreen> {
                               controller: _email,
                               keyboardType: TextInputType.emailAddress,
                               textInputAction: TextInputAction.next,
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              autofillHints: const [AutofillHints.email],
                               decoration: InputDecoration(
                                 prefixIcon:
                                     const Icon(Icons.mail_outline_rounded),
@@ -204,11 +208,19 @@ class _AuthScreenState extends State<AuthScreen> {
                             TextField(
                               controller: _password,
                               obscureText: _obscurePassword,
+                              textInputAction: TextInputAction.done,
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              autofillHints: const [AutofillHints.password],
                               onSubmitted: (_) => _busy ? null : _submitEmail(),
                               decoration: InputDecoration(
                                 prefixIcon:
                                     const Icon(Icons.lock_outline_rounded),
                                 suffixIcon: IconButton(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 48,
+                                    minHeight: 48,
+                                  ),
                                   onPressed: () => setState(
                                     () => _obscurePassword = !_obscurePassword,
                                   ),

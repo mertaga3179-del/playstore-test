@@ -82,11 +82,11 @@ class NoticeStrip extends StatelessWidget {
             : c.accentAmber;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: c.surfaceCard,
         borderRadius: BorderRadius.circular(AppTheme.inputRadius),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        border: Border.all(color: c.borderSubtle),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,7 +94,7 @@ class NoticeStrip extends StatelessWidget {
           Icon(
             ok ? Icons.check_circle_outline_rounded : Icons.warning_amber_rounded,
             color: color,
-            size: 20,
+            size: 19,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -104,9 +104,9 @@ class NoticeStrip extends StatelessWidget {
                 if (title != null)
                   Text(
                     title!,
-                    style: TextStyle(fontWeight: FontWeight.w700, color: color),
+                    style: TextStyle(fontWeight: FontWeight.w600, color: color),
                   ),
-                Text(text, style: TextStyle(color: c.textPrimary)),
+                Text(text, style: TextStyle(color: c.textPrimary, fontSize: 13.5)),
               ],
             ),
           ),
@@ -137,18 +137,19 @@ class WalletBar extends StatelessWidget {
       height: 36,
       color: c.borderSubtle,
     );
+    final trustText =
+        w.hasTrustScore ? '${w.trust}%' : context.t('wallet.trustNew');
     return AppCard(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
       child: Row(
         children: [
           _cell(context, context.t('wallet.available'), '${w.available}',
-              c.accentAmber),
+              c.textPrimary),
           divider,
           _cell(context, context.t('wallet.locked'), '${w.locked}',
-              c.accentBlueLight),
+              c.textSecondary),
           divider,
-          _cell(context, context.t('wallet.trust'), '${w.trust}%',
-              c.accentGreen),
+          _cell(context, context.t('wallet.trust'), trustText, c.accent),
         ],
       ),
     );

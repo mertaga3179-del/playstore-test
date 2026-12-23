@@ -1,15 +1,22 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_scope.dart';
+import '../../core/economy/app_economy.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_icon_badge.dart';
 import '../../core/widgets/state_views.dart';
 import '../../models/models.dart';
-import '../apps/add_app_screen.dart';
+import '../checkin/checkin_screen.dart';
+import '../moderation/report_dialog.dart';
+import '../verification/verification_screen.dart';
+import 'group_detail_screen.dart';
+import 'group_join_screen.dart';
+import 'group_rules_sheet.dart';
 
 enum _GroupsTab { available, mine }
 
-/// Sekme 2 — Gruplar (4x4 slot ızgarası, 4 aşamalı zaman çizelgesi ve 2x2 kural kartları).
+/// Sekme 2 — Gruplar (14 Günlük Kapalı Beta · Dinamik Güven Puanı Girişi · Puan Kasma Yok).
 class GroupsScreen extends StatefulWidget {
   const GroupsScreen({super.key});
 
@@ -20,222 +27,98 @@ class GroupsScreen extends StatefulWidget {
 class _GroupsScreenState extends State<GroupsScreen> {
   _GroupsTab _tab = _GroupsTab.available;
 
-  Future<void> _onJoinGroup(BetaGroup group) async {
-    final app = context.app;
-    final c = AppColors.of(context);
-    final myApps = app.myListings;
+  Future<void> _openGroupDetail(BetaGroup group) async {
+    final goMine = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => GroupDetailScreen(
+          group: group,
+          onOpenDailyTasks: () {
+            if (mounted) setState(() => _tab = _GroupsTab.mine);
+          },
+        ),
+      ),
+    );
+    if (goMine == true && mounted) {
+      setState(() => _tab = _GroupsTab.mine);
+    }
+  }
 
-    if (myApps.isEmpty) {
-      await showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: c.surfaceCard,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        builder: (ctx) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  ctx.t('groups.needApp'),
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: c.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  ctx.t('groups.needAppDesc'),
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.45,
-                    color: c.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                PrimaryActionButton(
-                  icon: Icons.add_rounded,
-                  label: ctx.t('groups.needApp'),
-                  onPressed: () async {
-                    Navigator.of(ctx).pop();
-                    final created = await Navigator.of(context).push<Listing>(
-                      MaterialPageRoute<Listing>(
-                        builder: (_) => const AddAppScreen(),
-                      ),
-                    );
-                    if (created != null && mounted) {
-                      await _joinWithSelected(group, created);
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
+  Future<void> _openJoinFlow(BetaGroup group) async {
+    final joined = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => GroupJoinScreen(group: group),
+      ),
+    );
+    if (joined == true && mounted) {
+      setState(() => _tab = _GroupsTab.mine);
+    }
+  }
+
+  Future<void> _openMemberCheck(GroupMemberApp member) async {
+    final app = context.app;
+    ActiveTest? test = app.testFor(member.listingId);
+    if (test == null) {
+      Listing? match;
+      for (final l in app.pool) {
+        if (l.id == member.listingId) {
+          match = l;
+          break;
+        }
+      }
+      match ??= Listing(
+        id: member.listingId,
+        name: member.appName,
+        developer: context.t('dev.me'),
+        description: {'tr': member.appName, 'en': member.appName},
+        categoryKey: member.categoryKey,
+        reward: AppEconomy.groupRefundableDeposit,
+        verificationMode: VerificationMode.screenshotOcr,
+        filledSlots: 1,
+        totalSlots: AppEconomy.groupTotalSeats,
+        sizeMb: 12.0,
+        groupUrl: 'https://groups.google.com',
+        playUrl: 'https://play.google.com/apps/testing/${member.listingId}',
+        iconIndex: member.iconIndex,
+        colorIndex: member.colorIndex,
+      );
+      await app.joinTest(match);
+      test = app.testFor(match.id);
+    }
+    if (test == null || !mounted) return;
+    final next = test.nextCheckpoint ?? kCheckpoints.first;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => next == kCheckpoints.first
+            ? VerificationScreen(test: test!)
+            : CheckinScreen(test: test!, checkpoint: next),
+      ),
+    );
+  }
+
+  Future<void> _reportInaccessible(
+    BetaGroup group,
+    GroupMemberApp member,
+  ) async {
+    final app = context.app;
+    final messenger = ScaffoldMessenger.of(context);
+    if (app.hasReportedInaccessible(group.id, member.listingId)) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(context.t('groups.inaccessibleAlready'))),
       );
       return;
     }
-
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: c.surfaceCard,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                ctx.t('groups.selectAppTitle'),
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: c.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 12),
-              for (final listing in myApps)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: AppCard(
-                    onTap: () {
-                      Navigator.of(ctx).pop();
-                      _joinWithSelected(group, listing);
-                    },
-                    padding: const EdgeInsets.all(12),
-                    backgroundColor: c.surfaceElevated,
-                    child: Row(
-                      children: [
-                        AppIconBadge.fromListing(listing, size: 42, radius: 11),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            listing.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: c.textPrimary,
-                            ),
-                          ),
-                        ),
-                        Icon(Icons.chevron_right_rounded, color: c.textMuted),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
+    final outcome = await app.reportGroupAppInaccessible(
+      group: group,
+      member: member,
     );
-  }
-
-  Future<void> _joinWithSelected(BetaGroup group, Listing listing) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final msg = context.t('groups.joinedToast');
-    final ok = await context.app.joinGroupWithApp(group, listing);
-    if (ok && mounted) {
-      setState(() => _tab = _GroupsTab.mine);
-      messenger.showSnackBar(SnackBar(content: Text(msg)));
-    }
-  }
-
-  void _openGroupDetail(BetaGroup group) {
-    final app = context.app;
-    final c = AppColors.of(context);
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: c.surfaceCard,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      group.codeLabel(app.lang),
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        color: c.textPrimary,
-                      ),
-                    ),
-                  ),
-                  StatusPill(
-                    '${group.filledCount}/${group.targetSlots}',
-                    color: c.accentBlueLight,
-                    mono: true,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                ctx.t('groups.membersTitle'),
-                style: TextStyle(fontSize: 13, color: c.textSecondary),
-              ),
-              const SizedBox(height: 12),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 320),
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: group.members.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (_, i) {
-                    final m = group.members[i];
-                    return AppCard(
-                      padding: const EdgeInsets.all(10),
-                      backgroundColor: c.surfaceElevated,
-                      child: Row(
-                        children: [
-                          AppIconBadge.fromGroupMember(m, size: 38, radius: 10),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              m.appName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: c.textPrimary,
-                              ),
-                            ),
-                          ),
-                          if (m.joinedByMe)
-                            StatusPill(
-                              ctx.t('groups.myAppBadge'),
-                              color: c.accentGreen,
-                            ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    if (!mounted) return;
+    await HapticFeedback.lightImpact();
+    if (!mounted) return;
+    final count = app.inaccessibleCountFor(group.id, member.listingId);
+    final msg = outcome.removedFromGroup
+        ? context.t('groups.inaccessibleRemoved')
+        : context.t('groups.inaccessibleSent', {'n': '$count'});
+    messenger.showSnackBar(SnackBar(content: Text(msg)));
   }
 
   @override
@@ -244,79 +127,196 @@ class _GroupsScreenState extends State<GroupsScreen> {
     final c = AppColors.of(context);
     final allGroups = app.groups;
     final myGroups = allGroups.where((g) => g.hasMyApp).toList();
+    final terms = app.groupEntryTerms;
+    final tierLabel = context.t(terms.tier.labelKey);
+    final hasEnoughPoints =
+        terms.canJoin && app.wallet.available >= terms.entryPoints;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      padding: const EdgeInsets.only(top: 12, bottom: 32),
       children: [
-        Text(
-          context.t('groups.subtitle'),
-          style: TextStyle(fontSize: 13, color: c.textSecondary),
-        ),
-        const SizedBox(height: 12),
-        // Modern koyu pill geçişi: Mevcut / Gruplarım
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: c.surfaceCard,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: c.borderSubtle),
-          ),
+        // Her sekmenin kendi doğru alt başlığı + Kurallar kısayolu
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              _SegmentPill(
-                label: context.t('groups.tabAvailable'),
-                selected: _tab == _GroupsTab.available,
-                onTap: () => setState(() => _tab = _GroupsTab.available),
+              Expanded(
+                child: Text(
+                  context.t(_tab == _GroupsTab.available
+                      ? 'groups.subtitleAvailable'
+                      : 'groups.subtitleMine'),
+                  style: TextStyle(fontSize: 13.5, color: c.textSecondary),
+                ),
               ),
-              _SegmentPill(
-                label: context.t('groups.tabMine'),
-                count: myGroups.length,
-                selected: _tab == _GroupsTab.mine,
-                onTap: () => setState(() => _tab = _GroupsTab.mine),
+              TextButton(
+                onPressed: () => showGroupRulesSheet(context),
+                child: Text(context.t('groups.rulesBtn')),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 6),
+        // Sakin 2'li segment: Açık Gruplar / Grubum
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: c.surfaceElevated,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                _SegmentTab(
+                  label: context.t('groups.tabAvailable'),
+                  selected: _tab == _GroupsTab.available,
+                  onTap: () => setState(() => _tab = _GroupsTab.available),
+                ),
+                _SegmentTab(
+                  label: context.t('groups.tabMine'),
+                  count: myGroups.length,
+                  selected: _tab == _GroupsTab.mine,
+                  onTap: () => setState(() => _tab = _GroupsTab.mine),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const HairlineDivider(),
+        // İnce dinamik Güven Puanı satırı
+        InkWell(
+          onTap: () => showGroupRulesSheet(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            child: Row(
+              children: [
+                Icon(
+                  terms.canJoin
+                      ? Icons.verified_user_outlined
+                      : Icons.block_rounded,
+                  size: 17,
+                  color: terms.canJoin ? c.accent : c.statusError,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    terms.canJoin
+                        ? context.t('rep.bannerEntry', {
+                            'tier': tierLabel,
+                            'rep': '${app.reputation}',
+                            'entry': '${terms.entryPoints}',
+                          })
+                        : context.t('rep.bannerRestricted', {
+                            'tier': tierLabel,
+                            'rep': '${app.reputation}',
+                          }),
+                    style: kMono.copyWith(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: terms.canJoin ? c.textPrimary : c.statusError,
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: c.textMuted,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const HairlineDivider(),
+
         if (_tab == _GroupsTab.mine) ...[
           if (myGroups.isEmpty)
-            EmptyStateView(
-              message: context.t('groups.mineEmpty'),
-              actionLabel: context.t('groups.seeAvailable'),
-              onAction: () => setState(() => _tab = _GroupsTab.available),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: EmptyStateView(
+                message: context.t('groups.mineEmpty'),
+                actionLabel: context.t('groups.seeAvailable'),
+                onAction: () => setState(() => _tab = _GroupsTab.available),
+              ),
             )
           else
-            for (final g in myGroups)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: _GroupCard(
-                  group: g,
-                  onJoin: () => _onJoinGroup(g),
-                  onDetail: () => _openGroupDetail(g),
-                ),
+            for (var i = 0; i < myGroups.length; i++) ...[
+              _MyGroupSection(
+                group: myGroups[i],
+                terms: terms,
+                onOpenDetail: () => _openGroupDetail(myGroups[i]),
+                onVerifyMember: _openMemberCheck,
+                onReportInaccessible: (m) => _reportInaccessible(myGroups[i], m),
               ),
+              if (i < myGroups.length - 1) const HairlineDivider(),
+            ],
         ] else ...[
-          for (final g in allGroups)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: _GroupCard(
-                group: g,
-                onJoin: () => _onJoinGroup(g),
-                onDetail: () => _openGroupDetail(g),
-              ),
+          for (var i = 0; i < allGroups.length; i++) ...[
+            _OpenGroupRow(
+              group: allGroups[i],
+              terms: terms,
+              hasEnoughPoints: hasEnoughPoints,
+              onOpenDetail: () => _openGroupDetail(allGroups[i]),
+              onJoin: () => _openJoinFlow(allGroups[i]),
+              onGoDiscover: () => app.goTab(0),
+              onViewMine: () => setState(() => _tab = _GroupsTab.mine),
             ),
-          SectionHeader(context.t('groups.timelineTitle')),
-          const _GroupTimelineCard(),
-          SectionHeader(context.t('groups.rulesTitle')),
-          const _GroupRulesGrid(),
+            const HairlineDivider(),
+          ],
+          // Grup Kuralları — 4 satır ince ayırıcılı özet + rehber linki
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    context.t('groups.rulesTitle'),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => showGroupRulesSheet(context),
+                  child: Text(context.t('groups.rulesBtn')),
+                ),
+              ],
+            ),
+          ),
+          _RuleLine(
+            dotColor: c.accent,
+            text: context.t('groups.rule1', {
+              'entry': '${terms.canJoin ? terms.entryPoints : AppEconomy.groupEntryTotalPoints}',
+            }),
+          ),
+          const HairlineDivider(indent: 16, endIndent: 16),
+          _RuleLine(
+            dotColor: c.statusSuccess,
+            text: context.t('groups.rule2', {
+              'refund': '${terms.canJoin ? terms.refundPoints : AppEconomy.groupRefundableDeposit}',
+              'gp': '${AppEconomy.reputationFinishBonus}',
+            }),
+          ),
+          const HairlineDivider(indent: 16, endIndent: 16),
+          _RuleLine(
+            dotColor: c.statusWarn,
+            text: context.t('groups.rule3'),
+          ),
+          const HairlineDivider(indent: 16, endIndent: 16),
+          _RuleLine(
+            dotColor: c.statusError,
+            text: context.t('groups.rule4'),
+          ),
         ],
       ],
     );
   }
 }
 
-class _SegmentPill extends StatelessWidget {
-  const _SegmentPill({
+class _SegmentTab extends StatelessWidget {
+  const _SegmentTab({
     required this.label,
     required this.selected,
     required this.onTap,
@@ -333,13 +333,13 @@ class _SegmentPill extends StatelessWidget {
     final c = AppColors.of(context);
     return Expanded(
       child: Material(
-        color: selected ? c.accentBlue : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
+        color: selected ? c.surfaceCard : Colors.transparent,
+        borderRadius: BorderRadius.circular(9),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(9),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 42),
+            constraints: const BoxConstraints(minHeight: 48),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: Row(
@@ -351,30 +351,20 @@ class _SegmentPill extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: selected ? Colors.white : c.textSecondary,
+                      fontSize: 13.5,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: selected ? c.textPrimary : c.textSecondary,
                     ),
                   ),
                 ),
                 if (count > 0) ...[
                   const SizedBox(width: 6),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? Colors.white.withValues(alpha: 0.22)
-                          : c.accentBlue.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      '$count',
-                      style: kMono.copyWith(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: selected ? Colors.white : c.accentBlueLight,
-                      ),
+                  Text(
+                    '($count)',
+                    style: kMono.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: c.accent,
                     ),
                   ),
                 ],
@@ -387,410 +377,380 @@ class _SegmentPill extends StatelessWidget {
   }
 }
 
-class _GroupCard extends StatelessWidget {
-  const _GroupCard({
+class _OpenGroupRow extends StatelessWidget {
+  const _OpenGroupRow({
     required this.group,
+    required this.terms,
+    required this.hasEnoughPoints,
+    required this.onOpenDetail,
     required this.onJoin,
-    required this.onDetail,
+    required this.onGoDiscover,
+    required this.onViewMine,
   });
 
   final BetaGroup group;
+  final GroupEntryTerms terms;
+  final bool hasEnoughPoints;
+  final VoidCallback onOpenDetail;
   final VoidCallback onJoin;
-  final VoidCallback onDetail;
+  final VoidCallback onGoDiscover;
+  final VoidCallback onViewMine;
 
   @override
   Widget build(BuildContext context) {
     final app = context.app;
     final c = AppColors.of(context);
-    final isOpen = group.isOpen;
-    final accent = isOpen ? c.accentPurple : c.accentBlue;
     final ratio = group.targetSlots > 0
         ? (group.filledCount / group.targetSlots).clamp(0.0, 1.0)
         : 0.0;
+    final isOpen = group.isOpen;
 
-    final (String statusLabel, Color statusColor) = switch (group.status) {
-      BetaGroupStatus.open => (
-          context.t('groups.statusOpen'),
-          c.accentGreen,
-        ),
-      BetaGroupStatus.active => (
-          context.t('groups.statusActive'),
-          c.accentBlueLight,
-        ),
-      BetaGroupStatus.completed => (
-          context.t('groups.statusCompleted'),
-          c.accentAmber,
-        ),
-    };
-
-    final progressText = isOpen
-        ? context.t('groups.progressOpen', {
-            'f': '${group.filledCount}',
-            't': '${group.targetSlots}',
-            'm': '${group.minActiveTarget}',
-          })
-        : context.t('groups.progressActive', {
-            'f': '${group.filledCount}',
-            't': '${group.targetSlots}',
-            'd': '${group.currentDay}',
-            'td': '${group.totalDays}',
-          });
-
-    return AppCard(
-      padding: EdgeInsets.zero,
-      borderColor: accent.withValues(alpha: 0.45),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 3,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [c.accentPurple, c.accentBlue],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return InkWell(
+      onTap: onOpenDetail,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        group.codeLabel(app.lang),
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: c.textPrimary,
-                        ),
-                      ),
+                Expanded(
+                  child: Text(
+                    context.t('groups.headerLine', {
+                      'code': group.codeLabel(app.lang),
+                      'f': '${group.filledCount}',
+                      't': '${group.targetSlots}',
+                    }),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: kMono.copyWith(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w600,
+                      color: c.textPrimary,
                     ),
-                    StatusPill(statusLabel, color: statusColor),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  progressText,
-                  style: TextStyle(fontSize: 12, color: c.textSecondary),
-                ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: ratio,
-                    minHeight: 6,
-                    backgroundColor: c.surfaceElevated,
-                    valueColor: AlwaysStoppedAnimation<Color>(statusColor),
                   ),
                 ),
-                const SizedBox(height: 14),
-                // 4x4 slot ızgarası
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: group.targetSlots,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 1,
+                const SizedBox(width: 8),
+                StatusDot(
+                  label: context.t(
+                    isOpen ? 'groups.statusOpenShort' : 'groups.statusActive',
                   ),
-                  itemBuilder: (ctx, i) {
-                    if (i < group.members.length) {
-                      final member = group.members[i];
-                      return Tooltip(
-                        message: member.appName,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () {
-                            ScaffoldMessenger.of(ctx).showSnackBar(
-                              SnackBar(
-                                duration: const Duration(seconds: 1),
-                                content: Text(member.appName),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: c.surfaceElevated,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: member.joinedByMe
-                                    ? c.accentGreen
-                                    : c.borderSubtle,
-                                width: member.joinedByMe ? 1.8 : 1,
-                              ),
-                            ),
-                            alignment: Alignment.center,
-                            child: AppIconBadge.fromGroupMember(
-                              member,
-                              size: 40,
-                              radius: 10,
-                            ),
-                          ),
-                        ),
-                      );
-                    }
-                    return Tooltip(
-                      message: ctx.t('groups.emptySlotTooltip'),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: isOpen ? onJoin : null,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: c.surfaceElevated,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: c.borderSubtle),
-                          ),
-                          child: Icon(
-                            Icons.add_rounded,
-                            color: c.textMuted,
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+                  color: isOpen ? c.accent : c.textSecondary,
                 ),
-                const SizedBox(height: 14),
-                if (group.hasMyApp)
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                      ),
-                      onPressed: onDetail,
-                      child: Text(context.t('groups.viewDetail')),
-                    ),
-                  )
-                else if (isOpen)
-                  PrimaryActionButton(
-                    label: context.t('groups.joinGroup'),
-                    onPressed: onJoin,
-                  )
-                else
-                  PrimaryActionButton(
-                    label: context.t('groups.fullInProgress'),
-                    onPressed: null,
-                  ),
+                const SizedBox(width: 4),
+                Icon(Icons.chevron_right_rounded, size: 18, color: c.textMuted),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: 6),
+            Text(
+              context.t('groups.targetLine', {
+                'a': '${AppEconomy.groupActiveSeats}',
+                'b': '${AppEconomy.groupBackupSeats}',
+              }),
+              style: TextStyle(fontSize: 13, color: c.textSecondary),
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: ratio,
+                minHeight: 5,
+                backgroundColor: c.surfaceElevated,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  isOpen ? c.accent : c.textMuted,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              isOpen
+                  ? context.t('groups.waitStart')
+                  : context.t('groups.activeDay', {
+                      'd': '${group.currentDay}',
+                      'td': '${group.totalDays}',
+                    }),
+              style: TextStyle(fontSize: 13, color: c.textSecondary),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              context.t('groups.costSummary', {
+                'entry': '${terms.canJoin ? terms.entryPoints : AppEconomy.groupEntryTotalPoints}',
+                'refund': '${terms.canJoin ? terms.refundPoints : AppEconomy.groupRefundableDeposit}',
+                'fee': '${terms.canJoin ? terms.feePoints : AppEconomy.groupPlatformBurnFee}',
+              }),
+              style: kMono.copyWith(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+                color: c.textPrimary,
+              ),
+            ),
+            if (group.members.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final m in group.members)
+                    Tooltip(
+                      message: m.appName,
+                      child: AppIconBadge.fromGroupMember(
+                        m,
+                        size: 36,
+                        radius: 9,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 14),
+            if (group.hasMyApp)
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: onViewMine,
+                child: Text(context.t('groups.viewDetail')),
+              )
+            else if (!isOpen)
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: onOpenDetail,
+                child: Text(context.t('groups.fullInProgress')),
+              )
+            else if (!terms.canJoin)
+              Text(
+                context.t('groups.restrictedReason'),
+                style: TextStyle(fontSize: 13, color: c.statusError),
+              )
+            else if (!hasEnoughPoints) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.t('groups.insufficientBalance'),
+                      style: TextStyle(fontSize: 13, color: c.statusWarn),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: onGoDiscover,
+                    child: Text(context.t('groups.goDiscover')),
+                  ),
+                ],
+              ),
+            ] else
+              ActionButton(
+                label: context.t('groups.joinCtaDynamic', {
+                  'entry': '${terms.entryPoints}',
+                }),
+                onPressed: onJoin,
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _GroupTimelineCard extends StatelessWidget {
-  const _GroupTimelineCard();
+class _MyGroupSection extends StatelessWidget {
+  const _MyGroupSection({
+    required this.group,
+    required this.terms,
+    required this.onOpenDetail,
+    required this.onVerifyMember,
+    required this.onReportInaccessible,
+  });
+
+  final BetaGroup group;
+  final GroupEntryTerms terms;
+  final VoidCallback onOpenDetail;
+  final Future<void> Function(GroupMemberApp member) onVerifyMember;
+  final Future<void> Function(GroupMemberApp member) onReportInaccessible;
 
   @override
   Widget build(BuildContext context) {
+    final app = context.app;
     final c = AppColors.of(context);
-    final steps = [
-      (
-        c.accentPurple,
-        Icons.groups_rounded,
-        context.t('groups.t1Title'),
-        context.t('groups.t1Body'),
-      ),
-      (
-        c.accentBlue,
-        Icons.download_rounded,
-        context.t('groups.t2Title'),
-        context.t('groups.t2Body'),
-      ),
-      (
-        c.accentGreen,
-        Icons.verified_user_rounded,
-        context.t('groups.t3Title'),
-        context.t('groups.t3Body'),
-      ),
-      (
-        c.accentAmber,
-        Icons.fact_check_rounded,
-        context.t('groups.t4Title'),
-        context.t('groups.t4Body'),
-      ),
-    ];
+    final neededActive =
+        (group.minActiveTarget - group.filledCount).clamp(0, group.targetSlots);
+    final others = group.members.where((m) => !m.joinedByMe).toList();
 
-    return AppCard(
-      padding: const EdgeInsets.all(14),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = 0; i < steps.length; i++) ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          InkWell(
+            onTap: onOpenDetail,
+            child: Row(
               children: [
-                Column(
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: steps[i].$1.withValues(alpha: 0.16),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: steps[i].$1.withValues(alpha: 0.55),
-                        ),
-                      ),
-                      child: Icon(steps[i].$2, size: 17, color: steps[i].$1),
-                    ),
-                    if (i < steps.length - 1)
-                      Container(
-                        width: 2,
-                        height: 22,
-                        margin: const EdgeInsets.symmetric(vertical: 4),
-                        color: c.borderSubtle,
-                      ),
-                  ],
-                ),
-                const SizedBox(width: 12),
                 Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          steps[i].$3,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: c.textPrimary,
-                          ),
+                  child: Text(
+                    group.codeLabel(app.lang),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: c.textPrimary,
+                    ),
+                  ),
+                ),
+                Text(
+                  context.t('groups.depositBadge', {
+                    'n': '${terms.refundPoints}',
+                  }),
+                  style: kMono.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: c.accent,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.chevron_right_rounded, size: 18, color: c.textMuted),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (group.status == BetaGroupStatus.open)
+            Text(
+              context.t('groups.waitingDetail', {
+                'f': '${group.filledCount}',
+                't': '${group.targetSlots}',
+                'need': '$neededActive',
+              }),
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.45,
+                color: c.textSecondary,
+              ),
+            )
+          else ...[
+            Text(
+              context.t('groups.activeDay', {
+                'd': '${group.currentDay}',
+                'td': '${group.totalDays}',
+              }),
+              style: kMono.copyWith(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: c.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              context.t('groups.dailyChecklistTitle'),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: c.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const HairlineDivider(),
+            for (var i = 0; i < others.length; i++) ...[
+              ListRow(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                leading: AppIconBadge.fromGroupMember(
+                  others[i],
+                  size: 40,
+                  radius: 10,
+                ),
+                title: others[i].appName,
+                subtitle: context.t(others[i].categoryKey),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton(
+                      onPressed: () => onVerifyMember(others[i]),
+                      child: Text(context.t('groups.checkAction')),
+                    ),
+                    PopupMenuButton<String>(
+                      tooltip: context.t('moderation.action'),
+                      onSelected: (value) {
+                        if (value == 'inaccessible') {
+                          onReportInaccessible(others[i]);
+                        } else if (value == 'report') {
+                          showContentReportDialog(
+                            context,
+                            targetType: ReportTargetType.listing,
+                            targetId: others[i].listingId,
+                            targetLabel: others[i].appName,
+                          );
+                        }
+                      },
+                      itemBuilder: (ctx) => [
+                        PopupMenuItem(
+                          value: 'inaccessible',
+                          child: Text(ctx.t('groups.inaccessibleAction')),
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          steps[i].$4,
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 1.4,
-                            color: c.textSecondary,
-                          ),
+                        PopupMenuItem(
+                          value: 'report',
+                          child: Text(ctx.t('moderation.action')),
                         ),
                       ],
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              if (i < others.length - 1) const HairlineDivider(),
+            ],
           ],
+          const SizedBox(height: 14),
+          AppCard(
+            padding: const EdgeInsets.all(14),
+            child: Text(
+              context.t('groups.completionOutcome', {
+                'refund': '${terms.refundPoints > 0 ? terms.refundPoints : AppEconomy.groupRefundableDeposit}',
+                'gp': '${AppEconomy.reputationFinishBonus}',
+              }),
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.45,
+                color: c.textSecondary,
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-class _GroupRulesGrid extends StatelessWidget {
-  const _GroupRulesGrid();
+class _RuleLine extends StatelessWidget {
+  const _RuleLine({required this.dotColor, required this.text});
+
+  final Color dotColor;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return Column(
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _RuleTile(
-                color: c.accentPurple,
-                icon: Icons.lock_outline_rounded,
-                title: context.t('groups.r1Title'),
-                body: context.t('groups.r1Body'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _RuleTile(
-                color: c.accentGreen,
-                icon: Icons.workspace_premium_outlined,
-                title: context.t('groups.r2Title'),
-                body: context.t('groups.r2Body'),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _RuleTile(
-                color: c.accentOrange,
-                icon: Icons.schedule_rounded,
-                title: context.t('groups.r3Title'),
-                body: context.t('groups.r3Body'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _RuleTile(
-                color: c.accentRed,
-                icon: Icons.warning_amber_rounded,
-                title: context.t('groups.r4Title'),
-                body: context.t('groups.r4Body'),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _RuleTile extends StatelessWidget {
-  const _RuleTile({
-    required this.color,
-    required this.icon,
-    required this.title,
-    required this.body,
-  });
-
-  final Color color;
-  final IconData icon;
-  final String title;
-  final String body;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return AppCard(
-      padding: const EdgeInsets.all(12),
-      borderColor: color.withValues(alpha: 0.35),
-      child: Column(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(icon, size: 17, color: color),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: c.textPrimary,
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+              ),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            body,
-            style: TextStyle(
-              fontSize: 11.5,
-              height: 1.38,
-              color: c.textSecondary,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.4,
+                color: c.textPrimary,
+              ),
             ),
           ),
         ],

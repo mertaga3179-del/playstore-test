@@ -1,17 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_scope.dart';
+import '../../core/economy/app_economy.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_icon_badge.dart';
 import '../../core/widgets/state_views.dart';
 import '../../models/models.dart';
-import '../checkin/checkin_screen.dart';
-import '../report/qa_reports_screen.dart';
-import '../verification/verification_screen.dart';
-import 'listing_detail_screen.dart';
+import 'discover_detail_screen.dart';
 
-enum _DiscoverFilter { all, openSpots, activeTests }
+enum _DiscoverTabFilter { all, fresh, inProgress, completed }
 
+/// Sekme 1 — Keşfet (Yalnızca Play Store'da yayındaki uygulamaların 3 adımlı hızlı testi).
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});
 
@@ -22,7 +21,7 @@ class DiscoverScreen extends StatefulWidget {
 class _DiscoverScreenState extends State<DiscoverScreen> {
   final _searchCtrl = TextEditingController();
   String _query = '';
-  _DiscoverFilter _filter = _DiscoverFilter.all;
+  _DiscoverTabFilter _filter = _DiscoverTabFilter.all;
 
   @override
   void dispose() {
@@ -34,7 +33,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     _searchCtrl.clear();
     setState(() {
       _query = '';
-      _filter = _DiscoverFilter.all;
+      _filter = _DiscoverTabFilter.all;
     });
   }
 
@@ -43,274 +42,203 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     final app = context.app;
     final c = AppColors.of(context);
     final q = _query.trim().toLowerCase();
+    final todayDone = app.discoverCompletedTodayCount;
 
-    final joinedTests = app.tests
-        .where((t) =>
-            t.status == TestStatus.active || t.status == TestStatus.completed)
-        .toList();
-    final activeCount =
-        joinedTests.where((t) => t.status == TestStatus.active).length;
-
-    final items = app.pool.where((l) {
-      if (_filter == _DiscoverFilter.openSpots && !l.hasFreeSlot) return false;
-      if (_filter == _DiscoverFilter.activeTests && app.testFor(l.id) == null) {
-        return false;
-      }
+    final items = app.discoverItems.where((item) {
+      final status = app.progressForDiscover(item.id).status;
+      final matchesFilter = switch (_filter) {
+        _DiscoverTabFilter.all => true,
+        _DiscoverTabFilter.fresh => status == DiscoverProgressStatus.fresh,
+        _DiscoverTabFilter.inProgress =>
+          status == DiscoverProgressStatus.inProgress,
+        _DiscoverTabFilter.completed =>
+          status == DiscoverProgressStatus.completed,
+      };
+      if (!matchesFilter) return false;
       if (q.isEmpty) return true;
-      return l.name.toLowerCase().contains(q) ||
-          l.developer.toLowerCase().contains(q) ||
-          context.t(l.categoryKey).toLowerCase().contains(q);
-    }).toList();
-
-    final filteredActiveTests = joinedTests.where((t) {
-      if (q.isEmpty) return true;
-      return t.listing.name.toLowerCase().contains(q) ||
-          t.listing.developer.toLowerCase().contains(q);
+      return item.name.toLowerCase().contains(q) ||
+          item.developer.toLowerCase().contains(q) ||
+          context.t(item.categoryKey).toLowerCase().contains(q);
     }).toList();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      padding: const EdgeInsets.only(top: 12, bottom: 32),
       children: [
-        Text(
-          context.t('discover.subtitle'),
-          style: TextStyle(fontSize: 13, color: c.textSecondary),
-        ),
-        const SizedBox(height: 12),
-        // Modern koyu arama çubuğu
-        TextField(
-          controller: _searchCtrl,
-          onChanged: (v) => setState(() => _query = v),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: c.surfaceCard,
-            prefixIcon: Icon(Icons.search_rounded, color: c.textSecondary),
-            suffixIcon: _query.isNotEmpty
-                ? IconButton(
-                    tooltip: context.t('discover.clearFilter'),
-                    icon: Icon(Icons.close_rounded,
-                        size: 18, color: c.textSecondary),
-                    onPressed: () {
-                      _searchCtrl.clear();
-                      setState(() => _query = '');
-                    },
-                  )
-                : null,
-            hintText: context.t('discover.search'),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-              borderSide: BorderSide(color: c.borderSubtle),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-              borderSide: BorderSide(color: c.accentBlue, width: 1.5),
+        // İnce tek satır arama alanı
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: TextField(
+            controller: _searchCtrl,
+            textInputAction: TextInputAction.search,
+            autocorrect: false,
+            onChanged: (v) => setState(() => _query = v),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: c.surfaceElevated,
+              prefixIcon: Icon(Icons.search_rounded, color: c.textSecondary),
+              suffixIcon: _query.isNotEmpty
+                  ? IconButton(
+                      tooltip: context.t('discover.clearFilter'),
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      icon: Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: c.textSecondary,
+                      ),
+                      onPressed: () {
+                        _searchCtrl.clear();
+                        setState(() => _query = '');
+                      },
+                    )
+                  : null,
+              hintText: context.t('discover.search'),
+              isDense: true,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        // + Uygulamanı Listeye Ekle CTA kartı
-        _AddAppCtaCard(onTap: app.requestAddListing),
-        const SizedBox(height: 12),
-        // Yatay kaydırılabilir sade filtre çipleri
+        const SizedBox(height: 10),
+        // Günlük ilerleme satırı (Bugün 0/5 tamamlandı)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            context.t('discover.dailyProgress', {
+              'a': '$todayDone',
+              'b': '${AppEconomy.discoverDailyLimit}',
+            }),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: kMono.copyWith(
+              fontSize: 12.5,
+              color: todayDone >= AppEconomy.discoverDailyLimit
+                  ? c.statusWarn
+                  : c.textSecondary,
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        // Sakin yatay filtre satırı (alt çizgili / hafif dolgulu)
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              _FilterChipPill(
+              _QuietFilterTab(
                 label: context.t('discover.all'),
-                selected: _filter == _DiscoverFilter.all,
-                onTap: () => setState(() => _filter = _DiscoverFilter.all),
+                selected: _filter == _DiscoverTabFilter.all,
+                onTap: () => setState(() => _filter = _DiscoverTabFilter.all),
               ),
               const SizedBox(width: 8),
-              _FilterChipPill(
-                label: context.t('discover.openSlots'),
-                selected: _filter == _DiscoverFilter.openSpots,
-                onTap: () =>
-                    setState(() => _filter = _DiscoverFilter.openSpots),
+              _QuietFilterTab(
+                label: context.t('discover.filterFresh'),
+                selected: _filter == _DiscoverTabFilter.fresh,
+                onTap: () => setState(() => _filter = _DiscoverTabFilter.fresh),
               ),
               const SizedBox(width: 8),
-              _FilterChipPill(
-                label: context.t('discover.activeFilter'),
-                badgeCount: activeCount,
-                selected: _filter == _DiscoverFilter.activeTests,
+              _QuietFilterTab(
+                label: context.t('discover.filterInProgress'),
+                selected: _filter == _DiscoverTabFilter.inProgress,
                 onTap: () =>
-                    setState(() => _filter = _DiscoverFilter.activeTests),
+                    setState(() => _filter = _DiscoverTabFilter.inProgress),
+              ),
+              const SizedBox(width: 8),
+              _QuietFilterTab(
+                label: context.t('discover.filterCompleted'),
+                selected: _filter == _DiscoverTabFilter.completed,
+                onTap: () =>
+                    setState(() => _filter = _DiscoverTabFilter.completed),
               ),
             ],
           ),
         ),
-        // Aktif Testlerim kompakt şeridi
-        if (_filter == _DiscoverFilter.activeTests) ...[
-          SectionHeader(context.t('discover.activeHeader')),
-          if (filteredActiveTests.isEmpty)
-            EmptyStateView(
-              message: context.t('discover.activeEmpty'),
-              actionLabel: context.t('discover.exploreBtn'),
-              onAction: _clearFilters,
-            )
-          else
-            for (final t in filteredActiveTests)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _ActiveTestCompactCard(test: t),
-              ),
-        ] else ...[
-          if (_filter == _DiscoverFilter.all &&
-              filteredActiveTests.isNotEmpty) ...[
-            SectionHeader(context.t('discover.activeHeader')),
-            for (final t in filteredActiveTests)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _ActiveTestCompactCard(test: t),
-              ),
-          ],
-          SectionHeader(
-            context.t('discover.count', {'n': '${items.length}'}),
-          ),
-          if (app.isLoading)
-            const LoadingView()
-          else if (app.loadErrorKey != null)
-            ErrorRetryView(
+        const SizedBox(height: 8),
+        const HairlineDivider(),
+        if (app.isLoading)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: LoadingView(),
+          )
+        else if (app.loadErrorKey != null)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: ErrorRetryView(
               message: context.t(app.loadErrorKey!),
               onRetry: app.refreshData,
-            )
-          else if (items.isEmpty)
-            EmptyStateView(
+            ),
+          )
+        else if (items.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: EmptyStateView(
               message: context.t('discover.empty'),
               actionLabel: context.t('discover.clearFilter'),
               onAction: _clearFilters,
-            )
-          else
-            for (final l in items)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _ListingCard(listing: l),
-              ),
-        ],
+            ),
+          )
+        else
+          for (var i = 0; i < items.length; i++) ...[
+            _DiscoverAppRow(
+              item: items[i],
+              status: app.progressForDiscover(items[i].id).status,
+            ),
+            if (i < items.length - 1)
+              const HairlineDivider(indent: 78, endIndent: 16),
+          ],
+        const HairlineDivider(),
+        ListRow(
+          onTap: () => app.requestAddListing(forDiscover: true),
+          leading: Icon(Icons.add_rounded, size: 22, color: c.accent),
+          title: context.t('discover.addOwnLink'),
+          trailing: Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: c.textMuted,
+          ),
+        ),
       ],
     );
   }
 }
 
-class _AddAppCtaCard extends StatelessWidget {
-  const _AddAppCtaCard({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return AppCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(14),
-      borderColor: c.accentBlue.withValues(alpha: 0.45),
-      backgroundColor: c.accentBlue.withValues(alpha: 0.08),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: c.accentBlue.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: c.accentBlue.withValues(alpha: 0.4)),
-            ),
-            child: Icon(Icons.add_rounded, color: c.accentBlueLight, size: 24),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.t('discover.addCtaTitle'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: c.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  context.t('discover.addCtaSub'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: c.textSecondary),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Icon(Icons.chevron_right_rounded, color: c.accentBlueLight, size: 22),
-        ],
-      ),
-    );
-  }
-}
-
-class _FilterChipPill extends StatelessWidget {
-  const _FilterChipPill({
+class _QuietFilterTab extends StatelessWidget {
+  const _QuietFilterTab({
     required this.label,
     required this.selected,
     required this.onTap,
-    this.badgeCount = 0,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final int badgeCount;
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final radius = BorderRadius.circular(999);
-    return Material(
-      color: selected ? c.accentBlue : c.surfaceCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: selected ? c.accentBlue : c.borderSubtle),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: radius,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 38),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : c.textSecondary,
-                ),
-              ),
-              if (badgeCount > 0) ...[
-                const SizedBox(width: 6),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? Colors.white.withValues(alpha: 0.22)
-                        : c.accentBlue.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '$badgeCount',
-                    style: kMono.copyWith(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: selected ? Colors.white : c.accentBlueLight,
-                    ),
-                  ),
-                ),
-              ],
-            ],
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? c.accent : Colors.transparent,
+              width: 2,
+            ),
+          ),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13.5,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? c.textPrimary : c.textSecondary,
           ),
         ),
       ),
@@ -318,231 +246,63 @@ class _FilterChipPill extends StatelessWidget {
   }
 }
 
-class _ActiveTestCompactCard extends StatelessWidget {
-  const _ActiveTestCompactCard({required this.test});
-  final ActiveTest test;
+class _DiscoverAppRow extends StatelessWidget {
+  const _DiscoverAppRow({
+    required this.item,
+    required this.status,
+  });
 
-  void _openTest(BuildContext context) {
-    if (test.status == TestStatus.completed) {
-      context.app.openReport(test.id);
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => QaReportsScreen(initialListingId: test.id),
-        ),
-      );
-      return;
-    }
-    final next = test.nextCheckpoint;
-    if (next == null) return;
-    final state = test.stateOf(next);
-    if (state == CheckpointState.open || state == CheckpointState.delayed) {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => next == kCheckpoints.first
-              ? VerificationScreen(test: test)
-              : CheckinScreen(test: test, checkpoint: next),
-        ),
-      );
-      return;
-    }
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ListingDetailScreen(listing: test.listing),
-      ),
-    );
-  }
+  final DiscoverItem item;
+  final DiscoverProgressStatus status;
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final next = test.nextCheckpoint;
-    final nextState = next == null ? null : test.stateOf(next);
 
-    final (String statusText, Color statusColor) =
-        switch (test.status) {
-      TestStatus.completed => (
-          context.t('discover.stateCompleted'),
-          c.accentGreen,
+    final Widget trailing = switch (status) {
+      DiscoverProgressStatus.completed => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.check_rounded, size: 16, color: c.accent),
+            const SizedBox(width: 4),
+            Text(
+              context.t('discover.rowCompleted'),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: c.accent,
+              ),
+            ),
+          ],
         ),
-      _ when nextState == CheckpointState.delayed => (
-          context.t('discover.stateDelayed'),
-          c.accentOrange,
+      DiscoverProgressStatus.inProgress => Text(
+          context.t('discover.rowInProgress'),
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: c.statusWarn,
+          ),
         ),
-      _ when nextState == CheckpointState.open => (
-          context.t('discover.stateOpen'),
-          c.accentBlueLight,
-        ),
-      _ => (
-          context.t('discover.stateVerified'),
-          c.accentGreen,
+      DiscoverProgressStatus.fresh => Text(
+          '+${item.rewardPoints}',
+          style: kMono.copyWith(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: c.accent,
+          ),
         ),
     };
 
-    final clampedDay = test.day.clamp(1, 14);
-    final progress = (clampedDay / 14).clamp(0.05, 1.0);
-
-    return AppCard(
-      onTap: () => _openTest(context),
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          AppIconBadge.fromListing(test.listing, size: 46, radius: 12),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        test.listing.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: c.textPrimary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    StatusPill(statusText, color: statusColor),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: progress,
-                          minHeight: 5,
-                          backgroundColor: c.surfaceElevated,
-                          valueColor: AlwaysStoppedAnimation<Color>(statusColor),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      context.t('discover.dayProgress', {
-                        'a': '$clampedDay',
-                        'b': '14',
-                      }),
-                      style: kMono.copyWith(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: c.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ListingCard extends StatelessWidget {
-  const _ListingCard({required this.listing});
-  final Listing listing;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    final spotsLeft = (listing.totalSlots - listing.filledSlots).clamp(0, 999);
-    final joined = context.app.testFor(listing.id) != null;
-
-    return AppCard(
+    return ListRow(
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => ListingDetailScreen(listing: listing),
+          builder: (_) => DiscoverDetailScreen(item: item),
         ),
       ),
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          AppIconBadge.fromListing(listing, size: 52, radius: 14),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  listing.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: c.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '${listing.developer} · ${context.t(listing.categoryKey)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: c.textSecondary),
-                ),
-                if (joined || !listing.hasFreeSlot || spotsLeft <= 6) ...[
-                  const SizedBox(height: 6),
-                  StatusPill(
-                    joined
-                        ? context.t('discover.joined')
-                        : listing.hasFreeSlot
-                            ? context.t('discover.spotsLeft', {'n': '$spotsLeft'})
-                            : context.t('discover.spotFull'),
-                    color: joined
-                        ? c.accentGreen
-                        : listing.hasFreeSlot
-                            ? c.accentBlueLight
-                            : c.accentRed,
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: c.amberFill,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: c.accentAmber.withValues(alpha: 0.45),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.stars_rounded, size: 14, color: c.accentAmber),
-                    const SizedBox(width: 4),
-                    Text(
-                      context.t('discover.points', {'n': '${listing.reward}'}),
-                      style: kMono.copyWith(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: c.accentAmber,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-              Icon(Icons.chevron_right_rounded, color: c.textMuted, size: 20),
-            ],
-          ),
-        ],
-      ),
+      leading: AppIconBadge.fromDiscoverItem(item, size: 48, radius: 12),
+      title: item.name,
+      subtitle: '${item.developer} · ${context.t(item.categoryKey)}',
+      trailing: trailing,
     );
   }
 }

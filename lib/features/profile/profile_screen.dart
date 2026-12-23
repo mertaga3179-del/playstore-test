@@ -7,7 +7,7 @@ import '../report/qa_reports_screen.dart';
 import '../settings/settings_screen.dart';
 import 'how_it_works_screen.dart';
 
-/// Sekme 4 — Profil merkezi (kullanıcı özeti, bakiye/güven ve net alt sayfa yönlendirmeleri).
+/// Sekme 4 — Sade Profil merkezi (kutu içinde kutu olmadan ince ayırıcılı doğal düzen).
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -38,44 +38,27 @@ class ProfileScreen extends StatelessWidget {
     final ready = app.isPlayConsoleReady;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      padding: const EdgeInsets.only(top: 12, bottom: 32),
       children: [
-        // Yumuşak lacivert-mor gradyanlı profil kartı
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF1A2847),
-                Color(0xFF281C44),
-              ],
-            ),
-            border: Border.all(
-              color: c.accentPurple.withValues(alpha: 0.4),
-            ),
-          ),
+        // Sade üst profil başlığı
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           child: Row(
             children: [
               Container(
-                width: 54,
-                height: 54,
+                width: 52,
+                height: 52,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.14),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.35),
-                  ),
+                  color: c.surfaceElevated,
                 ),
                 child: Text(
                   _initials(displayName, email),
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    color: c.accent,
                   ),
                 ),
               ),
@@ -88,10 +71,10 @@ class ProfileScreen extends StatelessWidget {
                       displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: c.textPrimary,
                       ),
                     ),
                     if (email.isNotEmpty) ...[
@@ -101,9 +84,9 @@ class ProfileScreen extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         softWrap: false,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: Color(0xFFCBD5E1),
+                          color: c.textSecondary,
                         ),
                       ),
                     ],
@@ -113,125 +96,108 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const HairlineDivider(),
 
-        // 3'lü temiz özet kartı
-        AppCard(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        // Tek sade 3'lü rakam satırı (Puan · Teminat · Güven)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
           child: Row(
             children: [
-              _SummaryMetric(
+              _MetricCell(
                 label: context.t('profile.available'),
                 value: '${app.wallet.available}',
-                color: c.accentAmber,
+                color: c.textPrimary,
               ),
-              Container(width: 1, height: 36, color: c.borderSubtle),
-              _SummaryMetric(
+              Container(width: 1, height: 32, color: c.borderSubtle),
+              _MetricCell(
                 label: context.t('profile.locked'),
                 value: '${app.wallet.locked}',
-                color: c.accentBlueLight,
+                color: c.textSecondary,
               ),
-              Container(width: 1, height: 36, color: c.borderSubtle),
-              _SummaryMetric(
+              Container(width: 1, height: 32, color: c.borderSubtle),
+              _MetricCell(
                 label: context.t('profile.trust'),
-                value: '${app.wallet.trust}%',
-                color: c.accentGreen,
+                value: app.wallet.hasTrustScore
+                    ? '${app.wallet.trust}%'
+                    : context.t('wallet.trustNew'),
+                color: c.accent,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const HairlineDivider(),
 
-        // Menü satırları
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              _ProfileMenuRow(
-                icon: Icons.grid_view_rounded,
-                iconColor: c.accentBlueLight,
-                title: context.t('profile.menuApps'),
-                onTap: () => app.goTab(2),
-              ),
-              Divider(height: 1, color: c.borderSubtle),
-              _ProfileMenuRow(
-                icon: Icons.auto_graph_rounded,
-                iconColor: c.accentPurple,
-                title: context.t('profile.menuHow'),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const HowItWorksScreen(),
-                  ),
-                ),
-              ),
-              Divider(height: 1, color: c.borderSubtle),
-              _ProfileMenuRow(
-                icon: Icons.checklist_rounded,
-                iconColor: ready ? c.accentGreen : c.accentAmber,
-                title: context.t('profile.menuGuide'),
-                trailingBadge: StatusPill(
-                  ready
-                      ? context.t('profile.guideReady')
-                      : context.t('profile.guideSteps', {
-                          'a': '${app.playConsoleCompletedCount}',
-                        }),
-                  color: ready ? c.accentGreen : c.accentAmber,
-                ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const PlayConsoleGuideScreen(),
-                  ),
-                ),
-              ),
-              Divider(height: 1, color: c.borderSubtle),
-              _ProfileMenuRow(
-                icon: Icons.assessment_rounded,
-                iconColor: c.accentGreen,
-                title: context.t('profile.menuReports'),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const QaReportsScreen(),
-                  ),
-                ),
-              ),
-              Divider(height: 1, color: c.borderSubtle),
-              _ProfileMenuRow(
-                icon: Icons.settings_rounded,
-                iconColor: c.textSecondary,
-                title: context.t('profile.menuSettings'),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const SettingsScreen(),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Çıkış Yap butonu
-        OutlinedButton.icon(
-          icon: const Icon(Icons.logout_rounded, size: 18),
-          label: Text(context.t('account.signOut')),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(50),
-            foregroundColor: c.accentRed,
-            backgroundColor: c.accentRed.withValues(alpha: 0.08),
-            side: BorderSide(color: c.accentRed.withValues(alpha: 0.4)),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+        // İnce ayırıcılı doğal menü satırları
+        ListRow(
+          leading: Icon(Icons.auto_graph_rounded, size: 22, color: c.textSecondary),
+          title: context.t('profile.menuHow'),
+          trailing: Icon(Icons.chevron_right_rounded, size: 20, color: c.textMuted),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const HowItWorksScreen(),
             ),
           ),
-          onPressed: app.signOut,
+        ),
+        const HairlineDivider(indent: 52, endIndent: 16),
+        ListRow(
+          leading: Icon(Icons.checklist_rounded, size: 22, color: c.textSecondary),
+          title: context.t('profile.menuGuide'),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StatusDot(
+                label: ready
+                    ? context.t('profile.guideReady')
+                    : context.t('profile.guideSteps', {
+                        'a': '${app.playConsoleCompletedCount}',
+                      }),
+                color: ready ? c.statusSuccess : c.statusWarn,
+              ),
+              const SizedBox(width: 6),
+              Icon(Icons.chevron_right_rounded, size: 20, color: c.textMuted),
+            ],
+          ),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const PlayConsoleGuideScreen(),
+            ),
+          ),
+        ),
+        const HairlineDivider(indent: 52, endIndent: 16),
+        ListRow(
+          leading: Icon(Icons.assessment_outlined, size: 22, color: c.textSecondary),
+          title: context.t('profile.menuReports'),
+          trailing: Icon(Icons.chevron_right_rounded, size: 20, color: c.textMuted),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const QaReportsScreen(),
+            ),
+          ),
+        ),
+        const HairlineDivider(indent: 52, endIndent: 16),
+        ListRow(
+          leading: Icon(Icons.settings_outlined, size: 22, color: c.textSecondary),
+          title: context.t('profile.menuSettings'),
+          trailing: Icon(Icons.chevron_right_rounded, size: 20, color: c.textMuted),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const SettingsScreen(),
+            ),
+          ),
+        ),
+        const HairlineDivider(),
+        ListRow(
+          leading: Icon(Icons.logout_rounded, size: 22, color: c.statusError),
+          title: context.t('account.signOut'),
+          onTap: app.signOut,
         ),
       ],
     );
   }
 }
 
-class _SummaryMetric extends StatelessWidget {
-  const _SummaryMetric({
+class _MetricCell extends StatelessWidget {
+  const _MetricCell({
     required this.label,
     required this.value,
     required this.color,
@@ -252,83 +218,19 @@ class _SummaryMetric extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: kMono.copyWith(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
               color: color,
             ),
           ),
           const SizedBox(height: 3),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11.5, color: c.textSecondary),
-            ),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12.5, color: c.textSecondary),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ProfileMenuRow extends StatelessWidget {
-  const _ProfileMenuRow({
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    required this.onTap,
-    this.trailingBadge,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final VoidCallback onTap;
-  final Widget? trailingBadge;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 54),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: Icon(icon, size: 18, color: iconColor),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
-                  color: c.textPrimary,
-                ),
-              ),
-            ),
-            if (trailingBadge != null) ...[
-              const SizedBox(width: 8),
-              trailingBadge!,
-            ],
-            const SizedBox(width: 4),
-            Icon(Icons.chevron_right_rounded, color: c.textMuted, size: 20),
-          ],
-        ),
       ),
     );
   }

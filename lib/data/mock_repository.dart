@@ -1,3 +1,4 @@
+import '../core/economy/app_economy.dart';
 import '../core/services/clock.dart';
 import '../core/services/escrow_engine.dart';
 import '../models/models.dart';
@@ -7,6 +8,7 @@ import 'repository.dart';
 class MockRepository implements Repository {
   MockRepository({required this.clock}) : engine = EscrowEngine(clock) {
     _pool.addAll(_seedPool());
+    _discover.addAll(_seedDiscoverItems());
     final own = _seedOwn();
     _mine.add(own);
     _testers[own.id] = _seedTesters(own.reward);
@@ -18,6 +20,7 @@ class MockRepository implements Repository {
   final EscrowEngine engine;
 
   final List<Listing> _pool = [];
+  final List<DiscoverItem> _discover = [];
   final List<Listing> _mine = [];
   final List<BetaGroup> _groups = [];
   final Map<String, List<Tester>> _testers = {};
@@ -27,6 +30,9 @@ class MockRepository implements Repository {
 
   @override
   Future<List<Listing>> fetchPool() async => List.of(_pool);
+
+  @override
+  Future<List<DiscoverItem>> fetchDiscoverItems() async => List.of(_discover);
 
   @override
   Future<List<Listing>> fetchMyListings() async => List.of(_mine);
@@ -161,6 +167,9 @@ class MockRepository implements Repository {
     _pool
       ..clear()
       ..addAll(_seedPool());
+    _discover
+      ..clear()
+      ..addAll(_seedDiscoverItems());
     _mine.clear();
     _testers.clear();
     _groups
@@ -181,37 +190,140 @@ class MockRepository implements Repository {
     return ReportResult.submitted;
   }
 
+  static List<DiscoverItem> _seedDiscoverItems() => [
+        DiscoverItem(
+          id: 'd1',
+          name: 'Bütçem',
+          developer: 'Aksoy Yazılım',
+          categoryKey: 'cat.finance',
+          description: const {
+            'tr': 'Aylık gelir-gider takibi ve sade bütçe özetleri sunar.',
+            'en': 'Monthly income, expense tracking, and clean budget summaries.',
+          },
+          playStoreUrl: 'https://play.google.com/store/apps/details?id=com.example.butcem',
+          remainingSlots: 3,
+          totalSlots: AppEconomy.discoverDefaultSlots,
+        ),
+        DiscoverItem(
+          id: 'd2',
+          name: 'FitSayaç',
+          developer: 'Demir Lab',
+          categoryKey: 'cat.health',
+          description: const {
+            'tr': 'Günlük adım, su ve kısa antrenman kayıtlarını tek yerde toplar.',
+            'en': 'Tracks daily steps, water intake, and short workouts in one place.',
+          },
+          playStoreUrl: 'https://play.google.com/store/apps/details?id=com.example.fitsayac',
+          remainingSlots: 4,
+          totalSlots: AppEconomy.discoverDefaultSlots,
+        ),
+        DiscoverItem(
+          id: 'd3',
+          name: 'Kelime Avı',
+          developer: 'Oyun Atölyesi',
+          categoryKey: 'cat.games',
+          description: const {
+            'tr': 'Çevrimdışı oynanabilen günlük Türkçe kelime bulmaca oyunu.',
+            'en': 'Offline daily word puzzle game with quick sessions.',
+          },
+          playStoreUrl: 'https://play.google.com/store/apps/details?id=com.example.kelimeavi',
+          remainingSlots: 2,
+          totalSlots: AppEconomy.discoverDefaultSlots,
+        ),
+        DiscoverItem(
+          id: 'd4',
+          name: 'Rota Defteri',
+          developer: 'Kuzey Harita',
+          categoryKey: 'cat.travel',
+          description: const {
+            'tr': 'Gezi notları, çevrimdışı durak listeleri ve harita işaretleri.',
+            'en': 'Trip notes, offline stop lists, and saved route pins.',
+          },
+          playStoreUrl: 'https://play.google.com/store/apps/details?id=com.example.rotadefteri',
+          remainingSlots: 3,
+          totalSlots: AppEconomy.discoverDefaultSlots,
+        ),
+        DiscoverItem(
+          id: 'd5',
+          name: 'Odak Zamanlayıcı',
+          developer: 'Pomo Works',
+          categoryKey: 'cat.productivity',
+          description: const {
+            'tr': 'Sessiz çalışma seansları ve sade mola hatırlatıcıları.',
+            'en': 'Distraction-free focus sessions and simple break reminders.',
+          },
+          playStoreUrl: 'https://play.google.com/store/apps/details?id=com.example.odakzamanlayici',
+          remainingSlots: 4,
+          totalSlots: AppEconomy.discoverDefaultSlots,
+        ),
+        DiscoverItem(
+          id: 'd6',
+          name: 'Fatura Takip',
+          developer: 'Aksoy Yazılım',
+          categoryKey: 'cat.finance',
+          description: const {
+            'tr': 'Düzenli fatura tarihlerini ve ödeme hatırlatmalarını düzenler.',
+            'en': 'Organizes recurring bills and upcoming due date reminders.',
+          },
+          playStoreUrl: 'https://play.google.com/store/apps/details?id=com.example.faturatakip',
+          remainingSlots: 2,
+          totalSlots: AppEconomy.discoverDefaultSlots,
+        ),
+        DiscoverItem(
+          id: 'd7',
+          name: 'PDF Kutusu',
+          developer: 'Sade Araçlar',
+          categoryKey: 'cat.tools',
+          description: const {
+            'tr': 'Hızlı PDF birleştirme, bölme ve sayfa sıralama aracı.',
+            'en': 'Fast PDF merge, split, and page reordering utility.',
+          },
+          playStoreUrl: 'https://play.google.com/store/apps/details?id=com.example.pdfkutusu',
+          remainingSlots: 3,
+          totalSlots: AppEconomy.discoverDefaultSlots,
+        ),
+      ];
+
   static List<Listing> _seedPool() => [
-        _l('l1', 'Bütçem', 'Aksoy Yazılım', 'cat.finance', 100,
-            VerificationMode.screenshotOcr, 14, 18, 12.4,
+        _l('l1', 'Bütçem', 'Aksoy Yazılım', 'cat.finance',
+            AppEconomy.discoverRewardPoints,
+            VerificationMode.screenshotOcr, 2, AppEconomy.discoverDefaultSlots, 12.4,
             'Aylık gelir-gider takibi yapan sade bir bütçe aracı.',
             'A simple monthly income and expense tracker.'),
-        _l('l2', 'FitSayaç', 'Demir Lab', 'cat.health', 120,
-            VerificationMode.sdkCode, 9, 16, 28.1,
+        _l('l2', 'FitSayaç', 'Demir Lab', 'cat.health',
+            AppEconomy.discoverRewardPoints,
+            VerificationMode.sdkCode, 1, AppEconomy.discoverDefaultSlots, 28.1,
             'Adım ve antrenman kaydı. Bildirim ve arka plan senkronu test edilecek.',
             'Step and workout log. Notifications and background sync need testing.'),
-        _l('l3', 'Kelime Avı', 'Oyun Atölyesi', 'cat.games', 80,
-            VerificationMode.screenshotOcr, 17, 17, 46.0,
+        _l('l3', 'Kelime Avı', 'Oyun Atölyesi', 'cat.games',
+            AppEconomy.discoverRewardPoints,
+            VerificationMode.screenshotOcr, AppEconomy.discoverDefaultSlots,
+            AppEconomy.discoverDefaultSlots, 46.0,
             'Kelime bulmaca oyunu. Düşük bellekli cihazlarda donma kontrolü isteniyor.',
             'Word puzzle game. Freeze checks on low-memory devices are requested.'),
-        _l('l4', 'Rota Defteri', 'Kuzey Harita', 'cat.travel', 110,
-            VerificationMode.sdkCode, 11, 18, 33.7,
+        _l('l4', 'Rota Defteri', 'Kuzey Harita', 'cat.travel',
+            AppEconomy.discoverRewardPoints,
+            VerificationMode.sdkCode, 3, AppEconomy.discoverDefaultSlots, 33.7,
             'Gezi notları ve çevrimdışı rota listeleri.',
             'Trip notes and offline route lists.'),
-        _l('l5', 'PDF Kutusu', 'Sade Araçlar', 'cat.tools', 90,
-            VerificationMode.screenshotOcr, 6, 16, 9.8,
+        _l('l5', 'PDF Kutusu', 'Sade Araçlar', 'cat.tools',
+            AppEconomy.discoverRewardPoints,
+            VerificationMode.screenshotOcr, 1, AppEconomy.discoverDefaultSlots, 9.8,
             'PDF birleştirme ve bölme. Büyük dosyalarda çökme geri bildirimi aranıyor.',
             'PDF merge and split. Crash feedback on large files is wanted.'),
-        _l('l6', 'Hava Panosu', 'Bulut Stüdyo', 'cat.tools', 70,
-            VerificationMode.sdkCode, 15, 17, 7.2,
+        _l('l6', 'Hava Panosu', 'Bulut Stüdyo', 'cat.tools',
+            AppEconomy.discoverRewardPoints,
+            VerificationMode.sdkCode, 2, AppEconomy.discoverDefaultSlots, 7.2,
             'Widget odaklı sade hava durumu uygulaması.',
             'Minimal weather app focused on home screen widgets.'),
-        _l('l7', 'Odak Zamanlayıcı', 'Pomo Works', 'cat.productivity', 100,
-            VerificationMode.screenshotOcr, 3, 18, 14.5,
+        _l('l7', 'Odak Zamanlayıcı', 'Pomo Works', 'cat.productivity',
+            AppEconomy.discoverRewardPoints,
+            VerificationMode.screenshotOcr, 0, AppEconomy.discoverDefaultSlots, 14.5,
             'Pomodoro zamanlayıcı. Ekran kilidi ve bildirim davranışı test edilecek.',
             'Pomodoro timer. Lock screen and notification behavior need testing.'),
-        _l('l8', 'Fatura Takip', 'Aksoy Yazılım', 'cat.finance', 130,
-            VerificationMode.sdkCode, 12, 17, 18.9,
+        _l('l8', 'Fatura Takip', 'Aksoy Yazılım', 'cat.finance',
+            AppEconomy.discoverRewardPoints,
+            VerificationMode.sdkCode, 3, AppEconomy.discoverDefaultSlots, 18.9,
             'Fatura son ödeme hatırlatıcıları.',
             'Reminders for bill due dates.'),
       ];
@@ -256,24 +368,25 @@ class MockRepository implements Repository {
   static Listing _seedOwn() => Listing(
         id: 'own-1',
         name: 'Not Defteri Lite',
-        developer: 'Ben',
+        developer: 'Deniz Kaya',
         description: const {
           'tr': 'Hızlı not alma uygulaması.',
           'en': 'Quick note-taking app.',
         },
         categoryKey: 'cat.productivity',
-        reward: 100,
+        reward: AppEconomy.groupEntryTotalPoints,
         verificationMode: VerificationMode.screenshotOcr,
         filledSlots: 12,
-        totalSlots: 17,
+        totalSlots: AppEconomy.groupTotalSeats,
         sizeMb: 10.2,
         groupUrl: 'https://groups.google.com/g/notdefterilite-beta',
         playUrl: 'https://play.google.com/apps/testing/com.example.notdefterilite',
         isOwn: true,
+        publishMode: ListingPublishMode.group,
+        groupDay: 6,
       );
 
   List<Tester> _seedTesters(int reward) {
-    final ids = [4821, 1307, 7764, 2095, 5538, 9012, 3376, 6640, 1189, 8453, 2710, 9967];
     final feedbackSamples = <int, String>{
       0: 'Ana sayfa hızlı açılıyor, not ekleme akışı sorunsuz.',
       1: 'Koyu temada başlık kontrastı gayet net görünüyor.',
@@ -283,7 +396,8 @@ class MockRepository implements Repository {
     };
     final out = <Tester>[];
     final now = clock.now();
-    for (var i = 0; i < ids.length; i++) {
+    for (var i = 0; i < AppEconomy.groupActiveSeats; i++) {
+      final participantId = 'participant-${i + 1}';
       var status = TesterStatus.active;
       var flagged = false;
       String? reason;
@@ -291,7 +405,7 @@ class MockRepository implements Repository {
       String? dHash;
       int? pendingCp;
       EscrowSession? session;
-      var days = (i == 11) ? 14 : (i % 3 == 0 ? 4 : 7);
+      var days = (i == 11) ? AppEconomy.groupDurationDays : (i % 3 == 0 ? 4 : 7);
       var crash = i == 3 ? CrashReport.freeze : CrashReport.none;
       if (i == 3 || i == 7) {
         status = TesterStatus.delayed;
@@ -310,10 +424,10 @@ class MockRepository implements Repository {
         dHash = i == 5 ? '8f4c2a91e0b73d52' : '4a91c30f7b2e6d18';
         pendingCp = 4;
         days = 4;
-        session = _seedPendingSession('T-${ids[i]}', reward, now, pendingCp);
+        session = _seedPendingSession(participantId, reward, now, pendingCp);
       }
       out.add(Tester(
-        id: 'T-${ids[i]}',
+        id: participantId,
         status: status,
         flagged: flagged,
         flagReasonKey: reason,
@@ -369,20 +483,20 @@ class MockRepository implements Repository {
         id: 'group-1',
         number: 1,
         status: BetaGroupStatus.open,
-        targetSlots: 16,
-        minActiveTarget: 12,
+        targetSlots: AppEconomy.groupTotalSeats,
+        minActiveTarget: AppEconomy.groupActiveSeats,
         currentDay: 1,
-        totalDays: 14,
+        totalDays: AppEconomy.groupDurationDays,
         members: openMembers,
       ),
       BetaGroup(
         id: 'group-2',
         number: 2,
         status: BetaGroupStatus.active,
-        targetSlots: 16,
-        minActiveTarget: 12,
+        targetSlots: AppEconomy.groupTotalSeats,
+        minActiveTarget: AppEconomy.groupActiveSeats,
         currentDay: 6,
-        totalDays: 14,
+        totalDays: AppEconomy.groupDurationDays,
         members: activeMembers,
       ),
     ];

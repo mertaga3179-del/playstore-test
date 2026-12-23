@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Koyu açılış teması: gece modunda da aynı #0D1117 yüzey -->
+    <!-- Nötr koyu (#121212) gece açılış teması -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
     </style>

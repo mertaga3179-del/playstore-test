@@ -2,6 +2,7 @@ import 'package:betakilit/core/app_config.dart';
 import 'package:betakilit/core/app_scope.dart';
 import 'package:betakilit/core/app_state.dart';
 import 'package:betakilit/core/auth/auth_repository.dart';
+import 'package:betakilit/core/economy/app_economy.dart';
 import 'package:betakilit/core/monetization/ad_service.dart';
 import 'package:betakilit/core/services/app_logger.dart';
 import 'package:betakilit/core/services/clock.dart';
@@ -269,7 +270,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // 1) Keşfet ekranında teknik çöp ve eski debug çubuğu görünmez.
-      expect(find.text('Uygulamanı listeye ekle'), findsOneWidget);
+      expect(
+        find.text('Bugün 0/${AppEconomy.discoverDailyLimit} tamamlandı'),
+        findsOneWidget,
+      );
       expect(find.text('Bütçem'), findsOneWidget);
       expect(find.textContaining('OCR'), findsNothing);
       expect(find.textContaining('SDK kodu'), findsNothing);
@@ -278,14 +282,21 @@ void main() {
       expect(find.text('Kullanılabilir Puan'), findsNothing);
       expect(tester.takeException(), isNull);
 
-      // 2) İlan kartına tıklayınca detay açılır ve kapanabilir.
+      // 2) İlan satırına tıklayınca sade Keşfet detayı ve Test Ediliyor alt sayfası açılır.
       await tester.tap(find.text('Bütçem'));
       await tester.pumpAndSettle();
-      expect(find.text('Teste Katıl'), findsOneWidget);
+      expect(find.text('Şimdi Test Et'), findsOneWidget);
       expect(find.textContaining('OCR'), findsNothing);
       expect(find.textContaining('MB'), findsNothing);
+      await tester.tap(find.text('Şimdi Test Et'));
+      await tester.pumpAndSettle();
+      expect(find.text('Test Ediliyor'), findsOneWidget);
+      expect(find.text("Play Store'da Aç"), findsOneWidget);
+      expect(find.text('En az 30 saniye kullan'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
 
@@ -334,7 +345,7 @@ void main() {
     });
 
     testWidgets(
-        'Gruplar sekmesi 360x800 taşmadan çizilir, 4x4 slot ızgarası, zaman çizelgesi ve kuralları gösterir',
+        'Gruplar sekmesi 360x800 taşmadan çizilir, Açık Gruplar / Grubum ve 4 kural satırını gösterir',
         (tester) async {
       await setPhoneViewport(tester);
 
@@ -349,10 +360,13 @@ void main() {
       await tester.tap(find.text('Gruplar'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Mevcut'), findsOneWidget);
-      expect(find.text('Gruplarım'), findsOneWidget);
-      expect(find.text('Grup #01'), findsOneWidget);
-      expect(find.text('Gruba Katıl'), findsOneWidget);
+      expect(find.text('Açık Gruplar'), findsOneWidget);
+      expect(find.text('Grubum'), findsOneWidget);
+      expect(find.textContaining('Grup #01'), findsOneWidget);
+      expect(
+        find.text("Yetersiz bakiye · Keşfet'ten puan topla"),
+        findsOneWidget,
+      );
       expect(find.textContaining('Moons'), findsNothing);
       expect(find.textContaining('Wolf'), findsNothing);
       expect(find.textContaining('Pack'), findsNothing);
@@ -360,22 +374,28 @@ void main() {
       expect(tester.takeException(), isNull);
 
       await tester.scrollUntilVisible(
-        find.text('1. Grup Dolumu'),
+        find.textContaining('Erken çıkış:'),
         250,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('1. Grup Dolumu'), findsOneWidget);
-      expect(find.text('4. Tamamlama ve Rapor'), findsOneWidget);
+      expect(
+        find.textContaining('Giriş: ${AppEconomy.groupEntryTotalPoints} Puan'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('İade: 14 gün'), findsOneWidget);
+      expect(find.textContaining('Günlük eksik görev:'), findsOneWidget);
+      expect(find.textContaining('Erken çıkış:'), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
+      // Grubum sekmesi kendi doğru alt başlığını gösterir.
       await tester.scrollUntilVisible(
-        find.text('Erken Çıkış Cezası'),
-        250,
+        find.text('Grubum'),
+        -250,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Giriş Teminatı'), findsOneWidget);
-      expect(find.text('Tamamlama Bonusu'), findsOneWidget);
-      expect(find.text('Eksik Gün Kesintisi'), findsOneWidget);
-      expect(find.text('Erken Çıkış Cezası'), findsOneWidget);
+      await tester.tap(find.text('Grubum'));
+      await tester.pumpAndSettle();
+      expect(find.text('Henüz katıldığın bir test grubu yok.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -396,12 +416,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Yeni Uygulama Ekle'), findsOneWidget);
-      expect(find.text("Önce Play Console'u Ayarla"), findsOneWidget);
-      expect(find.text('0/4 tamamlandı'), findsOneWidget);
+      expect(
+        find.text('Play Console kurulumunu tamamla (0/4)'),
+        findsOneWidget,
+      );
+      expect(find.text('Kurulum Rehberi'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       // Kurulum Rehberini açıp 4 adımı işaretle ve PreferencesStore kalıcılığını doğrula.
-      await tester.tap(find.text('Kurulum Rehberini Gör'));
+      await tester.tap(find.text('Kurulum Rehberi'));
       await tester.pumpAndSettle();
 
       for (final stepPrefix in [
@@ -427,7 +450,7 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('Play Console Kurulumu Tamamlandı'), findsOneWidget);
+      expect(find.text('Play Console hazır'), findsOneWidget);
 
       // Katılımcılar ekranını kontrol et: Onayla, İtiraz Et, T-9012, T-1189, dHash, Hamming yok.
       await tester.pumpWidget(

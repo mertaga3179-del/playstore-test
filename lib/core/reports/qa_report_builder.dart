@@ -1,7 +1,6 @@
 // Saf Dart 14. Gün QA Özet Rapor Üreticisi (TR / EN).
 // Google Play Console üretim erişimi başvurusuna doğrudan yapıştırılabilir.
 import '../../models/models.dart';
-import '../app_config.dart';
 
 class QaFeedbackNote {
   const QaFeedbackNote({
@@ -99,7 +98,7 @@ class QaReportBuilder {
     final b = StringBuffer();
     if (isTr) {
       b.writeln('Google Play Console — Kapalı Beta Test Özeti');
-      b.writeln('Uygulama: ${data.appName} (${AppConfig.appName} QA)');
+      b.writeln('Uygulama: ${data.appName}');
       b.writeln('Test Süresi: ${data.durationDays} gün');
       b.writeln(
           'Katılımcı / Tamamlayan: ${data.participantsCount} katılımcı, ${data.completedCount} tamamlayan');
@@ -118,7 +117,7 @@ class QaReportBuilder {
       }
     } else {
       b.writeln('Google Play Console — Closed Beta Test Summary');
-      b.writeln('App: ${data.appName} (${AppConfig.appName} QA)');
+      b.writeln('App: ${data.appName}');
       b.writeln('Test Duration: ${data.durationDays} days');
       b.writeln(
           'Participants / Completed: ${data.participantsCount} participants, ${data.completedCount} completed');

@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
+import '../core/economy/app_economy.dart';
 import '../core/services/clock.dart';
 import '../core/services/escrow_engine.dart';
 import '../models/models.dart';
@@ -57,6 +58,29 @@ class SupabaseRepository implements Repository {
   }
 
   @override
+  Future<List<DiscoverItem>> fetchDiscoverItems() async {
+    final listings = await fetchPool();
+    return [
+      for (final l in listings)
+        DiscoverItem(
+          id: l.id,
+          name: l.name,
+          developer: l.developer,
+          categoryKey: l.categoryKey,
+          description: l.description,
+          playStoreUrl: l.playUrl,
+          remainingSlots:
+              (l.totalSlots - l.filledSlots).clamp(0, l.totalSlots),
+          totalSlots: l.totalSlots,
+          rewardPoints: AppEconomy.discoverRewardPoints,
+          iconIndex: l.iconIndex,
+          colorIndex: l.colorIndex,
+          isOwn: l.isOwn,
+        ),
+    ];
+  }
+
+  @override
   Future<List<Listing>> fetchMyListings() async {
     final uid = _uid;
     if (uid == null) return const [];
@@ -80,16 +104,19 @@ class SupabaseRepository implements Repository {
     final uid = _uid;
     if (uid == null) throw const RepositoryFailure('error.authRequired');
     try {
+      final packageName = _extractPackageName(listing.playUrl);
       await _client.from('listings').insert({
         'owner_id': uid,
         'title': listing.name,
-        'package_name': _extractPackageName(listing.playUrl, listing.name),
+        'package_name': packageName,
         'verification_mode': _modeToSql(listing.verificationMode),
         'pool_tier': listing.tier == ListingTier.paidV2 ? 'paid' : 'community',
         'reward_points': listing.reward,
         'target_slots': listing.totalSlots,
         'is_paused': listing.isPaused,
       });
+    } on RepositoryFailure {
+      rethrow;
     } on sb.PostgrestException catch (e) {
       throw RepositoryFailure('error.rpc', e.message);
     } catch (_) {
@@ -379,9 +406,10 @@ class SupabaseRepository implements Repository {
           .maybeSingle();
       if (row == null) return Wallet();
       return Wallet(
-        available: (row['available_points'] as num?)?.toInt() ?? 0,
+        available: (row['available_points'] as num?)?.toInt() ??
+            AppEconomy.startingPoints,
         locked: (row['locked_points'] as num?)?.toInt() ?? 0,
-        trust: (row['trust_score'] as num?)?.toInt() ?? 80,
+        trust: (row['trust_score'] as num?)?.toInt(),
       );
     } catch (_) {
       return Wallet();
@@ -423,21 +451,30 @@ class SupabaseRepository implements Repository {
   }
 
   // ---- Dönüştürücüler ----
+  static final RegExp _packageNamePattern =
+      RegExp(r'^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+$');
+
   static Listing _mapListing(Map<String, dynamic> r, {required bool isOwn}) {
-    final pkg = (r['package_name'] as String?) ?? 'com.example.app';
+    final pkg = (r['package_name'] as String?)?.trim() ?? '';
+    if (!_packageNamePattern.hasMatch(pkg) ||
+        pkg.toLowerCase().startsWith('com.example.')) {
+      throw const RepositoryFailure('error.invalidPackageName');
+    }
     final title = (r['title'] as String?) ?? pkg;
     return Listing(
       id: r['id'] as String,
       name: title,
-      developer: isOwn ? 'Ben' : pkg,
+      developer: isOwn ? '' : pkg,
       description: {'tr': title, 'en': title},
       categoryKey: 'cat.tools',
-      reward: (r['reward_points'] as num?)?.toInt() ?? 100,
+      reward: (r['reward_points'] as num?)?.toInt() ??
+          AppEconomy.discoverRewardPoints,
       verificationMode: r['verification_mode'] == 'sdk_code'
           ? VerificationMode.sdkCode
           : VerificationMode.screenshotOcr,
       filledSlots: 0,
-      totalSlots: (r['target_slots'] as num?)?.toInt() ?? 18,
+      totalSlots: (r['target_slots'] as num?)?.toInt() ??
+          AppEconomy.groupTotalSeats,
       sizeMb: 12.0,
       groupUrl: 'https://groups.google.com',
       playUrl: 'https://play.google.com/apps/testing/$pkg',
@@ -449,16 +486,25 @@ class SupabaseRepository implements Repository {
   static String _modeToSql(VerificationMode m) =>
       m == VerificationMode.sdkCode ? 'sdk_code' : 'screenshot_ocr';
 
-  static String _extractPackageName(String playUrl, String fallbackName) {
-    final idx = playUrl.indexOf('/testing/');
-    if (idx >= 0) {
-      final tail = playUrl.substring(idx + 9).split('?').first.trim();
-      if (tail.length >= 3) return tail;
+  static String _extractPackageName(String playUrl) {
+    final uri = Uri.tryParse(playUrl.trim());
+    String? candidate;
+    if (uri != null &&
+        uri.scheme == 'https' &&
+        uri.host == 'play.google.com') {
+      if (uri.path == '/store/apps/details') {
+        candidate = uri.queryParameters['id']?.trim();
+      } else if (uri.path.startsWith('/apps/testing/')) {
+        candidate =
+            uri.path.substring('/apps/testing/'.length).split('/').first.trim();
+      }
     }
-    final slug = fallbackName
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]'), '');
-    return 'com.example.${slug.isEmpty ? 'app' : slug}';
+    if (candidate == null ||
+        !_packageNamePattern.hasMatch(candidate) ||
+        candidate.toLowerCase().startsWith('com.example.')) {
+      throw const RepositoryFailure('addApp.errPlayLinkRequired');
+    }
+    return candidate;
   }
 
   static EscrowState _sqlToEscrowState(String? s) => switch (s) {

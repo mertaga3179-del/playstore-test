@@ -7,11 +7,13 @@ import 'package:material_ui/material_ui.dart' show Locale, ThemeMode;
 import '../data/repository.dart';
 import '../models/models.dart';
 import 'auth/auth_repository.dart';
+import 'economy/app_economy.dart';
 import 'monetization/ad_service.dart';
 import 'notifications/notification_scheduler.dart';
 import 'services/app_logger.dart';
 import 'services/clock.dart';
 import 'services/escrow_engine.dart';
+import 'services/external_link_launcher.dart';
 import 'services/preferences_store.dart';
 import 'verification/ocr_provider.dart';
 import 'verification/screenshot_metadata.dart';
@@ -38,6 +40,7 @@ class AppState extends ChangeNotifier {
     AuthRepository? auth,
     NotificationScheduler? notifications,
     AdService? adService,
+    ExternalLinkLauncher? linkLauncher,
     this.systemLocale,
   })  : prefs = prefs ?? InMemoryPreferencesStore(),
         auth = auth ??
@@ -48,6 +51,8 @@ class AppState extends ChangeNotifier {
         notifications =
             notifications ?? MockNotificationScheduler(clock: repo.clock),
         adService = adService ?? const DisabledAdService(),
+        linkLauncher =
+            linkLauncher ?? const MethodChannelExternalLinkLauncher(),
         verification = VerificationService(
           clock: repo.clock,
           ocrProvider: ocrProvider ?? MockOcrProvider(),
@@ -59,6 +64,7 @@ class AppState extends ChangeNotifier {
   final AuthRepository auth;
   final NotificationScheduler notifications;
   final AdService adService;
+  final ExternalLinkLauncher linkLauncher;
   final VerificationService verification;
   final Locale? systemLocale;
   final Random _rnd = Random();
@@ -75,13 +81,23 @@ class AppState extends ChangeNotifier {
 
   int tab = 0;
   int addListingSignal = 0;
+  bool preferDiscoverAddMode = false;
   String? reportTestId;
 
   List<Listing> pool = [];
+  List<DiscoverItem> discoverItems = [];
   List<Listing> myListings = [];
   List<BetaGroup> groups = [];
   List<ActiveTest> tests = [];
   Set<int> playConsoleSteps = {};
+  final Map<String, DiscoverProgress> discoverProgress = {};
+  int discoverEarnedPoints = 0;
+  int spentPoints = 0;
+  int groupDepositedPoints = 0;
+  int groupRefundedPoints = 0;
+  final Map<String, GroupEntryTerms> _groupEntryTermsById = {};
+  final Map<String, int> _inaccessibleCounts = {};
+  final Set<String> _myInaccessibleReports = {};
   final Map<String, List<Tester>> testers = {};
   final List<AppNotice> notices = [];
   final Set<String> _reportedTargets = {};
@@ -181,6 +197,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> _loadRepoData() async {
     pool = await repo.fetchPool();
+    discoverItems = await repo.fetchDiscoverItems();
     myListings = await repo.fetchMyListings();
     groups = await repo.fetchGroups();
     tests = await repo.fetchActiveTests();
@@ -258,6 +275,14 @@ class AppState extends ChangeNotifier {
     currentUser = null;
     notices.clear();
     _reportedTargets.clear();
+    discoverProgress.clear();
+    discoverEarnedPoints = 0;
+    spentPoints = 0;
+    groupDepositedPoints = 0;
+    groupRefundedPoints = 0;
+    _groupEntryTermsById.clear();
+    _inaccessibleCounts.clear();
+    _myInaccessibleReports.clear();
     reportTestId = null;
     tab = 0;
     persistedSessionSummary = null;
@@ -326,11 +351,147 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Keşfet'teki "Uygulamanı listeye ekle" kartından Uygulamalarım ekleme formunu açar.
-  void requestAddListing() {
+  /// Keşfet'teki "Kendi uygulamanı ekle" bağlantısından Uygulamalarım ekleme formunu açar.
+  void requestAddListing({bool forDiscover = false}) {
+    preferDiscoverAddMode = forDiscover;
     tab = 2;
     addListingSignal++;
     notifyListeners();
+  }
+
+  // ---- Keşfet (3 Adımlı Hızlı Test Akışı) ----
+  DiscoverProgress progressForDiscover(String itemId) =>
+      discoverProgress.putIfAbsent(itemId, () => DiscoverProgress(itemId: itemId));
+
+  int get discoverCompletedTodayCount {
+    final today = now.toUtc();
+    return discoverProgress.values.where((p) {
+      final at = p.completedAtUtc?.toUtc();
+      if (!p.completed || at == null) return false;
+      return at.year == today.year &&
+          at.month == today.month &&
+          at.day == today.day;
+    }).length;
+  }
+
+  bool get isDiscoverDailyLimitReached =>
+      discoverCompletedTodayCount >= AppEconomy.discoverDailyLimit;
+
+  Future<bool> openExternalUrl(String url) => linkLauncher.openUrl(url);
+
+  void markDiscoverInstallPending(String itemId) {
+    final p = progressForDiscover(itemId);
+    if (!p.installDone) {
+      p.awaitingInstallReturn = true;
+      notifyListeners();
+    }
+  }
+
+  void markDiscoverInstallDone(String itemId) {
+    final p = progressForDiscover(itemId);
+    p.awaitingInstallReturn = false;
+    if (!p.installDone) {
+      p.installDone = true;
+      notifyListeners();
+    }
+  }
+
+  bool startDiscoverExplore(String itemId) {
+    final p = progressForDiscover(itemId);
+    if (!p.installDone || p.exploreDone) return false;
+    p.openedAtUtc = now.toUtc();
+    p.pausedAtUtc = null;
+    notifyListeners();
+    return true;
+  }
+
+  /// Uygulama arka plana geçtiğinde (`paused`) gerçek dışarı çıkış anını kaydeder.
+  void pauseDiscoverExplore(String itemId) {
+    final p = progressForDiscover(itemId);
+    if (p.exploreDone || p.openedAtUtc == null) return;
+    p.pausedAtUtc = now.toUtc();
+  }
+
+  /// Uygulamadan geri dönüldüğünde (`resumed`) dışarıda geçen gerçek süreyi ölçer.
+  /// Sayaç uygulama içinde kendi kendine akmaz; yalnızca `paused -> resumed` (veya test akışı) ölçülür.
+  int resumeDiscoverExplore(String itemId) {
+    final p = progressForDiscover(itemId);
+    if (p.awaitingInstallReturn) {
+      p.awaitingInstallReturn = false;
+      p.installDone = true;
+      notifyListeners();
+      return p.exploredSeconds;
+    }
+    final anchor = p.pausedAtUtc ?? p.openedAtUtc;
+    if (anchor == null || p.exploreDone) return p.exploredSeconds;
+    final elapsed = now.toUtc().difference(anchor).inSeconds;
+    if (elapsed > 0) {
+      p.exploredSeconds += elapsed;
+    }
+    p.pausedAtUtc = null;
+    p.openedAtUtc = null;
+    if (p.exploredSeconds >= AppEconomy.discoverExploreSeconds) {
+      p.exploreDone = true;
+    } else {
+      p.earlyReturnCount++;
+    }
+    notifyListeners();
+    return p.exploredSeconds;
+  }
+
+  void debugCompleteDiscoverExplore(String itemId) {
+    final p = progressForDiscover(itemId);
+    if (!p.installDone) p.installDone = true;
+    p.awaitingInstallReturn = false;
+    p.openedAtUtc = null;
+    p.pausedAtUtc = null;
+    p.exploredSeconds = AppEconomy.discoverExploreSeconds + 4;
+    p.exploreDone = true;
+    notifyListeners();
+  }
+
+  Future<DiscoverClaimResult> completeDiscoverItem({
+    required DiscoverItem item,
+    required int rating,
+    required String feedback,
+  }) async {
+    final p = progressForDiscover(item.id);
+    if (p.completed) return DiscoverClaimResult.alreadyCompleted;
+    if (isDiscoverDailyLimitReached) {
+      return DiscoverClaimResult.dailyLimitReached;
+    }
+    if (!p.installDone || !p.exploreDone) {
+      return DiscoverClaimResult.stepsIncomplete;
+    }
+    if (rating < 1 || rating > 5) return DiscoverClaimResult.invalidRating;
+    final cleanFeedback = feedback.trim();
+    if (cleanFeedback.isNotEmpty &&
+        cleanFeedback.length < AppEconomy.discoverMinFeedbackChars) {
+      return DiscoverClaimResult.feedbackTooShort;
+    }
+
+    p.completed = true;
+    p.completedAtUtc = now.toUtc();
+    p.rating = rating;
+    p.feedback = cleanFeedback;
+    if (item.remainingSlots > 0) item.remainingSlots--;
+    discoverEarnedPoints += item.rewardPoints;
+    _recomputeWallet();
+    await repo.saveWallet(wallet);
+    await _persistSessionSummary();
+    notifyListeners();
+    return DiscoverClaimResult.claimed;
+  }
+
+  void _recomputeWallet() {
+    final earnedFromTests = tests.fold(0, (a, t) => a + t.earned);
+    wallet.available = (earnedFromTests +
+            discoverEarnedPoints +
+            groupRefundedPoints -
+            spentPoints)
+        .clamp(0, 1000000);
+    wallet.locked =
+        tests.fold(0, (a, t) => a + t.lockedLeft) + groupDepositedPoints;
   }
 
   void openReport(String testId) {
@@ -490,7 +651,9 @@ class AppState extends ChangeNotifier {
 
   Future<void> _afterChange(List<EscrowEvent> events) async {
     for (final e in events) {
-      wallet.trust = TrustPolicy.apply(wallet.trust, e.trustDelta);
+      if (e.trustDelta != 0) {
+        wallet.trust = TrustPolicy.apply(wallet.trust, e.trustDelta);
+      }
       final test = testFor(e.sessionId);
       if (e.slotReleased && test != null) {
         test.listing.filledSlots = max(0, test.listing.filledSlots - 1);
@@ -508,8 +671,7 @@ class AppState extends ChangeNotifier {
       }
     }
     if (notices.length > 6) notices.removeRange(0, notices.length - 6);
-    wallet.available = tests.fold(0, (a, t) => a + t.earned);
-    wallet.locked = tests.fold(0, (a, t) => a + t.lockedLeft);
+    _recomputeWallet();
     await repo.saveWallet(wallet);
     await _persistSessionSummary();
     notifyListeners();
@@ -526,7 +688,7 @@ class AppState extends ChangeNotifier {
       ],
       'available': wallet.available,
       'locked': wallet.locked,
-      'trust': wallet.trust,
+      'trust': wallet.trustScore,
     });
     persistedSessionSummary = summary;
     await prefs.setString(PrefKeys.sessionSummary, summary);
@@ -589,11 +751,146 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
+  int get reputation => wallet.reputation;
+  GroupEntryTerms get groupEntryTerms =>
+      AppEconomy.entryTermsForReputation(reputation);
+
+  int inaccessibleCountFor(String groupId, String listingId) =>
+      _inaccessibleCounts['$groupId:$listingId'] ?? 0;
+
+  bool hasReportedInaccessible(String groupId, String listingId) =>
+      _myInaccessibleReports.contains('$groupId:$listingId');
+
+  /// Aktif gruptaki bir uygulama için erişilemiyor bildirimi kaydeder.
+  /// Sayaç 5'e ulaşınca [AppEconomy.inaccessibleRemovalOutcome] sonucunu döndürür.
+  Future<GroupPenaltyOutcome> reportGroupAppInaccessible({
+    required BetaGroup group,
+    required GroupMemberApp member,
+  }) async {
+    final key = '${group.id}:${member.listingId}';
+    if (!_myInaccessibleReports.contains(key)) {
+      _myInaccessibleReports.add(key);
+      _inaccessibleCounts[key] = (_inaccessibleCounts[key] ?? 0) + 1;
+      await submitContentReport(
+        targetType: ReportTargetType.listing,
+        targetId: member.listingId,
+        reason: ReportReason.harmfulOrFake,
+        details: 'Inaccessible in ${group.id}',
+      );
+    }
+    final count = _inaccessibleCounts[key] ?? 0;
+    final terms = _groupEntryTermsById[group.id] ?? groupEntryTerms;
+    final outcome = AppEconomy.inaccessibleRemovalOutcome(
+      terms,
+      reportCount: count,
+    );
+    notifyListeners();
+    return outcome;
+  }
+
+  /// Güven Puanı kademesine göre dinamik giriş puanıyla gruba katılır.
+  Future<GroupJoinResult> joinGroupWithDeposit(
+    BetaGroup group,
+    Listing myListing,
+  ) async {
+    final terms = groupEntryTerms;
+    if (!terms.canJoin) return GroupJoinResult.reputationRestricted;
+    if (!group.isOpen) return GroupJoinResult.groupClosed;
+    if (group.hasMyApp) return GroupJoinResult.alreadyJoined;
+    if (wallet.available < terms.entryPoints) {
+      return GroupJoinResult.insufficientPoints;
+    }
+    final updated = await repo.joinGroup(group.id, myListing);
+    if (updated == null) return GroupJoinResult.groupClosed;
+    spentPoints += terms.entryPoints;
+    groupDepositedPoints += terms.refundPoints;
+    _groupEntryTermsById[group.id] = terms;
+    _recomputeWallet();
+    await repo.saveWallet(wallet);
+    await _persistSessionSummary();
+    groups = await repo.fetchGroups();
+    notifyListeners();
+    return GroupJoinResult.joined;
+  }
+
+  /// 14 gün sonunda ekstra puan kasma olmadan yalnızca kademe iade tutarı döner ve +15 GP eklenir.
+  Future<void> completeGroupSession(BetaGroup group) async {
+    if (group.status == BetaGroupStatus.completed) return;
+    final terms = _groupEntryTermsById[group.id] ?? groupEntryTerms;
+    final refund = terms.refundPoints > 0
+        ? terms.refundPoints
+        : AppEconomy.groupRefundableDeposit;
+    group.status = BetaGroupStatus.completed;
+    group.currentDay = AppEconomy.groupDurationDays;
+    if (groupDepositedPoints >= refund) {
+      groupDepositedPoints -= refund;
+      groupRefundedPoints += refund;
+    }
+    wallet.reputation = AppEconomy.applyReputationDelta(
+      wallet.reputation,
+      AppEconomy.reputationFinishBonus,
+    );
+    wallet.trust = TrustPolicy.apply(
+      wallet.trust,
+      AppEconomy.groupCompletionTrustBonus,
+    );
+    _recomputeWallet();
+    await repo.saveWallet(wallet);
+    await _persistSessionSummary();
+    notifyListeners();
+  }
+
+  /// Kendi uygulamasını Keşfet (`25/hak`) veya Kapalı Beta (`150`) olarak ekler.
+  Future<bool> publishApp({
+    required Listing listing,
+    required int costPoints,
+  }) async {
+    if (costPoints > 0 && wallet.available < costPoints) return false;
+    if (costPoints > 0) {
+      spentPoints += costPoints;
+      if (listing.publishMode == ListingPublishMode.group) {
+        groupDepositedPoints += AppEconomy.groupRefundableDeposit;
+      }
+      _recomputeWallet();
+      await repo.saveWallet(wallet);
+    }
+    await addMyListing(listing);
+    if (listing.publishMode == ListingPublishMode.discover) {
+      discoverItems.insert(
+        0,
+        DiscoverItem(
+          id: listing.id,
+          name: listing.name,
+          developer: listing.developer,
+          categoryKey: listing.categoryKey,
+          description: listing.description,
+          playStoreUrl: listing.playUrl,
+          remainingSlots: listing.totalSlots,
+          totalSlots: listing.totalSlots,
+          rewardPoints: AppEconomy.discoverRewardPoints,
+          iconIndex: listing.iconIndex,
+          colorIndex: listing.colorIndex,
+          isOwn: true,
+        ),
+      );
+      notifyListeners();
+    }
+    return true;
+  }
+
   Future<void> toggleMyListingPaused(Listing listing) async {
     final next = !listing.isPaused;
     listing.isPaused = next;
     await repo.setMyListingPaused(listing.id, paused: next);
     notifyListeners();
+  }
+
+  String developerDisplayFor(Listing l) {
+    if (l.isOwn) {
+      final name = currentUser?.displayName.trim() ?? '';
+      if (name.isNotEmpty) return name;
+    }
+    return l.developer;
   }
 
   // ---- Geliştirici paneli ----

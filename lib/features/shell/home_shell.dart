@@ -168,6 +168,7 @@ class _SharedTopBar extends StatelessWidget {
           const SizedBox(width: 4),
           PointsPillBadge(
             points: points,
+            unitLabel: context.t('common.pts'),
             tooltip: context.t('topbar.howItWorks'),
             onTap: onPointsTap,
           ),
@@ -202,9 +203,9 @@ class _NavTabItem extends StatelessWidget {
         label: label,
         child: Material(
           color: selected
-              ? c.accentBlue.withValues(alpha: 0.18)
+              ? c.accent.withValues(alpha: 0.12)
               : Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(14),

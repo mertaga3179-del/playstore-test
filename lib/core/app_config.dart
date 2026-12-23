@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart' show kReleaseMode;
 
+import 'economy/app_economy.dart';
+
 /// Tek noktadan uygulama ve ortam yapılandırması (`--dart-define` uyumlu).
 /// Adı değiştirmek için yalnızca [appName] yeterli.
 class AppConfig {
@@ -8,8 +10,8 @@ class AppConfig {
   static const String appName = 'BetaKilit';
 
   static const int minFeedbackChars = 20;
-  static const int minSlotTarget = 16;
-  static const int maxSlotTarget = 18;
+  static const int minSlotTarget = AppEconomy.groupTotalSeats;
+  static const int maxSlotTarget = AppEconomy.groupTotalSeats;
 
   // ---- Ortam Değişkenleri (`--dart-define` / `--dart-define-from-file=.env`) ----
   static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
