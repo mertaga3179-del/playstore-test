@@ -56,6 +56,10 @@ android {
                 // android/key.properties yoksa yerel ve CI derlemeleri kırılmadan debug imzasıyla çalışır.
                 signingConfigs.getByName("debug")
             }
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 }
