@@ -13,6 +13,7 @@ class PrefKeys {
   static const prefGroupReminders = 'betakilit.notif.group_reminders';
   static const prefAppUpdates = 'betakilit.notif.app_updates';
   static const prefCampaigns = 'betakilit.notif.campaigns';
+  static const dismissedNotificationIds = 'betakilit.notif.dismissed_ids';
 }
 
 /// Kalıcı yerel tercih deposu soyutlaması.

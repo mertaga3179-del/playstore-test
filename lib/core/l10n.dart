@@ -108,10 +108,21 @@ const Map<String, List<String>> _strings = {
   'discover.step2Hint1': ['Ekranlar arasında gezin', 'Navigate between screens'],
   'discover.step2Hint2': ['Ayarlar veya menüleri kontrol et', 'Check settings or menus'],
   'discover.step2Hint3': ['Geçişleri ve tasarımı incele', 'Inspect transitions and layout'],
-  'discover.step2Done': ['Tamamlandı ({s} sn)', 'Completed ({s}s)'],
+  'discover.step2StoreFallback': [
+    'Yüklüyse doğrudan açılır; değilse Play Store\'da Aç\'a dokunup 30 sn kullan.',
+    'Opens directly if installed; otherwise tap Open in Play Store and use for 30s.',
+  ],
+  'discover.step2Done': ['Tamamlandı ({s}/{req} sn)', 'Completed ({s}/{req}s)'],
   'discover.step2DebugBtn': ['Demo: 30 sn tamamla (Debug)', 'Demo: Complete 30s (Debug)'],
   'discover.step3Title': ['Değerlendir ve puanı al', 'Rate and claim points'],
-  'discover.step3Desc': ['Deneyimini uygulama içinde puanla ve istersen kısa not bırak.', 'Rate your experience in-app and optionally add a brief note.'],
+  'discover.step3Desc': [
+    'Uygulamayı Play Store\'da değerlendirip geri bildirim bırakabilirsin.',
+    'You can rate the app and leave feedback on Play Store.',
+  ],
+  'discover.step3RatePlayBtn': [
+    'Play Store\'da Değerlendir',
+    'Rate on Play Store',
+  ],
   'discover.step3FeedbackLabel': ['Kısa geri bildirim (isteğe bağlı)', 'Short feedback (optional)'],
   'discover.step3FeedbackHint': ['Yazarsan en az {n} karakter ekle', 'Add at least {n} characters if writing'],
   'discover.step3Btn': ['Tamamla ve +{n} Puan Al', 'Complete & Claim +{n} Pts'],
@@ -380,7 +391,7 @@ const Map<String, List<String>> _strings = {
   'profile.locked': ['Teminat', 'Deposit'],
   'profile.trust': ['Güven', 'Trust'],
   'profile.localAccount': ['Yerel Test Hesabı', 'Local Test Account'],
-  'profile.nextTierTitle': ['{tier} Seviyesine İlerleme', 'Progress to {tier} Tier'],
+  'profile.nextTierTitle': ['Sonraki seviye', 'Next tier'],
   'profile.nextTierHint': [
     '{need} GP daha kazanınca sonraki grup girişi {entry} Puana düşer.',
     'Earn {need} more RP to lower your next group entry to {entry} Pts.'
@@ -401,7 +412,10 @@ const Map<String, List<String>> _strings = {
 
   // 14. Gün QA Raporları
   'qa.title': ['14. Gün QA Raporları', 'Day 14 QA Reports'],
-  'qa.empty': ['Rapor oluşturmak için önce bir uygulama ekle.', 'Add an app first to generate a QA report.'],
+  'qa.empty': [
+    'Testçiler geri bildirim gönderdikçe gerçek veriler burada toplanır.',
+    'Real test data will appear here as testers submit feedback.',
+  ],
   'qa.addApp': ['Uygulama Ekle', 'Add App'],
   'qa.statParticipants': ['Katılımcı', 'Participants'],
   'qa.statCompleted': ['Tamamlayan', 'Completed'],
@@ -417,7 +431,7 @@ const Map<String, List<String>> _strings = {
     'İki ayrı sistem, tek şeffaf ekonomi: Keşfet\'ten puan kazan, Gruplar\'da 14 günlük kapalı betayı tamamla.',
     'Two separate systems, one transparent economy: earn points in Discover, finish 14-day closed beta in Groups.'
   ],
-  'how.compareTitle': ['İki Sistem Nasıl Çalışır?', 'How Both Systems Work'],
+  'how.compareTitle': ['Nasıl işler', 'How it works'],
   'how.discoverBlockTitle': ['Keşfet — Yayındaki Uygulamalar', 'Discover — Published Apps'],
   'how.discoverBlockBody': [
     'İndir → 30 sn dolaş → Uygulama içinde değerlendir: +{reward} Puan. Günlük limit {limit} uygulama ({max} Puan). Kendi uygulamanı Keşfet\'e eklemek testçi hakkı başına {slotCost} Puan.',
@@ -459,7 +473,7 @@ const Map<String, List<String>> _strings = {
     'Pencereler {w} sa açık kalır; test başına 1 kez {g} sa telafi hakkı ve tamamlamada +{b} güven puanı bulunur.',
     'Windows stay open {w} h, with one {g} h make-up extension per test and +{b} trust on completion.'
   ],
-  'how.guardTitle': ['Adalet ve Gizlilik Güvenceleri', 'Fairness & Privacy Guarantees'],
+  'how.guardTitle': ['Kurallar', 'Rules'],
   'how.g1Title': ['Geliştirici tek başına puan yakamaz', 'Developers cannot burn points arbitrarily'],
   'how.g1Body': [
     'Tüm doğrulama ve puan kararları sabit otomatik sistem kurallarıyla verilir.',
@@ -610,7 +624,7 @@ const Map<String, List<String>> _strings = {
   'apps.bannerGuideBtn': ['Kurulum Rehberini Gör', 'View Setup Guide'],
   'apps.bannerReadyTitle': ['Play Console Kurulumu Tamamlandı', 'Play Console Setup Completed'],
   'apps.bannerReadySub': ['Tüm temel kapalı test adımları hazır görünüyor.', 'All core closed test steps are marked ready.'],
-  'apps.empty': ['Henüz eklenmiş bir uygulaman yok.', 'You have not added any apps yet.'],
+  'apps.empty': ['Henüz uygulama eklemedin.', 'You have not added any apps yet.'],
   'apps.statusActive': ['Aktif', 'Active'],
   'apps.statusPaused': ['Duraklatıldı', 'Paused'],
   'apps.statusCompleted': ['Tamamlandı', 'Completed'],
@@ -663,7 +677,10 @@ const Map<String, List<String>> _strings = {
   'guide.s3Desc': ['Uygulama paketini yükle, sürüm notlarını ekle ve Google Play incelemesine göndererek kanalın yayına geçmesini bekle.', 'Upload your App Bundle, add release notes, and submit for Google Play review until the track is live.'],
   'guide.s4Title': ['4. Kapalı test katılım bağlantısını (Web\'de katıl) kopyala', '4. Copy closed test opt-in link (Join on the web)'],
   'guide.s4Desc': ['Test kullanıcıları sekmesindeki "Web\'de katıl" bağlantısını kopyalayıp uygulamayı burada listelerken ekle.', 'Copy the "Join on the web" link under the Testers tab and attach it when adding your app here.'],
-  'guide.doneHint': ['Harika! Tüm adımlar işaretlendi. Uygulamalarım ekranına dönebilirsin.', 'All steps checked! You can return to My Apps.'],
+  'guide.doneHint': [
+    'Bitti. Uygulamalarını ekleyebilirsin.',
+    'Done. You can add your apps now.',
+  ],
   'addApp.title': ['Yeni Uygulama Ekle', 'Add New App'],
   'addApp.previewLabel': ['Uygulama Rozeti Önizleme', 'App Badge Preview'],
   'addApp.iconSection': ['Uygulama İkonu', 'App Icon'],
@@ -689,7 +706,7 @@ const Map<String, List<String>> _strings = {
   'addApp.added': ['Uygulama listeye eklendi.', 'App added to your list.'],
   'participants.title': ['Katılımcılar', 'Participants'],
   'participants.infoStrip': ['Doğrulamalar ve puan kararları otomatik sistem kurallarıyla yapılır.', 'Verifications and point decisions are handled automatically by system rules.'],
-  'participants.empty': ['Bu uygulamaya henüz katılımcı eklenmedi.', 'No participants have joined this app yet.'],
+  'participants.empty': ['Henüz katılımcı yok.', 'No participants yet.'],
   'participants.rowTitle': ['Katılımcı #{n}', 'Participant #{n}'],
   'participants.dayProgress': ['Gün {a} / {b}', 'Day {a} / {b}'],
   'participants.statusVerified': ['Doğrulandı', 'Verified'],
@@ -948,8 +965,12 @@ const Map<String, List<String>> _strings = {
 
   // ---- Bildirim Kutusu, İzin Diyaloğu, Kanal Tercihleri ve Sürüm Kontrolü ----
   'notif.title': ['Bildirimler', 'Notifications'],
-  'notif.markAllRead': ['Tümünü Okundu Yap', 'Mark all read'],
-  'notif.emptyTitle': ['Henüz bildirim yok', 'No notifications yet'],
+  'notif.markAllRead': ['Okundu Yap', 'Mark read'],
+  'notif.clearAll': ['Tümünü Sil', 'Clear all'],
+  'notif.deleted': ['Bildirim silindi.', 'Notification deleted.'],
+  'notif.clearedAll': ['Tüm bildirimler silindi.', 'All notifications cleared.'],
+  'notif.undo': ['Geri Al', 'Undo'],
+  'notif.emptyTitle': ['Henüz bildirim yok.', 'No notifications yet.'],
   'notif.emptySub': [
     'Grup hatırlatmaları, sürüm duyuruları ve sana özel bonuslar burada görünür.',
     'Group reminders, version updates, and personalized bonuses appear here.',

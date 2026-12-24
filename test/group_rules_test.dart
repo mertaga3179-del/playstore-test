@@ -243,11 +243,28 @@ void main() {
         availablePoints: 1000,
         reputation: 15,
       );
+      final sampleApp = Listing(
+        id: 'own-group-test',
+        name: 'Test Uygulaması',
+        developer: 'Geliştirici',
+        description: const {'tr': 'Test', 'en': 'Test'},
+        categoryKey: 'cat.tools',
+        reward: AppEconomy.groupEntryTotalPoints,
+        verificationMode: VerificationMode.screenshotOcr,
+        filledSlots: 0,
+        totalSlots: AppEconomy.groupTotalSeats,
+        sizeMb: 12,
+        groupUrl: 'https://groups.google.com/g/test',
+        playUrl: 'https://play.google.com/store/apps/details?id=com.test.app',
+        isOwn: true,
+        publishMode: ListingPublishMode.group,
+      );
+      await restrictedState.addMyListing(sampleApp);
       final g1 = restrictedState.groups.firstWhere((g) => g.isOpen);
       expect(
         await restrictedState.joinGroupWithDeposit(
           g1,
-          restrictedState.myListings.first,
+          sampleApp,
         ),
         GroupJoinResult.reputationRestricted,
       );
@@ -256,11 +273,12 @@ void main() {
         availablePoints: 100,
         reputation: 210,
       );
+      await masterState.addMyListing(sampleApp);
       final gOpen = masterState.groups.firstWhere((g) => g.isOpen);
       expect(
         await masterState.joinGroupWithDeposit(
           gOpen,
-          masterState.myListings.first,
+          sampleApp,
         ),
         GroupJoinResult.joined,
       );
@@ -287,6 +305,25 @@ void main() {
           dark: dark,
           availablePoints: 200,
           reputation: 100,
+        );
+        await state.addMyListing(
+          Listing(
+            id: 'join-app-$dark',
+            name: 'Deneme Uygulamam',
+            developer: 'Geliştirici',
+            description: const {'tr': 'Test', 'en': 'Test'},
+            categoryKey: 'cat.tools',
+            reward: AppEconomy.groupEntryTotalPoints,
+            verificationMode: VerificationMode.screenshotOcr,
+            filledSlots: 0,
+            totalSlots: AppEconomy.groupTotalSeats,
+            sizeMb: 10,
+            groupUrl: 'https://groups.google.com/g/test',
+            playUrl:
+                'https://play.google.com/store/apps/details?id=com.test.join',
+            isOwn: true,
+            publishMode: ListingPublishMode.group,
+          ),
         );
         final openGroup = state.groups.firstWhere((g) => g.isOpen);
 
@@ -349,6 +386,25 @@ void main() {
           dark: dark,
           availablePoints: 200,
           reputation: 100,
+        );
+        await state.addMyListing(
+          Listing(
+            id: 'join-app-$dark',
+            name: 'Deneme Uygulamam',
+            developer: 'Geliştirici',
+            description: const {'tr': 'Test', 'en': 'Test'},
+            categoryKey: 'cat.tools',
+            reward: AppEconomy.groupEntryTotalPoints,
+            verificationMode: VerificationMode.screenshotOcr,
+            filledSlots: 0,
+            totalSlots: AppEconomy.groupTotalSeats,
+            sizeMb: 10,
+            groupUrl: 'https://groups.google.com/g/test',
+            playUrl:
+                'https://play.google.com/store/apps/details?id=com.test.join',
+            isOwn: true,
+            publishMode: ListingPublishMode.group,
+          ),
         );
         final openGroup = state.groups.firstWhere((g) => g.isOpen);
 

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_icon_badge.dart';
+import '../../core/widgets/motion_widgets.dart';
 import '../../models/models.dart';
 import '../apps/add_app_screen.dart';
 import '../apps/play_console_guide_screen.dart';
@@ -272,55 +273,62 @@ class _GroupJoinScreenState extends State<GroupJoinScreen> {
                   ),
                 ),
 
-                // 4) 5 Zorunlu Dokunsal Onay (`.check-row`)
+                // 4) 5 Zorunlu Onay — sade Divider ayırıcılı satırlar + sakin tik animasyonu
                 SectionHeader(context.t('join.commitTitle')),
-                _CommitmentRow(
-                  checked: _checks[0],
-                  title: context.t('join.c1Title'),
-                  onTap: () => _toggleCheck(0),
-                  extraAction: Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(48, 40),
-                        tapTargetSize: MaterialTapTargetSize.padded,
-                        alignment: Alignment.centerLeft,
-                      ),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const PlayConsoleGuideScreen(),
+                AppCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      _CommitmentRow(
+                        checked: _checks[0],
+                        title: context.t('join.c1Title'),
+                        onTap: () => _toggleCheck(0),
+                        extraAction: Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(48, 40),
+                              tapTargetSize: MaterialTapTargetSize.padded,
+                              alignment: Alignment.centerLeft,
+                            ),
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const PlayConsoleGuideScreen(),
+                              ),
+                            ),
+                            child: Text(context.t('apps.guideActionShort')),
+                          ),
                         ),
                       ),
-                      child: Text(context.t('apps.guideActionShort')),
-                    ),
+                      const HairlineDivider(indent: 16, endIndent: 16),
+                      _CommitmentRow(
+                        checked: _checks[1],
+                        title: context.t('join.c2Title'),
+                        subtitle: context.t('join.c2Sub'),
+                        onTap: () => _toggleCheck(1),
+                      ),
+                      const HairlineDivider(indent: 16, endIndent: 16),
+                      _CommitmentRow(
+                        checked: _checks[2],
+                        title: context.t('join.c3Title'),
+                        onTap: () => _toggleCheck(2),
+                      ),
+                      const HairlineDivider(indent: 16, endIndent: 16),
+                      _CommitmentRow(
+                        checked: _checks[3],
+                        title: context.t('join.c4Title'),
+                        subtitle: context.t('join.c4Sub'),
+                        onTap: () => _toggleCheck(3),
+                      ),
+                      const HairlineDivider(indent: 16, endIndent: 16),
+                      _CommitmentRow(
+                        checked: _checks[4],
+                        title: context.t('join.c5Title'),
+                        onTap: () => _toggleCheck(4),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 8),
-                _CommitmentRow(
-                  checked: _checks[1],
-                  title: context.t('join.c2Title'),
-                  subtitle: context.t('join.c2Sub'),
-                  onTap: () => _toggleCheck(1),
-                ),
-                const SizedBox(height: 8),
-                _CommitmentRow(
-                  checked: _checks[2],
-                  title: context.t('join.c3Title'),
-                  onTap: () => _toggleCheck(2),
-                ),
-                const SizedBox(height: 8),
-                _CommitmentRow(
-                  checked: _checks[3],
-                  title: context.t('join.c4Title'),
-                  subtitle: context.t('join.c4Sub'),
-                  onTap: () => _toggleCheck(3),
-                ),
-                const SizedBox(height: 8),
-                _CommitmentRow(
-                  checked: _checks[4],
-                  title: context.t('join.c5Title'),
-                  onTap: () => _toggleCheck(4),
                 ),
               ],
             ),
@@ -486,22 +494,12 @@ class _CommitmentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return Material(
-      color: checked ? c.successSoft : c.surfaceCard,
-      borderRadius: BorderRadius.circular(14),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 52),
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52),
+        child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: checked ? c.successBorder : c.borderSubtle,
-              width: 1,
-            ),
-          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -511,21 +509,21 @@ class _CommitmentRow extends StatelessWidget {
                   duration: const Duration(milliseconds: 160),
                   width: 22,
                   height: 22,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: checked ? c.statusSuccess : c.surfaceElevated,
-                    borderRadius: BorderRadius.circular(7),
+                    borderRadius: BorderRadius.circular(6),
                     border: Border.all(
                       color: checked ? c.statusSuccess : c.borderStrong,
-                      width: 1.5,
+                      width: 1.4,
                     ),
                   ),
-                  child: checked
-                      ? const Icon(
-                          Icons.check_rounded,
-                          size: 15,
-                          color: Colors.white,
-                        )
-                      : null,
+                  child: AnimatedCheckMark(
+                    checked: checked,
+                    color: c.onAccent,
+                    size: 14,
+                    strokeWidth: 2.2,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),

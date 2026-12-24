@@ -416,6 +416,7 @@ void main() {
       await tester.tap(find.text('Uygulamalarım'));
       await tester.pumpAndSettle();
 
+      expect(find.text('Henüz uygulama eklemedin.'), findsOneWidget);
       expect(find.text('Yeni Uygulama Ekle'), findsOneWidget);
       expect(
         find.text('Play Console kurulumunu tamamla (0/4)'),
@@ -453,15 +454,35 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Play Console hazır'), findsOneWidget);
 
-      // Katılımcılar ekranını kontrol et: Onayla, İtiraz Et, T-9012, T-1189, dHash, Hamming yok.
+      // Katılımcılar ekranını kontrol et: boş durumda "Henüz katılımcı yok.",
+      // Onayla, İtiraz Et, T-9012, T-1189, dHash, Hamming yok.
+      final myApp = Listing(
+        id: 'smoke-own-1',
+        name: 'Deneme Uygulamam',
+        developer: 'Test Geliştirici',
+        description: const {'tr': 'Test', 'en': 'Test'},
+        categoryKey: 'cat.tools',
+        reward: AppEconomy.groupEntryTotalPoints,
+        verificationMode: VerificationMode.screenshotOcr,
+        filledSlots: 0,
+        totalSlots: AppEconomy.groupTotalSeats,
+        sizeMb: 10,
+        groupUrl: 'https://groups.google.com/g/smoke',
+        playUrl: 'https://play.google.com/store/apps/details?id=com.smoke.app',
+        isOwn: true,
+        publishMode: ListingPublishMode.group,
+      );
+      await state.addMyListing(myApp);
+
       await tester.pumpWidget(
         AppScopeWrapper(
           state: state,
-          child: AppParticipantsScreen(listing: state.myListings.first),
+          child: AppParticipantsScreen(listing: myApp),
         ),
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('Henüz katılımcı yok.'), findsOneWidget);
       expect(
         find.text(
           'Doğrulamalar ve puan kararları otomatik sistem kurallarıyla yapılır.',

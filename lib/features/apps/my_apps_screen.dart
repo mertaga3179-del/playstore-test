@@ -1,11 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_config.dart';
 import '../../core/app_scope.dart';
-import '../../core/economy/app_economy.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets.dart';
 import '../../core/widgets/app_icon_badge.dart';
@@ -142,7 +139,7 @@ class _MyAppsScreenState extends State<MyAppsScreen> {
               onAction: _openAddApp,
             ),
           )
-        else
+        else ...[
           for (var i = 0; i < mine.length; i++) ...[
             _MyAppCard(
               listing: mine[i],
@@ -166,61 +163,12 @@ class _MyAppsScreenState extends State<MyAppsScreen> {
             ),
             const SizedBox(height: 12),
           ],
-
-        // Prototipteki alt "+ Yeni Uygulama Ekle" CTA kartı
-        Material(
-          color: c.accentSoft,
-          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              _openAddApp();
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-                border: Border.all(color: c.accentBorder, width: 1.3),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.add_rounded, size: 19, color: c.accent),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          context.t('apps.addBtn'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: c.accent,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    context.t('apps.addCtaSub', {
-                      'slotCost': '${AppEconomy.discoverSlotCost}',
-                    }),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.4,
-                      color: c.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          ActionButton(
+            label: context.t('apps.addBtn'),
+            icon: Icons.add_rounded,
+            onPressed: _openAddApp,
           ),
-        ),
+        ],
       ],
     );
   }
@@ -330,8 +278,6 @@ class _MyAppCard extends StatelessWidget {
               listing.isPaused
                   ? RewardChip.amber(context, context.t('apps.statusPaused'))
                   : RewardChip.emerald(context, modeLabel, mono: true),
-              if (!AppConfig.isSupabaseConfigured)
-                RewardChip.amber(context, context.t('common.sampleDemoData')),
             ],
           ),
           const SizedBox(height: 12),
@@ -362,54 +308,6 @@ class _MyAppCard extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 12),
-
-          // Prototipteki günlük katılım sparkline kutusu
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            decoration: BoxDecoration(
-              color: c.surfaceElevated,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: c.borderSubtle, width: 1),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: double.infinity,
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      Text(
-                        context.t('apps.sparklineTitle'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.5, color: c.textSecondary),
-                      ),
-                      Text(
-                        context.t('apps.sparklineStable'),
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: c.statusSuccess,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 40,
-                  child: CustomPaint(
-                    painter: _SparklinePainter(lineColor: c.statusSuccess),
-                  ),
-                ),
-              ],
-            ),
           ),
           const SizedBox(height: 12),
 
@@ -576,58 +474,4 @@ class _ConsoleRingPainter extends CustomPainter {
       oldDelegate.progress != progress ||
       oldDelegate.trackColor != trackColor ||
       oldDelegate.fillColor != fillColor;
-}
-
-class _SparklinePainter extends CustomPainter {
-  _SparklinePainter({required this.lineColor});
-
-  final Color lineColor;
-
-  static const List<double> _points = [0.28, 0.48, 0.42, 0.68, 0.60, 0.80, 0.76];
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.width <= 0 || size.height <= 0) return;
-    final linePath = Path();
-    final fillPath = Path();
-    final stepX = size.width / (_points.length - 1);
-
-    for (var i = 0; i < _points.length; i++) {
-      final x = i * stepX;
-      final y = size.height * (1.0 - _points[i]);
-      if (i == 0) {
-        linePath.moveTo(x, y);
-        fillPath.moveTo(x, size.height);
-        fillPath.lineTo(x, y);
-      } else {
-        linePath.lineTo(x, y);
-        fillPath.lineTo(x, y);
-      }
-    }
-    fillPath.lineTo(size.width, size.height);
-    fillPath.close();
-
-    final fillPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          lineColor.withValues(alpha: 0.30),
-          lineColor.withValues(alpha: 0.0),
-        ],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-    canvas.drawPath(fillPath, fillPaint);
-
-    final strokePaint = Paint()
-      ..color = lineColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(linePath, strokePaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _SparklinePainter oldDelegate) =>
-      oldDelegate.lineColor != lineColor;
 }

@@ -1,14 +1,65 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_config.dart';
 import '../../core/app_scope.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/motion_widgets.dart';
 import '../../models/models.dart';
 
-/// Uygulama içi bildirim kutusu (üst çubuktaki zil ikonu).
+/// Uygulama içi bildirim kutusu: yana kaydırarak silme + Geri Al + Okundu Yap + Tümünü Sil.
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
+
+  Future<void> _deleteOne(
+    BuildContext context,
+    AppNotificationItem item,
+  ) async {
+    final app = context.app;
+    final messenger = ScaffoldMessenger.of(context);
+    final deletedMsg = context.t('notif.deleted');
+    final undoLabel = context.t('notif.undo');
+
+    HapticFeedback.lightImpact();
+    final removed = await app.deleteNotification(item.id);
+    if (removed == null || !context.mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(deletedMsg),
+          action: SnackBarAction(
+            label: undoLabel,
+            onPressed: () {
+              app.restoreNotification(removed.item, removed.index);
+            },
+          ),
+        ),
+      );
+  }
+
+  Future<void> _clearAll(BuildContext context) async {
+    final app = context.app;
+    final messenger = ScaffoldMessenger.of(context);
+    final clearedMsg = context.t('notif.clearedAll');
+    final undoLabel = context.t('notif.undo');
+
+    HapticFeedback.lightImpact();
+    final snapshot = await app.clearAllNotifications();
+    if (snapshot.isEmpty || !context.mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(clearedMsg),
+          action: SnackBarAction(
+            label: undoLabel,
+            onPressed: () {
+              app.restoreAllNotifications(snapshot);
+            },
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +83,19 @@ class NotificationsScreen extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: c.accent,
+                  color: c.textPrimary,
+                ),
+              ),
+            ),
+          if (items.isNotEmpty)
+            TextButton(
+              onPressed: () => _clearAll(context),
+              child: Text(
+                context.t('notif.clearAll'),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: c.statusError,
                 ),
               ),
             ),
@@ -47,26 +110,17 @@ class NotificationsScreen extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          color: c.surfaceElevated,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: c.borderSubtle),
-                        ),
-                        child: Icon(
-                          Icons.notifications_none_rounded,
-                          size: 28,
-                          color: c.textMuted,
-                        ),
+                      Icon(
+                        Icons.notifications_none_rounded,
+                        size: 32,
+                        color: c.textMuted,
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
                       Text(
                         context.t('notif.emptyTitle'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 15.5,
                           fontWeight: FontWeight.w700,
                           color: c.textPrimary,
                         ),
@@ -76,7 +130,7 @@ class NotificationsScreen extends StatelessWidget {
                         context.t('notif.emptySub'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 13,
                           height: 1.4,
                           color: c.textSecondary,
                         ),
@@ -87,31 +141,44 @@ class NotificationsScreen extends StatelessWidget {
               )
             : ListView.separated(
                 padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
-                itemCount: items.length + (!AppConfig.isSupabaseConfigured ? 1 : 0),
+                itemCount: items.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
-                  if (!AppConfig.isSupabaseConfigured && index == 0) {
-                    return Align(
-                      alignment: Alignment.centerLeft,
-                      child: RewardChip.amber(
-                        context,
-                        context.t('common.sampleDemoData'),
+                  final item = items[index];
+                  return StaggeredEntrance(
+                    index: index,
+                    child: Dismissible(
+                      key: ValueKey('notif-${item.id}'),
+                      direction: DismissDirection.endToStart,
+                      onDismissed: (_) => _deleteOne(context, item),
+                      background: Container(
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        decoration: BoxDecoration(
+                          color: c.statusError,
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.cardRadius),
+                        ),
+                        child: const Icon(
+                          Icons.delete_outline_rounded,
+                          color: Colors.white,
+                          size: 22,
+                        ),
                       ),
-                    );
-                  }
-                  final item = items[
-                      !AppConfig.isSupabaseConfigured ? index - 1 : index];
-                  return _NotificationCard(
-                    item: item,
-                    timeLabel: _formatRelative(context, item.createdAt, app.now),
-                    onTap: () async {
-                      HapticFeedback.selectionClick();
-                      await app.markNotificationRead(item.id);
-                      app.handleNotificationRoute(item.route);
-                      if (context.mounted) {
-                        Navigator.of(context).pop();
-                      }
-                    },
+                      child: _NotificationCard(
+                        item: item,
+                        timeLabel:
+                            _formatRelative(context, item.createdAt, app.now),
+                        onTap: () async {
+                          HapticFeedback.selectionClick();
+                          await app.markNotificationRead(item.id);
+                          app.handleNotificationRoute(item.route);
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                          }
+                        },
+                      ),
+                    ),
                   );
                 },
               ),
@@ -150,23 +217,14 @@ class _NotificationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final (icon, tint, softBg, chKey) = switch (item.channel) {
-      NotificationChannel.group => (
-          Icons.groups_rounded,
-          c.accent,
-          c.accentSoft,
-          'notif.chGroup',
-        ),
+    final (icon, chKey) = switch (item.channel) {
+      NotificationChannel.group => (Icons.groups_outlined, 'notif.chGroup'),
       NotificationChannel.update => (
-          Icons.system_update_rounded,
-          c.statusSuccess,
-          c.successSoft,
+          Icons.system_update_outlined,
           'notif.chUpdate',
         ),
       NotificationChannel.campaign => (
-          Icons.auto_awesome_rounded,
-          c.statusWarn,
-          c.warnSoft,
+          Icons.campaign_outlined,
           'notif.chCampaign',
         ),
     };
@@ -174,20 +232,17 @@ class _NotificationCard extends StatelessWidget {
     return AppCard(
       onTap: onTap,
       padding: const EdgeInsets.all(14),
-      borderColor: item.isRead
-          ? c.borderSubtle
-          : c.accent.withValues(alpha: c.isDark ? 0.36 : 0.28),
+      borderColor: item.isRead ? c.borderSubtle : c.borderStrong,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: softBg,
-              borderRadius: BorderRadius.circular(12),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(
+              icon,
+              size: 20,
+              color: item.isRead ? c.textMuted : c.textPrimary,
             ),
-            child: Icon(icon, size: 20, color: tint),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -204,20 +259,17 @@ class _NotificationCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
-                        color: tint,
+                        color: item.isRead ? c.textSecondary : c.textPrimary,
                       ),
                     ),
                     Text(
                       '· $timeLabel',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: c.textMuted,
-                      ),
+                      style: TextStyle(fontSize: 11.5, color: c.textMuted),
                     ),
                     if (!item.isRead)
                       Container(
-                        width: 7,
-                        height: 7,
+                        width: 6,
+                        height: 6,
                         decoration: BoxDecoration(
                           color: c.accent,
                           shape: BoxShape.circle,
@@ -230,7 +282,7 @@ class _NotificationCard extends StatelessWidget {
                   item.title,
                   style: TextStyle(
                     fontSize: 14.5,
-                    fontWeight: item.isRead ? FontWeight.w600 : FontWeight.w800,
+                    fontWeight: item.isRead ? FontWeight.w600 : FontWeight.w700,
                     color: c.textPrimary,
                   ),
                 ),

@@ -14,13 +14,49 @@ import 'package:betakilit/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+List<AppNotificationItem> _sampleNotifications(DateTime now) => [
+      AppNotificationItem(
+        id: 'n1',
+        channel: NotificationChannel.group,
+        title: 'Grup #01 hazır',
+        body: 'Günlük kontroller başladı.',
+        route: 'groups',
+        createdAt: now.subtract(const Duration(minutes: 20)),
+        isRead: false,
+      ),
+      AppNotificationItem(
+        id: 'n2',
+        channel: NotificationChannel.campaign,
+        title: 'Keşfet günlük limiti',
+        body: 'Bugün 6 uygulama deneyebilirsin.',
+        route: 'discover',
+        createdAt: now.subtract(const Duration(hours: 2)),
+        isRead: false,
+      ),
+      AppNotificationItem(
+        id: 'n3',
+        channel: NotificationChannel.update,
+        title: 'Sürüm notu',
+        body: 'Yeni iyileştirmeler eklendi.',
+        route: 'my_apps',
+        createdAt: now.subtract(const Duration(days: 1)),
+        isRead: true,
+      ),
+    ];
+
 Future<AppState> _buildState({
   AppVersionConfig? versionConfig,
   MockPushNotificationService? pushService,
   ThemeMode theme = ThemeMode.dark,
+  bool withNotifications = false,
 }) async {
-  final clock = FakeClock(DateTime.utc(2026, 6, 1, 10, 0));
-  final repo = MockRepository(clock: clock, versionConfig: versionConfig);
+  final now = DateTime.utc(2026, 6, 1, 10, 0);
+  final clock = FakeClock(now);
+  final repo = MockRepository(
+    clock: clock,
+    versionConfig: versionConfig,
+    initialNotifications: withNotifications ? _sampleNotifications(now) : null,
+  );
   final prefs = InMemoryPreferencesStore({
     PrefKeys.onboardingSeen: true,
     PrefKeys.theme: theme == ThemeMode.dark ? 'dark' : 'light',
@@ -100,11 +136,19 @@ void main() {
     });
   });
 
-  group('Bildirim Kutusu, Kanal Tercihleri ve Yönlendirme', () {
-    test('Demo bildirimleri yüklenir, okundu işaretleme ve topic senkronizasyonu çalışır',
+  group('Bildirim Kutusu, Silme/Geri Al, Kanal Tercihleri ve Yönlendirme', () {
+    test('Varsayılan yerel modda sahte bildirim yoktur (temiz boş durum)',
+        () async {
+      final state = await _buildState();
+      expect(state.inboxNotifications, isEmpty);
+      expect(state.unreadNotificationCount, 0);
+    });
+
+    test(
+        'Bildirim okundu, silme, geri alma, tümünü silme ve topic senkronizasyonu çalışır',
         () async {
       final push = MockPushNotificationService();
-      final state = await _buildState(pushService: push);
+      final state = await _buildState(pushService: push, withNotifications: true);
 
       expect(state.inboxNotifications.length, 3);
       expect(state.unreadNotificationCount, 2);
@@ -120,8 +164,21 @@ void main() {
       await state.markNotificationRead(state.inboxNotifications.first.id);
       expect(state.unreadNotificationCount, 1);
 
+      // Tekil silme ve geri alma
+      final removed = await state.deleteNotification('n1');
+      expect(removed, isNotNull);
+      expect(state.inboxNotifications.length, 2);
+      await state.restoreNotification(removed!.item, removed.index);
+      expect(state.inboxNotifications.length, 3);
+
+      // Tümünü okundu yap ve tümünü sil + geri al
       await state.markAllNotificationsRead();
       expect(state.unreadNotificationCount, 0);
+
+      final snapshot = await state.clearAllNotifications();
+      expect(state.inboxNotifications, isEmpty);
+      await state.restoreAllNotifications(snapshot);
+      expect(state.inboxNotifications.length, 3);
 
       await state.updateNotificationPreferences(campaigns: false);
       expect(state.notificationPrefs.campaigns, isFalse);
@@ -140,26 +197,50 @@ void main() {
 
   group('360x800 Koyu/Açık Tema Widget Testleri', () {
     for (final mode in [ThemeMode.dark, ThemeMode.light]) {
-      testWidgets('NotificationsScreen 360x800 (${mode.name}, 1.3x) taşmadan açılır',
+      testWidgets(
+          'NotificationsScreen 360x800 (${mode.name}, 1.3x) boş durum ve silme/okundu çalışır',
           (tester) async {
         tester.view.physicalSize = const Size(360, 800);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
 
-        final state = await _buildState(theme: mode);
+        // Boş durum
+        final emptyState = await _buildState(theme: mode);
         await tester.pumpWidget(
-          _wrap(state, const NotificationsScreen(), textScale: 1.3),
+          _wrap(emptyState, const NotificationsScreen(), textScale: 1.3),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Henüz bildirim yok.'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // Dolu bildirim kutusu: Okundu Yap + Tümünü Sil + Geri Al
+        final state = await _buildState(theme: mode, withNotifications: true);
+        await tester.pumpWidget(
+          _wrap(
+            state,
+            NotificationsScreen(key: ValueKey('filled-${mode.name}')),
+            textScale: 1.3,
+          ),
         );
         await tester.pumpAndSettle();
 
         expect(find.text('Bildirimler'), findsOneWidget);
-        expect(find.text('Örnek Demo Verisi'), findsOneWidget);
-        expect(find.text('Tümünü Okundu Yap'), findsOneWidget);
+        expect(find.text('Okundu Yap'), findsOneWidget);
+        expect(find.text('Tümünü Sil'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
-        await tester.tap(find.text('Tümünü Okundu Yap'));
+        await tester.tap(find.text('Okundu Yap'));
         await tester.pumpAndSettle();
         expect(state.unreadNotificationCount, 0);
+
+        await tester.tap(find.text('Tümünü Sil'));
+        await tester.pumpAndSettle();
+        expect(state.inboxNotifications, isEmpty);
+        expect(find.text('Geri Al'), findsOneWidget);
+
+        await tester.tap(find.text('Geri Al'));
+        await tester.pumpAndSettle();
+        expect(state.inboxNotifications.length, 3);
       });
     }
 
@@ -170,6 +251,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       final state = await _buildState(
+        withNotifications: true,
         versionConfig: const AppVersionConfig(
           latestVersion: '0.2.0',
           minSupportedVersion: '0.1.0',

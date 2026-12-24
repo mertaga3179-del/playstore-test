@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +7,7 @@ import '../../core/economy/app_economy.dart';
 import '../../core/services/external_link_launcher.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_icon_badge.dart';
+import '../../core/widgets/motion_widgets.dart';
 import '../../models/models.dart';
 import '../moderation/report_dialog.dart';
 
@@ -370,8 +369,6 @@ class _DiscoverTestingSheet extends StatefulWidget {
 
 class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
     with WidgetsBindingObserver {
-  final _feedbackCtrl = TextEditingController();
-  int _rating = 0;
   String? _errorText;
   String? _infoBanner;
   bool _submitting = false;
@@ -392,7 +389,6 @@ class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _feedbackCtrl.dispose();
     super.dispose();
   }
 
@@ -415,9 +411,9 @@ class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
   Future<void> _handleStep1Install() async {
     final app = context.app;
     final demoMsg = context.t('discover.step1DemoInfo');
-    if (widget.item.hasExternalLink) {
+    if (widget.item.hasExternalLink || widget.item.packageId != null) {
       app.markDiscoverInstallPending(widget.item.id);
-      final opened = await app.openExternalUrl(widget.item.playStoreUrl);
+      final opened = await app.openPlayStoreListing(widget.item);
       if (!opened && mounted) {
         app.markDiscoverInstallDone(widget.item.id);
         setState(() => _infoBanner = demoMsg);
@@ -432,7 +428,7 @@ class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
 
   Future<void> _handleStep2OpenApp() async {
     final app = context.app;
-    final fallbackMsg = context.t('discover.step2LaunchFallback');
+    final fallbackMsg = context.t('discover.step2StoreFallback');
     setState(() => _infoBanner = null);
     final started = app.startDiscoverExplore(widget.item.id);
     if (!started) return;
@@ -451,17 +447,13 @@ class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
       _submitting = true;
     });
 
-    final result = await app.completeDiscoverItem(
-      item: widget.item,
-      rating: _rating,
-      feedback: _feedbackCtrl.text,
-    );
+    final result = await app.completeDiscoverItem(item: widget.item);
     if (!mounted) return;
     setState(() => _submitting = false);
 
     switch (result) {
       case DiscoverClaimResult.claimed:
-        HapticFeedback.lightImpact();
+        HapticFeedback.mediumImpact();
         final msg = context.t('discover.step3Claimed', {
           'n': '${widget.item.rewardPoints}',
         });
@@ -487,11 +479,11 @@ class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
     }
   }
 
-  Future<void> _handleOptionalPlayReview() async {
+  Future<void> _handleRateOnPlayStore() async {
     final app = context.app;
     final note = context.t('discover.step3PlayOptionalNote');
-    if (widget.item.hasExternalLink) {
-      final opened = await app.openExternalUrl(widget.item.playStoreUrl);
+    if (widget.item.hasExternalLink || widget.item.packageId != null) {
+      final opened = await app.openPlayStoreListing(widget.item);
       if (opened) return;
     }
     if (mounted) {
@@ -524,7 +516,6 @@ class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
         !limitReached &&
         p.installDone &&
         p.exploreDone &&
-        _rating >= 1 &&
         !_submitting;
 
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
@@ -706,6 +697,7 @@ class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
                                           Text(
                                             context.t('discover.step2Done', {
                                               's': '${p.exploredSeconds}',
+                                              'req': '$requiredSec',
                                             }),
                                             softWrap: true,
                                             style: kMono.copyWith(
@@ -868,70 +860,6 @@ class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
                                         color: c.textSecondary,
                                       ),
                                     ),
-                                    const SizedBox(height: 6),
-                                    Wrap(
-                                      spacing: 2,
-                                      children: [
-                                        for (var star = 1; star <= 5; star++)
-                                          IconButton(
-                                            tooltip: '$star',
-                                            constraints: const BoxConstraints(
-                                              minWidth: 48,
-                                              minHeight: 48,
-                                            ),
-                                            onPressed: (p.installDone &&
-                                                    p.exploreDone &&
-                                                    !limitReached)
-                                                ? () {
-                                                    HapticFeedback
-                                                        .selectionClick();
-                                                    setState(() {
-                                                      _rating = star;
-                                                      _errorText = null;
-                                                    });
-                                                  }
-                                                : null,
-                                            icon: Icon(
-                                              star <= _rating
-                                                  ? Icons.star_rounded
-                                                  : Icons.star_border_rounded,
-                                              size: 28,
-                                              color: star <= _rating
-                                                  ? c.statusWarn
-                                                  : c.textMuted,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 8),
-                                    TextField(
-                                      controller: _feedbackCtrl,
-                                      enabled: p.installDone &&
-                                          p.exploreDone &&
-                                          !limitReached,
-                                      minLines: 2,
-                                      maxLines: 3,
-                                      textInputAction: TextInputAction.done,
-                                      textCapitalization:
-                                          TextCapitalization.sentences,
-                                      onChanged: (_) =>
-                                          setState(() => _errorText = null),
-                                      decoration: InputDecoration(
-                                        filled: true,
-                                        fillColor: c.surfaceElevated,
-                                        labelText: context.t(
-                                          'discover.step3FeedbackLabel',
-                                        ),
-                                        hintText: context.t(
-                                          'discover.step3FeedbackHint',
-                                          {
-                                            'n':
-                                                '${AppEconomy.discoverMinFeedbackChars}',
-                                          },
-                                        ),
-                                        alignLabelWithHint: true,
-                                      ),
-                                    ),
                                     if (_errorText != null) ...[
                                       const SizedBox(height: 8),
                                       Text(
@@ -944,33 +872,29 @@ class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
                                       ),
                                     ],
                                     const SizedBox(height: 12),
+                                    OutlinedButton.icon(
+                                      onPressed: (p.installDone &&
+                                              p.exploreDone &&
+                                              !limitReached)
+                                          ? _handleRateOnPlayStore
+                                          : null,
+                                      icon: const Icon(
+                                        Icons.open_in_new_rounded,
+                                        size: 17,
+                                      ),
+                                      label: Text(
+                                        context.t('discover.step3RatePlayBtn'),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
                                     ActionButton(
                                       label: context.t('discover.step3Btn', {
                                         'n': '${item.rewardPoints}',
                                       }),
-                                      emerald: true,
                                       busy: _submitting,
                                       onPressed: canSubmitStep3
                                           ? _handleStep3Submit
                                           : null,
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Align(
-                                      alignment: Alignment.center,
-                                      child: TextButton(
-                                        onPressed: _handleOptionalPlayReview,
-                                        child: Text(
-                                          context.t(
-                                            'discover.step3PlayOptional',
-                                          ),
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: c.textSecondary,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ),
                                     ),
                                   ],
                                 ),
@@ -1044,20 +968,13 @@ class _TimelineStep extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: nodeBg,
                     border: Border.all(color: nodeBorder, width: 1.5),
-                    boxShadow: active
-                        ? [
-                            BoxShadow(
-                              color: c.accentSoft,
-                              spreadRadius: 4,
-                            ),
-                          ]
-                        : null,
                   ),
                   child: done
-                      ? const Icon(
-                          Icons.check_rounded,
+                      ? AnimatedCheckMark(
+                          checked: true,
+                          color: c.onAccent,
                           size: 16,
-                          color: Colors.white,
+                          strokeWidth: 2.2,
                         )
                       : Text(
                           '$number',
@@ -1111,7 +1028,7 @@ class _TimelineStep extends StatelessWidget {
   }
 }
 
-/// Adım 2 için prototipteki 44x44 dairesel ilerleme halkası.
+/// Adım 2 için akıcı 44x44 dairesel ilerleme halkası (`SmoothProgressRing`).
 class _ProgressRing44 extends StatelessWidget {
   const _ProgressRing44({
     required this.progress,
@@ -1126,76 +1043,28 @@ class _ProgressRing44 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return SizedBox(
-      width: 44,
-      height: 44,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CustomPaint(
-            size: const Size(44, 44),
-            painter: _RingPainter(
-              progress: progress,
-              trackColor: c.surfaceTrack,
-              fillColor: done ? c.statusSuccess : c.accent,
+    return SmoothProgressRing(
+      progress: progress,
+      activeColor: done ? c.statusSuccess : c.accent,
+      trackColor: c.surfaceTrack,
+      size: 44,
+      strokeWidth: 3.5,
+      child: done
+          ? AnimatedCheckMark(
+              checked: true,
+              color: c.statusSuccess,
+              size: 18,
+              strokeWidth: 2.4,
+            )
+          : AnimatedCounterText(
+              value: seconds,
+              suffix: 's',
+              style: kMono.copyWith(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: c.textPrimary,
+              ),
             ),
-          ),
-          Text(
-            '${seconds}s',
-            style: kMono.copyWith(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              color: done ? c.statusSuccess : c.textPrimary,
-            ),
-          ),
-        ],
-      ),
     );
   }
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter({
-    required this.progress,
-    required this.trackColor,
-    required this.fillColor,
-  });
-
-  final double progress;
-  final Color trackColor;
-  final Color fillColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const strokeWidth = 4.0;
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = (size.width - strokeWidth) / 2;
-
-    final trackPaint = Paint()
-      ..color = trackColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
-    canvas.drawCircle(center, radius, trackPaint);
-
-    if (progress > 0) {
-      final fillPaint = Paint()
-        ..color = fillColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeCap = StrokeCap.round;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        -math.pi / 2,
-        2 * math.pi * progress.clamp(0.0, 1.0),
-        false,
-        fillPaint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _RingPainter oldDelegate) =>
-      oldDelegate.progress != progress ||
-      oldDelegate.trackColor != trackColor ||
-      oldDelegate.fillColor != fillColor;
 }

@@ -27,6 +27,10 @@ class MainActivity : FlutterActivity() {
                     val pkg = call.argument<String>("packageName")?.trim().orEmpty()
                     result.success(launchInstalledApp(pkg))
                 }
+                "openPlayStoreListing" -> {
+                    val pkg = call.argument<String>("packageName")?.trim().orEmpty()
+                    result.success(openPlayStoreForPackage(pkg))
+                }
                 else -> result.notImplemented()
             }
         }
@@ -49,27 +53,53 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /// QUERY_ALL_PACKAGES izni eklemeden yüklü hedef uygulamayı başlatmayı dener.
-    /// Dönüş değerleri: "opened" | "not_visible_or_not_installed" | "error"
+    /// Doğrudan Play Store uygulamasında ilgili paket sayfasını açar (`market://details?id=...`);
+    /// Play Store yüklü değilse HTTPS Play Store bağlantısına düşer.
+    private fun openPlayStoreForPackage(pkg: String): Boolean {
+        if (pkg.isEmpty() || pkg.startsWith("com.example.")) {
+            return false
+        }
+        try {
+            val marketIntent = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("market://details?id=$pkg"),
+            ).apply {
+                setPackage("com.android.vending")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(marketIntent)
+            return true
+        } catch (_: ActivityNotFoundException) {
+            // Play Store uygulaması yoksa web sayfasına düş.
+        } catch (_: SecurityException) {
+            // Güvenlik kısıtı varsa web sayfasına düş.
+        } catch (_: Exception) {
+            // Beklenmeyen hata durumunda web sayfasına düş.
+        }
+        return openExternalUrl("https://play.google.com/store/apps/details?id=$pkg")
+    }
+
+    /// QUERY_ALL_PACKAGES izni EKLEMEDEN doğrudan launcher intent ile uygulamayı açmayı dener.
+    /// Kurulu değilse veya Android 11+ görünürlük kısıtı fırlatırsa Play Store sayfasına düşer.
+    /// Dönüş değerleri: "opened" | "opened_store" | "not_visible_or_not_installed" | "error"
     private fun launchInstalledApp(pkg: String): String {
         if (pkg.isEmpty() || pkg.startsWith("com.example.")) {
             return "not_visible_or_not_installed"
         }
-        return try {
-            val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
-            if (launchIntent != null) {
-                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                startActivity(launchIntent)
-                "opened"
-            } else {
-                "not_visible_or_not_installed"
+        try {
+            val directIntent = Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_LAUNCHER)
+                setPackage(pkg)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
+            startActivity(directIntent)
+            return "opened"
         } catch (_: ActivityNotFoundException) {
-            "not_visible_or_not_installed"
+            return if (openPlayStoreForPackage(pkg)) "opened_store" else "not_visible_or_not_installed"
         } catch (_: SecurityException) {
-            "not_visible_or_not_installed"
+            return if (openPlayStoreForPackage(pkg)) "opened_store" else "not_visible_or_not_installed"
         } catch (_: Exception) {
-            "error"
+            return if (openPlayStoreForPackage(pkg)) "opened_store" else "error"
         }
     }
 }

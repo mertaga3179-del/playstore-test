@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -86,7 +84,6 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
-    final c = AppColors.of(context);
 
     // Minimum sürüm altındaysa zorunlu güncelleme ekranı gösterilir.
     final vConfig = app.versionConfig;
@@ -97,89 +94,53 @@ class _HomeShellState extends State<HomeShell> {
     _maybePromptPushPermission();
 
     return Scaffold(
-      extendBody: true,
-      body: Stack(
-        children: [
-          // Prototipteki üst-sağ yumuşak indigo ortam parıltısı (`.app-ambient`)
-          Positioned(
-            top: -110,
-            right: -70,
-            child: IgnorePointer(
-              child: Container(
-                width: 260,
-                height: 260,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      c.accent.withValues(alpha: c.isDark ? 0.14 : 0.09),
-                      Colors.transparent,
-                    ],
-                    stops: const [0.0, 0.72],
-                  ),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _SharedTopBar(
+              title: context.t(_titleKeys[app.tab]),
+              points: app.wallet.available,
+              unreadCount: app.unreadNotificationCount,
+              hasAlert: app.hasPendingAlert || app.unreadNotificationCount > 0,
+              onBellTap: () => _openNotifications(context),
+              onPointsTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const HowItWorksScreen(),
                 ),
               ),
             ),
-          ),
-          SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                _SharedTopBar(
-                  title: context.t(_titleKeys[app.tab]),
-                  points: app.wallet.available,
-                  unreadCount: app.unreadNotificationCount,
-                  hasAlert: app.hasPendingAlert || app.unreadNotificationCount > 0,
-                  onBellTap: () => _openNotifications(context),
-                  onPointsTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const HowItWorksScreen(),
-                    ),
-                  ),
-                ),
-                if (vConfig != null &&
-                    app.versionStatus == AppVersionStatus.optionalUpdate &&
-                    !app.updateBannerDismissed)
-                  OptionalUpdateBanner(
-                    config: vConfig,
-                    onUpdate: () => app.handleNotificationRoute('update'),
-                    onDismiss: app.dismissUpdateBanner,
-                  ),
-                Expanded(
-                  child: IndexedStack(
-                    index: app.tab,
-                    children: const [
-                      DiscoverScreen(),
-                      GroupsScreen(),
-                      MyAppsScreen(),
-                      ProfileScreen(),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Prototipteki buzlu cam (`BackdropFilter`) yüzen 4 sekmeli alt navigasyon
-          Positioned(
-            left: 12,
-            right: 12,
-            bottom: 0,
-            child: SafeArea(
-              top: false,
-              minimum: const EdgeInsets.only(bottom: 10),
-              child: _FrostedBottomNav(
-                currentIndex: app.tab,
-                labels: [
-                  context.t('nav.discover'),
-                  context.t('nav.groups'),
-                  context.t('nav.myApps'),
-                  context.t('nav.profile'),
+            if (vConfig != null &&
+                app.versionStatus == AppVersionStatus.optionalUpdate &&
+                !app.updateBannerDismissed)
+              OptionalUpdateBanner(
+                config: vConfig,
+                onUpdate: () => app.handleNotificationRoute('update'),
+                onDismiss: app.dismissUpdateBanner,
+              ),
+            Expanded(
+              child: IndexedStack(
+                index: app.tab,
+                children: const [
+                  DiscoverScreen(),
+                  GroupsScreen(),
+                  MyAppsScreen(),
+                  ProfileScreen(),
                 ],
-                onSelect: (idx) => _selectTab(context, idx),
               ),
             ),
-          ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: _MinimalBottomNav(
+        currentIndex: app.tab,
+        labels: [
+          context.t('nav.discover'),
+          context.t('nav.groups'),
+          context.t('nav.myApps'),
+          context.t('nav.profile'),
         ],
+        onSelect: (idx) => _selectTab(context, idx),
       ),
     );
   }
@@ -321,8 +282,8 @@ class _SharedTopBar extends StatelessWidget {
   }
 }
 
-class _FrostedBottomNav extends StatelessWidget {
-  const _FrostedBottomNav({
+class _MinimalBottomNav extends StatelessWidget {
+  const _MinimalBottomNav({
     required this.currentIndex,
     required this.labels,
     required this.onSelect,
@@ -349,76 +310,55 @@ class _FrostedBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final navRadius = BorderRadius.circular(AppTheme.navRadius);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: navRadius,
-        boxShadow: [
-          BoxShadow(
-            color: c.isDark
-                ? const Color(0x8C000000)
-                : const Color(0x1F0F172A),
-            blurRadius: 34,
-            spreadRadius: -10,
-            offset: const Offset(0, 14),
-          ),
-        ],
+        color: c.surfaceCard,
+        border: Border(top: BorderSide(color: c.borderSubtle, width: 1)),
       ),
-      child: ClipRRect(
-        borderRadius: navRadius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: c.navBg,
-              borderRadius: navRadius,
-              border: Border.all(color: c.navBorder, width: 1),
-            ),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final itemWidth = constraints.maxWidth / 4;
-                return Stack(
-                  children: [
-                    // Kayan aktif sekme kapsülü (`.nav-indicator`)
-                    AnimatedPositioned(
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOutCubic,
-                      left: itemWidth * currentIndex,
-                      top: 0,
-                      bottom: 0,
-                      width: itemWidth,
-                      child: IgnorePointer(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: c.accentSoft,
-                            borderRadius: BorderRadius.circular(
-                              AppTheme.navIndicatorRadius,
-                            ),
-                            border: Border.all(color: c.accentBorder, width: 1),
-                          ),
-                        ),
+      child: SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final itemWidth = constraints.maxWidth / 4;
+            const indicatorWidth = 28.0;
+            final leftOffset =
+                itemWidth * currentIndex + (itemWidth - indicatorWidth) / 2;
+            return Stack(
+              children: [
+                AnimatedPositioned(
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  left: leftOffset,
+                  top: 0,
+                  child: Container(
+                    width: indicatorWidth,
+                    height: 2.5,
+                    decoration: BoxDecoration(
+                      color: c.accent,
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(999),
                       ),
                     ),
-                    Row(
-                      children: [
-                        for (var i = 0; i < 4; i++)
-                          _NavTabItem(
-                            icon: i == currentIndex
-                                ? _activeIcons[i]
-                                : _icons[i],
-                            label: labels[i],
-                            selected: i == currentIndex,
-                            onTap: () => onSelect(i),
-                          ),
-                      ],
-                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    for (var i = 0; i < 4; i++)
+                      _NavTabItem(
+                        icon: i == currentIndex ? _activeIcons[i] : _icons[i],
+                        label: labels[i],
+                        selected: i == currentIndex,
+                        onTap: () => onSelect(i),
+                      ),
                   ],
-                );
-              },
-            ),
-          ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -441,7 +381,7 @@ class _NavTabItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final fg = selected ? c.accent : c.textSecondary;
+    final fg = selected ? c.textPrimary : c.textSecondary;
 
     return Expanded(
       child: Semantics(
@@ -450,16 +390,15 @@ class _NavTabItem extends StatelessWidget {
         label: label,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppTheme.navIndicatorRadius),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 50),
+            constraints: const BoxConstraints(minHeight: 56),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, size: 21, color: fg),
+                  Icon(icon, size: 22, color: fg),
                   const SizedBox(height: 3),
                   Text(
                     label,
@@ -467,7 +406,7 @@ class _NavTabItem extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 10.5,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                       color: fg,
                     ),
                   ),

@@ -519,6 +519,18 @@ class SupabaseRepository implements Repository {
   }
 
   @override
+  Future<void> deleteNotification(String notificationId) async {
+    // `public.notifications` RLS politikası istemci DELETE yetkisini kasıtlı kapatır;
+    // sunucuda okundu işaretlenir ve AppState yerel gizleme (soft-hide) uygular.
+    await markNotificationRead(notificationId);
+  }
+
+  @override
+  Future<void> clearAllNotifications() async {
+    await markAllNotificationsRead();
+  }
+
+  @override
   Future<NotificationPreferences> fetchNotificationPreferences() async {
     final uid = _uid;
     if (uid == null) return const NotificationPreferences();

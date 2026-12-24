@@ -5,6 +5,7 @@ import '../../core/app_scope.dart';
 import '../../core/economy/app_economy.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_icon_badge.dart';
+import '../../core/widgets/motion_widgets.dart';
 import '../../core/widgets/state_views.dart';
 import '../../models/models.dart';
 import '../checkin/checkin_screen.dart';
@@ -239,22 +240,24 @@ class _GroupsScreenState extends State<GroupsScreen> {
             ],
         ] else ...[
           for (var i = 0; i < allGroups.length; i++) ...[
-            if (allGroups[i].isOpen)
-              _OpenGroupCard(
-                group: allGroups[i],
-                terms: terms,
-                hasEnoughPoints: hasEnoughPoints,
-                onOpenDetail: () => _openGroupDetail(allGroups[i]),
-                onJoin: () => _openJoinFlow(allGroups[i]),
-                onGoDiscover: () => app.goTab(0),
-                onViewMine: () => _setTab(_GroupsTab.mine),
-              )
-            else
-              _ActiveFullGroupCard(
-                group: allGroups[i],
-                terms: terms,
-                onOpenDetail: () => _openGroupDetail(allGroups[i]),
-              ),
+            StaggeredEntrance(
+              index: i,
+              child: allGroups[i].isOpen
+                  ? _OpenGroupCard(
+                      group: allGroups[i],
+                      terms: terms,
+                      hasEnoughPoints: hasEnoughPoints,
+                      onOpenDetail: () => _openGroupDetail(allGroups[i]),
+                      onJoin: () => _openJoinFlow(allGroups[i]),
+                      onGoDiscover: () => app.goTab(0),
+                      onViewMine: () => _setTab(_GroupsTab.mine),
+                    )
+                  : _ActiveFullGroupCard(
+                      group: allGroups[i],
+                      terms: terms,
+                      onOpenDetail: () => _openGroupDetail(allGroups[i]),
+                    ),
+            ),
             const SizedBox(height: 12),
           ],
 

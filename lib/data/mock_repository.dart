@@ -6,15 +6,17 @@ import 'repository.dart';
 
 /// Bellekte çalışan sahte veri kaynağı (Aşama 1).
 class MockRepository implements Repository {
-  MockRepository({required this.clock, this.versionConfig})
-      : engine = EscrowEngine(clock) {
+  MockRepository({
+    required this.clock,
+    this.versionConfig,
+    List<AppNotificationItem>? initialNotifications,
+  }) : engine = EscrowEngine(clock) {
     _pool.addAll(_seedPool());
     _discover.addAll(_seedDiscoverItems());
-    final own = _seedOwn();
-    _mine.add(own);
-    _testers[own.id] = _seedTesters(own.reward);
     _groups.addAll(_seedGroups(_pool));
-    _notifications.addAll(_seedNotifications());
+    if (initialNotifications != null) {
+      _notifications.addAll(initialNotifications);
+    }
   }
 
   @override
@@ -180,12 +182,10 @@ class MockRepository implements Repository {
       ..addAll(_seedDiscoverItems());
     _mine.clear();
     _testers.clear();
+    _notifications.clear();
     _groups
       ..clear()
       ..addAll(_seedGroups(_pool));
-    final own = _seedOwn();
-    _mine.add(own);
-    _testers[own.id] = _seedTesters(own.reward);
     _wallet = Wallet();
   }
 
@@ -390,86 +390,6 @@ class MockRepository implements Repository {
     );
   }
 
-  static Listing _seedOwn() => Listing(
-        id: 'own-1',
-        name: 'Not Defteri Lite',
-        developer: 'Deniz Kaya',
-        description: const {
-          'tr': 'Hızlı not alma uygulaması.',
-          'en': 'Quick note-taking app.',
-        },
-        categoryKey: 'cat.productivity',
-        reward: AppEconomy.groupEntryTotalPoints,
-        verificationMode: VerificationMode.screenshotOcr,
-        filledSlots: 12,
-        totalSlots: AppEconomy.groupTotalSeats,
-        sizeMb: 10.2,
-        groupUrl: 'https://groups.google.com/g/notdefterilite-beta',
-        playUrl: 'https://play.google.com/apps/testing/com.example.notdefterilite',
-        isOwn: true,
-        publishMode: ListingPublishMode.group,
-        groupDay: 6,
-      );
-
-  List<Tester> _seedTesters(int reward) {
-    final feedbackSamples = <int, String>{
-      0: 'Ana sayfa hızlı açılıyor, not ekleme akışı sorunsuz.',
-      1: 'Koyu temada başlık kontrastı gayet net görünüyor.',
-      3: 'Bildirim izni sorulduktan sonra liste biraz geç yenilendi.',
-      6: 'Arama kutusu ve kategori filtreleri akıcı çalışıyor.',
-      11: 'İlk 6 günlük kontroller sorunsuz ilerledi, çökme yaşanmadı.',
-    };
-    final out = <Tester>[];
-    final now = clock.now();
-    for (var i = 0; i < AppEconomy.groupActiveSeats; i++) {
-      final participantId = 'participant-${i + 1}';
-      var status = TesterStatus.active;
-      var flagged = false;
-      String? reason;
-      VerificationDecision? decision = VerificationDecision.passed;
-      String? dHash;
-      int? pendingCp;
-      EscrowSession? session;
-      // Grup Gün 6/14 aşamasında: hiçbir katılımcı 6/14 değerini aşmaz.
-      var days = (i % 3 == 0) ? 5 : 6;
-      var crash = i == 3 ? CrashReport.freeze : CrashReport.none;
-      if (i == 3 || i == 7) {
-        status = TesterStatus.delayed;
-        decision = VerificationDecision.passed;
-        days = 4;
-      }
-      if (i == 10) {
-        status = TesterStatus.eliminated;
-        days = 3;
-      }
-      if (i == 5 || i == 8) {
-        flagged = true;
-        reason = i == 5
-            ? VerificationReasonCode.ocrLowText.l10nKey
-            : VerificationReasonCode.nearDuplicateImage.l10nKey;
-        decision = VerificationDecision.suspicious;
-        dHash = i == 5 ? '8f4c2a91e0b73d52' : '4a91c30f7b2e6d18';
-        pendingCp = 4;
-        days = 4;
-        session = _seedPendingSession(participantId, reward, now, pendingCp);
-      }
-      out.add(Tester(
-        id: participantId,
-        status: status,
-        flagged: flagged,
-        flagReasonKey: reason,
-        verificationDecision: decision,
-        dHash: dHash,
-        pendingCheckpoint: pendingCp,
-        escrowSession: session,
-        completedDays: days,
-        feedbackNote: feedbackSamples[i],
-        crashNote: crash,
-      ));
-    }
-    return out;
-  }
-
   static List<BetaGroup> _seedGroups(List<Listing> pool) {
     final openMembers = <GroupMemberApp>[
       for (final i in [0, 1, 3, 4, 5])
@@ -529,35 +449,6 @@ class MockRepository implements Repository {
     ];
   }
 
-  EscrowSession _seedPendingSession(
-      String id, int reward, DateTime now, int cp) {
-    final slices = EscrowEngine.distribute(reward);
-    final joinedAt = now.subtract(Duration(days: cp - 1, hours: 2));
-    final s = EscrowSession(
-      id: id,
-      reward: reward,
-      joinedAt: joinedAt,
-      slices: slices,
-    )
-      ..evaluatedAt = now
-      ..state = EscrowState.activeWait
-      ..released = slices[1]!
-      ..lockedRemaining = reward - slices[1]!;
-    s.submissions[1] = Submission(
-      checkpoint: 1,
-      submittedAt: joinedAt.add(const Duration(hours: 1)),
-      points: slices[1]!,
-      status: SubmissionStatus.approved,
-    );
-    s.submissions[cp] = Submission(
-      checkpoint: cp,
-      submittedAt: now.subtract(const Duration(hours: 2)),
-      points: slices[cp]!,
-      status: SubmissionStatus.pendingReview,
-    );
-    return s;
-  }
-
   @override
   Future<List<AppNotificationItem>> fetchNotifications() async =>
       List.of(_notifications);
@@ -581,6 +472,16 @@ class MockRepository implements Repository {
   }
 
   @override
+  Future<void> deleteNotification(String notificationId) async {
+    _notifications.removeWhere((n) => n.id == notificationId);
+  }
+
+  @override
+  Future<void> clearAllNotifications() async {
+    _notifications.clear();
+  }
+
+  @override
   Future<NotificationPreferences> fetchNotificationPreferences() async =>
       _notificationPrefs;
 
@@ -601,40 +502,4 @@ class MockRepository implements Repository {
 
   @override
   Future<AppVersionConfig?> fetchAppVersionConfig() async => versionConfig;
-
-  List<AppNotificationItem> _seedNotifications() {
-    final now = clock.now();
-    return [
-      AppNotificationItem(
-        id: 'demo-n1',
-        channel: NotificationChannel.group,
-        title: 'Grup #01 katılımcı bekliyor',
-        body:
-            '5/16 geliştirici katıldı. 16 kişi tamamlandığında 14 günlük kapalı beta başlar.',
-        route: 'groups',
-        createdAt: now.subtract(const Duration(minutes: 35)),
-        isRead: false,
-      ),
-      AppNotificationItem(
-        id: 'demo-n2',
-        channel: NotificationChannel.campaign,
-        title: 'Keşfet günlük limitin hazır',
-        body:
-            'Bugün en fazla ${AppEconomy.discoverDailyLimit} uygulamayı deneyerek +${AppEconomy.discoverRewardPoints} Puan kazanabilirsin.',
-        route: 'discover',
-        createdAt: now.subtract(const Duration(hours: 3)),
-        isRead: false,
-      ),
-      AppNotificationItem(
-        id: 'demo-n3',
-        channel: NotificationChannel.update,
-        title: 'BetaKilit v0.1.0 hazır',
-        body:
-            'Yeni bildirim kutusu, 3 kanal tercihi ve geliştirilmiş 30 sn süre ölçümü eklendi.',
-        route: 'my_apps',
-        createdAt: now.subtract(const Duration(days: 1)),
-        isRead: true,
-      ),
-    ];
-  }
 }

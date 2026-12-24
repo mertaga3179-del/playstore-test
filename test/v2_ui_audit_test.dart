@@ -215,6 +215,8 @@ void main() {
           .setMockMethodCallHandler(SystemChannels.platform, null));
 
       final state = await _buildAuditState(signedIn: true, dark: true);
+
+      // Veri yokken sahte rapor göstermez; temiz boş durum gösterir.
       await tester.pumpWidget(
         AppScope(
           state: state,
@@ -223,6 +225,47 @@ void main() {
             darkTheme: AppTheme.dark(),
             themeMode: state.themeMode,
             home: const QaReportsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Testçiler geri bildirim gönderdikçe gerçek veriler burada toplanır.',
+        ),
+        findsOneWidget,
+      );
+
+      // Gerçek uygulama eklendiğinde QA Raporu kopyalanabilir.
+      final realListing = Listing(
+        id: 'qa-real-1',
+        name: 'Kendi Uygulamam',
+        developer: 'Audit Developer',
+        description: const {'tr': 'Açıklama', 'en': 'Description'},
+        categoryKey: 'cat.tools',
+        reward: AppEconomy.groupEntryTotalPoints,
+        verificationMode: VerificationMode.screenshotOcr,
+        filledSlots: 1,
+        totalSlots: AppEconomy.groupTotalSeats,
+        sizeMb: 11,
+        groupUrl: 'https://groups.google.com/g/real',
+        playUrl: 'https://play.google.com/store/apps/details?id=com.audit.real',
+        isOwn: true,
+        publishMode: ListingPublishMode.group,
+      );
+      await state.addMyListing(realListing);
+
+      await tester.pumpWidget(
+        AppScope(
+          state: state,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: state.themeMode,
+            home: QaReportsScreen(
+              key: const ValueKey('qa-filled'),
+              initialListingId: realListing.id,
+            ),
           ),
         ),
       );
@@ -240,7 +283,7 @@ void main() {
 
       expect(copiedClipboard, isNotNull);
       expect(copiedClipboard, contains('Kapalı Beta Test Özeti'));
-      expect(copiedClipboard, contains('Not Defteri Lite'));
+      expect(copiedClipboard, contains('Kendi Uygulamam'));
       expect(copiedClipboard, isNot(contains('G1, G4, G7, G11, G14')));
       expect(tester.takeException(), isNull);
     });
@@ -354,7 +397,23 @@ void main() {
         () async {
       final state = await _buildAuditState(signedIn: true, dark: true);
       final group = state.groups.firstWhere((g) => g.isOpen);
-      final myApp = state.myListings.first;
+      final myApp = Listing(
+        id: 'audit-group-app',
+        name: 'Audit Kapalı Beta',
+        developer: 'Audit Developer',
+        description: const {'tr': 'Test', 'en': 'Test'},
+        categoryKey: 'cat.tools',
+        reward: AppEconomy.groupEntryTotalPoints,
+        verificationMode: VerificationMode.screenshotOcr,
+        filledSlots: 0,
+        totalSlots: AppEconomy.groupTotalSeats,
+        sizeMb: 12,
+        groupUrl: 'https://groups.google.com/g/audit',
+        playUrl: 'https://play.google.com/store/apps/details?id=com.audit.beta',
+        isOwn: true,
+        publishMode: ListingPublishMode.group,
+      );
+      await state.addMyListing(myApp);
 
       // Başlangıç bakiyesi 0 iken gruba katılamaz.
       expect(state.wallet.available, AppEconomy.startingPoints);

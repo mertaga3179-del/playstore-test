@@ -214,7 +214,7 @@ void main() {
       final item = ctx.state.discoverItems.first;
 
       final status = await ctx.state.openDiscoverApp(item);
-      expect(status, AppLaunchStatus.notVisibleOrNotInstalled);
+      expect(status, AppLaunchStatus.openedStore);
       expect(ctx.launcher.launchedPackages, contains(item.packageId));
       expect(ctx.launcher.openedUrls, contains(item.playStoreUrl));
     });
@@ -360,36 +360,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(ctx.state.progressForDiscover(item.id).exploreDone, isTrue);
-      expect(find.text('Tamamlandı (32 sn)'), findsWidgets);
+      expect(find.text('Tamamlandı (32/30 sn)'), findsWidgets);
 
-      // Klavye yüksekliği simülasyonu + 5 yıldız + geri bildirim -> sıfır taşma
-      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
-      await tester.pumpAndSettle();
-
-      final star5 = find.byTooltip('5');
+      // Adım 3: Uygulama içi yıldız / metin kutusu kaldırıldı; Play Store'da Değerlendir + Tamamla
+      expect(find.byType(TextField), findsNothing);
+      final rateBtn = find.text("Play Store'da Değerlendir");
       await tester.scrollUntilVisible(
-        star5,
+        rateBtn,
         200,
         scrollable: find.byType(Scrollable).last,
       );
-      await tester.tap(star5);
-      await tester.pumpAndSettle();
-
-      final feedbackField = find.byType(TextField);
-      await tester.scrollUntilVisible(
-        feedbackField,
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.enterText(
-        feedbackField,
-        'Arayüz hızlı ve gezinmesi oldukça sade.',
-      );
-      await tester.pumpAndSettle();
+      expect(rateBtn, findsOneWidget);
       expect(tester.takeException(), isNull);
-
-      tester.view.viewInsets = FakeViewPadding.zero;
-      await tester.pumpAndSettle();
 
       final claimBtn = find.text(
         'Tamamla ve +${AppEconomy.discoverRewardPoints} Puan Al',

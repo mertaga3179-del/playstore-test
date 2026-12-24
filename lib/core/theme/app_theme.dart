@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/motion_widgets.dart';
+
 /// Sayı hizalaması için `tabularFigures` içeren stil.
 const TextStyle kMono = TextStyle(
   fontFamily: 'monospace',
@@ -7,9 +9,8 @@ const TextStyle kMono = TextStyle(
   fontFeatures: [FontFeature.tabularFigures()],
 );
 
-/// BetaKilit tasarım sistemi renk tokenları (`design_ref/betakilit_prototype.html` · `DESIGN.md`).
-/// Koyu tema: **Koyu Arduvaz** (`#090C14` zemin, `#121723` kart, `#6366F1` indigo vurgu, `#10B981` zümrüt).
-/// Açık tema: **Açık Seramik** (`#F2F5FA` zemin, `#FFFFFF` kart, `#4F46E5` indigo vurgu, `#059669` zümrüt).
+/// BetaKilit tasarım sistemi renk tokenları (`DESIGN.md` — Obsidyen Grafit & Sıcak Seramik).
+/// Mavi/mor/indigo veya neon parlama içermez; yüksek kontrastlı nötr yüzeyler + ölçülü yeşil vurgu (`#2FB36D`).
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
     required this.scaffold,
@@ -98,101 +99,89 @@ class AppColors extends ThemeExtension<AppColors> {
   Color get amberFill => warnSoft;
 
   List<BoxShadow> get cardShadows => isDark
-      ? [
-          BoxShadow(
-            color: cardShadowColor,
-            blurRadius: 30,
-            spreadRadius: -12,
-            offset: const Offset(0, 10),
-          ),
-        ]
+      ? const []
       : [
           BoxShadow(
             color: cardShadowColor,
-            blurRadius: 24,
-            spreadRadius: -10,
-            offset: const Offset(0, 8),
-          ),
-          const BoxShadow(
-            color: Color(0x0A0F172A),
-            blurRadius: 2,
-            offset: Offset(0, 1),
+            blurRadius: 12,
+            spreadRadius: -4,
+            offset: const Offset(0, 4),
           ),
         ];
 
-  /// Koyu Arduvaz — `betakilit_prototype.html` `:root` değişkenlerinden birebir.
+  /// Obsidyen Grafit — mavi/mor tonsuz koyu tema (`DESIGN.md`).
   static const darkTokens = AppColors(
-    scaffold: Color(0xFF090C14),
-    splashBg: Color(0xFF070A12),
-    surfaceCard: Color(0xFF121723),
-    surfaceElevated: Color(0xFF1B2233),
-    surfaceTrack: Color(0xFF222B40),
-    surfaceOpaque: Color(0xFF141A28),
-    borderSubtle: Color(0x14FFFFFF), // rgba(255,255,255,0.08)
-    borderStrong: Color(0x24FFFFFF), // rgba(255,255,255,0.14)
-    specular: Color(0x1FFFFFFF), // rgba(255,255,255,0.12)
-    accent: Color(0xFF6366F1),
-    onAccent: Color(0xFFFFFFFF),
-    accentSoft: Color(0x266366F1), // rgba(99,102,241,0.15)
-    accentBorder: Color(0x596366F1), // rgba(99,102,241,0.35)
-    accentGlow: Color(0x526366F1), // rgba(99,102,241,0.32)
-    statusSuccess: Color(0xFF10B981),
-    successSoft: Color(0x2610B981), // rgba(16,185,129,0.15)
-    successBorder: Color(0x5210B981), // rgba(16,185,129,0.32)
-    statusWarn: Color(0xFFF59E0B),
-    warnSoft: Color(0x24F59E0B), // rgba(245,158,11,0.14)
-    warnBorder: Color(0x52F59E0B), // rgba(245,158,11,0.32)
-    statusError: Color(0xFFF43F5E),
-    errorSoft: Color(0x24F43F5E), // rgba(244,63,94,0.14)
-    errorBorder: Color(0x4DF43F5E), // rgba(244,63,94,0.30)
-    textPrimary: Color(0xFFF8FAFC),
-    textBody: Color(0xFFCBD5E1),
-    textSecondary: Color(0xFF8B97AD),
-    textMuted: Color(0xFF64748B),
-    navBg: Color(0xD10F1420), // rgba(15,20,32,0.82)
-    navBorder: Color(0x24FFFFFF),
-    heroGradStart: Color(0xFF1E1B4B),
-    heroGradMid: Color(0xFF151C32),
-    heroGradEnd: Color(0xFF0F172A),
-    cardShadowColor: Color(0x8C000000),
+    scaffold: Color(0xFF0E0E10),
+    splashBg: Color(0xFF0E0E10),
+    surfaceCard: Color(0xFF16161A),
+    surfaceElevated: Color(0xFF1F1F24),
+    surfaceTrack: Color(0xFF26262C),
+    surfaceOpaque: Color(0xFF16161A),
+    borderSubtle: Color(0xFF29292F),
+    borderStrong: Color(0xFF383842),
+    specular: Color(0x0DFFFFFF),
+    accent: Color(0xFF2FB36D),
+    onAccent: Color(0xFF0E0E10),
+    accentSoft: Color(0x1F2FB36D),
+    accentBorder: Color(0x472FB36D),
+    accentGlow: Color(0x00000000),
+    statusSuccess: Color(0xFF2FB36D),
+    successSoft: Color(0x1F2FB36D),
+    successBorder: Color(0x472FB36D),
+    statusWarn: Color(0xFFE09F3E),
+    warnSoft: Color(0x1FE09F3E),
+    warnBorder: Color(0x47E09F3E),
+    statusError: Color(0xFFE5484D),
+    errorSoft: Color(0x1FE5484D),
+    errorBorder: Color(0x47E5484D),
+    textPrimary: Color(0xFFF5F5F7),
+    textBody: Color(0xFFD1D1D6),
+    textSecondary: Color(0xFF98989F),
+    textMuted: Color(0xFF63636A),
+    navBg: Color(0xF516161A),
+    navBorder: Color(0xFF29292F),
+    heroGradStart: Color(0xFF16161A),
+    heroGradMid: Color(0xFF16161A),
+    heroGradEnd: Color(0xFF16161A),
+    cardShadowColor: Color(0x00000000),
     isDark: true,
   );
 
-  /// Açık Seramik — `betakilit_prototype.html` `[data-theme="light"]` değişkenlerinden birebir.
+  /// Sıcak Seramik — doğal açık tema (`DESIGN.md`).
   static const lightTokens = AppColors(
-    scaffold: Color(0xFFF2F5FA),
-    splashBg: Color(0xFF070A12),
+    scaffold: Color(0xFFF6F6F7),
+    splashBg: Color(0xFFF6F6F7),
     surfaceCard: Color(0xFFFFFFFF),
-    surfaceElevated: Color(0xFFF1F5F9),
-    surfaceTrack: Color(0xFFE2E8F0),
+    surfaceElevated: Color(0xFFEFEFF2),
+    surfaceTrack: Color(0xFFE6E6EA),
     surfaceOpaque: Color(0xFFFFFFFF),
-    borderSubtle: Color(0xFFE2E8F0),
-    borderStrong: Color(0xFFCBD5E1),
-    specular: Color(0xE6FFFFFF),
-    accent: Color(0xFF4F46E5),
+    borderSubtle: Color(0xFFE6E6EA),
+    borderStrong: Color(0xFFD2D2DA),
+    specular: Color(0xFFFFFFFF),
+    accent: Color(0xFF1F9D5B),
     onAccent: Color(0xFFFFFFFF),
-    accentSoft: Color(0x1A4F46E5), // rgba(79,70,229,0.10)
-    accentBorder: Color(0x404F46E5), // rgba(79,70,229,0.25)
-    accentGlow: Color(0x3D4F46E5), // rgba(79,70,229,0.24)
-    statusSuccess: Color(0xFF059669),
-    successSoft: Color(0x1A059669), // rgba(5,150,105,0.10)
-    successBorder: Color(0x3D059669), // rgba(5,150,105,0.24)
-    statusWarn: Color(0xFFD97706),
-    warnSoft: Color(0x1AD97706), // rgba(217,119,6,0.10)
-    warnBorder: Color(0x3DD97706), // rgba(217,119,6,0.24)
-    statusError: Color(0xFFE11D48),
-    errorSoft: Color(0x17E11D48), // rgba(225,29,72,0.09)
-    errorBorder: Color(0x38E11D48), // rgba(225,29,72,0.22)
-    textPrimary: Color(0xFF0F172A),
-    textBody: Color(0xFF334155),
-    textSecondary: Color(0xFF64748B),
-    textMuted: Color(0xFF94A3B8),
-    navBg: Color(0xDBFFFFFF), // rgba(255,255,255,0.86)
-    navBorder: Color(0xFFCBD5E1),
-    heroGradStart: Color(0xFF4338CA),
-    heroGradMid: Color(0xFF3730A3),
-    heroGradEnd: Color(0xFF1E1B4B),
-    cardShadowColor: Color(0x140F172A),
+    accentSoft: Color(0x1A1F9D5B),
+    accentBorder: Color(0x401F9D5B),
+    accentGlow: Color(0x00000000),
+    statusSuccess: Color(0xFF1F9D5B),
+    successSoft: Color(0x1A1F9D5B),
+    successBorder: Color(0x401F9D5B),
+    statusWarn: Color(0xFFC88524),
+    warnSoft: Color(0x1AC88524),
+    warnBorder: Color(0x40C88524),
+    statusError: Color(0xFFD9383D),
+    errorSoft: Color(0x17D9383D),
+    errorBorder: Color(0x3DD9383D),
+    textPrimary: Color(0xFF111113),
+    textBody: Color(0xFF2C2C32),
+    textSecondary: Color(0xFF63636A),
+    textMuted: Color(0xFF8E8E96),
+    navBg: Color(0xF5FFFFFF),
+    navBorder: Color(0xFFE6E6EA),
+    heroGradStart: Color(0xFFFFFFFF),
+    heroGradMid: Color(0xFFFFFFFF),
+    heroGradEnd: Color(0xFFFFFFFF),
+    cardShadowColor: Color(0x12000000),
     isDark: false,
   );
 
@@ -324,29 +313,29 @@ class AppColors extends ThemeExtension<AppColors> {
 class AppTheme {
   AppTheme._();
 
-  static const double cardRadius = 20.0;
-  static const double heroCardRadius = 22.0;
-  static const double appCardRadius = 18.0;
-  static const double controlRadius = 14.0;
-  static const double inputRadius = 15.0;
-  static const double sheetRadius = 28.0;
-  static const double navRadius = 22.0;
-  static const double navIndicatorRadius = 16.0;
+  static const double cardRadius = 14.0;
+  static const double heroCardRadius = 14.0;
+  static const double appCardRadius = 14.0;
+  static const double controlRadius = 12.0;
+  static const double inputRadius = 12.0;
+  static const double sheetRadius = 20.0;
+  static const double navRadius = 16.0;
+  static const double navIndicatorRadius = 12.0;
 
   static ThemeData dark() => _build(
         AppColors.darkTokens,
         const ColorScheme(
           brightness: Brightness.dark,
-          primary: Color(0xFF6366F1),
-          onPrimary: Color(0xFFFFFFFF),
-          secondary: Color(0xFF10B981),
-          onSecondary: Color(0xFFFFFFFF),
-          error: Color(0xFFF43F5E),
+          primary: Color(0xFFF5F5F7),
+          onPrimary: Color(0xFF0E0E10),
+          secondary: Color(0xFF2FB36D),
+          onSecondary: Color(0xFF0E0E10),
+          error: Color(0xFFE5484D),
           onError: Color(0xFFFFFFFF),
-          surface: Color(0xFF121723),
-          onSurface: Color(0xFFF8FAFC),
-          outline: Color(0x24FFFFFF),
-          surfaceContainerHighest: Color(0xFF1B2233),
+          surface: Color(0xFF16161A),
+          onSurface: Color(0xFFF5F5F7),
+          outline: Color(0xFF29292F),
+          surfaceContainerHighest: Color(0xFF1F1F24),
         ),
       );
 
@@ -354,16 +343,16 @@ class AppTheme {
         AppColors.lightTokens,
         const ColorScheme(
           brightness: Brightness.light,
-          primary: Color(0xFF4F46E5),
+          primary: Color(0xFF111113),
           onPrimary: Color(0xFFFFFFFF),
-          secondary: Color(0xFF059669),
+          secondary: Color(0xFF1F9D5B),
           onSecondary: Color(0xFFFFFFFF),
-          error: Color(0xFFE11D48),
+          error: Color(0xFFD9383D),
           onError: Color(0xFFFFFFFF),
           surface: Color(0xFFFFFFFF),
-          onSurface: Color(0xFF0F172A),
-          outline: Color(0xFFE2E8F0),
-          surfaceContainerHighest: Color(0xFFF1F5F9),
+          onSurface: Color(0xFF111113),
+          outline: Color(0xFFE6E6EA),
+          surfaceContainerHighest: Color(0xFFEFEFF2),
         ),
       );
 
@@ -771,44 +760,25 @@ class ActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final enabled = !busy && onPressed != null;
-    final colors = emerald
-        ? const [Color(0xFF10B981), Color(0xFF059669)]
-        : const [Color(0xFF6366F1), Color(0xFF4F46E5)];
-    final glowColor =
-        emerald ? const Color(0x6610B981) : c.accentGlow;
+    final bg = !enabled
+        ? c.surfaceElevated
+        : (c.isDark ? const Color(0xFFF5F5F7) : const Color(0xFF111113));
+    final fg = !enabled
+        ? c.textMuted
+        : (c.isDark ? const Color(0xFF0E0E10) : const Color(0xFFFFFFFF));
 
-    return Opacity(
-      opacity: enabled ? 1.0 : 0.45,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-          gradient: enabled
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: colors,
-                )
-              : null,
-          color: enabled ? null : c.surfaceElevated,
-          border: enabled
-              ? Border.all(color: const Color(0x38FFFFFF), width: 0.75)
-              : Border.all(color: c.borderSubtle),
-          boxShadow: enabled
-              ? [
-                  BoxShadow(
-                    color: glowColor,
-                    blurRadius: 24,
-                    spreadRadius: -8,
-                    offset: const Offset(0, 10),
-                  ),
-                ]
-              : null,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-          child: InkWell(
-            onTap: enabled ? onPressed : null,
+    return PressableScale(
+      onTap: enabled ? onPressed : null,
+      child: Opacity(
+        opacity: enabled ? 1.0 : 0.55,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+            color: bg,
+            border: enabled ? null : Border.all(color: c.borderSubtle),
+          ),
+          child: Material(
+            color: Colors.transparent,
             borderRadius: BorderRadius.circular(AppTheme.controlRadius),
             child: ConstrainedBox(
               constraints: const BoxConstraints(
@@ -820,23 +790,19 @@ class ActionButton extends StatelessWidget {
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Center(
                   child: busy
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: fg,
                           ),
                         )
                       : Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (icon != null) ...[
-                              Icon(
-                                icon,
-                                size: 18,
-                                color: enabled ? Colors.white : c.textMuted,
-                              ),
+                              Icon(icon, size: 18, color: fg),
                               const SizedBox(width: 8),
                             ],
                             Flexible(
@@ -847,7 +813,7 @@ class ActionButton extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
-                                  color: enabled ? Colors.white : c.textMuted,
+                                  color: fg,
                                 ),
                               ),
                             ),
@@ -924,7 +890,7 @@ class PointsPillBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final label = unitLabel == null ? '$points' : '$points $unitLabel';
+    final suffix = unitLabel == null ? '' : ' $unitLabel';
     final radius = BorderRadius.circular(999);
     final pill = DecoratedBox(
       decoration: BoxDecoration(
@@ -946,22 +912,17 @@ class PointsPillBadge extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 8,
-                  height: 8,
+                  width: 7,
+                  height: 7,
                   decoration: BoxDecoration(
                     color: c.statusSuccess,
                     shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: c.statusSuccess.withValues(alpha: 0.65),
-                        blurRadius: 8,
-                      ),
-                    ],
                   ),
                 ),
                 const SizedBox(width: 7),
-                Text(
-                  label,
+                AnimatedCounterText(
+                  value: points,
+                  suffix: suffix,
                   style: kMono.copyWith(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,

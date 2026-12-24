@@ -153,6 +153,23 @@ void main() {
         final state = await _buildScaleState(signedIn: true, lang: AppLang.tr);
         final discoverItem = state.discoverItems.first;
         final openGroup = state.groups.firstWhere((g) => g.isOpen);
+        final sampleListing = Listing(
+          id: 'scale-own-1',
+          name: 'Örnek Test Uygulaması',
+          developer: 'Test Geliştirici',
+          description: const {'tr': 'Açıklama', 'en': 'Description'},
+          categoryKey: 'cat.tools',
+          reward: AppEconomy.groupEntryTotalPoints,
+          verificationMode: VerificationMode.screenshotOcr,
+          filledSlots: 0,
+          totalSlots: AppEconomy.groupTotalSeats,
+          sizeMb: 10,
+          groupUrl: 'https://groups.google.com/g/sample',
+          playUrl: 'https://play.google.com/store/apps/details?id=com.sample.app',
+          isOwn: true,
+          publishMode: ListingPublishMode.group,
+        );
+        await state.addMyListing(sampleListing);
 
         final screens = <(String, Widget)>[
           ('DiscoverDetailScreen', DiscoverDetailScreen(item: discoverItem)),
@@ -162,7 +179,7 @@ void main() {
           ('PlayConsoleGuideScreen', const PlayConsoleGuideScreen()),
           (
             'AppParticipantsScreen',
-            AppParticipantsScreen(listing: state.myListings.first),
+            AppParticipantsScreen(listing: sampleListing),
           ),
           ('AddAppScreen', const AddAppScreen()),
           ('HowItWorksScreen', const HowItWorksScreen()),

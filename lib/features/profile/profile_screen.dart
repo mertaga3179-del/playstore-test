@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_scope.dart';
 import '../../core/economy/app_economy.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/motion_widgets.dart';
 import '../apps/play_console_guide_screen.dart';
 import '../report/qa_reports_screen.dart';
 import '../settings/settings_screen.dart';
@@ -104,37 +105,26 @@ class ProfileScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 4, 18, 112),
       children: [
-        // 1) Profil başlık kartı (58x58 indigo->zümrüt monogram + ad + e-posta + GP rozeti)
+        // 1) Profil başlık kartı (sade monogram + ad + e-posta + GP özeti)
         AppCard(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(16),
           child: Row(
             children: [
               Container(
-                width: 58,
-                height: 58,
+                width: 52,
+                height: 52,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF6366F1), Color(0xFF10B981)],
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x806366F1),
-                      blurRadius: 22,
-                      spreadRadius: -8,
-                      offset: Offset(0, 10),
-                    ),
-                  ],
+                  color: c.surfaceElevated,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: c.borderStrong, width: 1),
                 ),
                 child: Text(
                   _initials(displayName, rawEmail),
-                  style: const TextStyle(
-                    fontSize: 20,
+                  style: TextStyle(
+                    fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                    color: c.textPrimary,
                   ),
                 ),
               ),
@@ -250,9 +240,11 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              _GradientProgressBar(
-                value: progressRatio,
-                colors: [const Color(0xFF818CF8), c.accent],
+              SmoothProgressBar(
+                progress: progressRatio,
+                activeColor: c.accent,
+                trackColor: c.surfaceTrack,
+                height: 6,
               ),
               const SizedBox(height: 8),
               Text(
@@ -275,15 +267,14 @@ class ProfileScreen extends StatelessWidget {
         ),
         const SizedBox(height: 14),
 
-        // 4) Yumuşak renkli ikonlu menü grubu (`.menu-group`)
+        // 4) Sade monokrom ikonlu menü grubu
         AppCard(
           padding: EdgeInsets.zero,
           child: Column(
             children: [
               _ProfileMenuRow(
                 icon: Icons.help_outline_rounded,
-                iconBg: c.accentSoft,
-                iconFg: c.accent,
+                iconFg: c.textSecondary,
                 title: context.t('profile.menuHow'),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -291,32 +282,33 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const HairlineDivider(indent: 62, endIndent: 16),
+              const HairlineDivider(indent: 50, endIndent: 16),
               _ProfileMenuRow(
                 icon: Icons.checklist_rounded,
-                iconBg: c.warnSoft,
-                iconFg: c.statusWarn,
+                iconFg: c.textSecondary,
                 title: context.t('profile.menuGuide'),
-                trailing: ready
-                    ? RewardChip.emerald(context, context.t('profile.guideReady'))
-                    : RewardChip.amber(
-                        context,
-                        context.t('profile.guideSteps', {
+                trailing: Text(
+                  ready
+                      ? context.t('profile.guideReady')
+                      : context.t('profile.guideSteps', {
                           'a': '${app.playConsoleCompletedCount}',
                         }),
-                        mono: true,
-                      ),
+                  style: kMono.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: ready ? c.statusSuccess : c.textSecondary,
+                  ),
+                ),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const PlayConsoleGuideScreen(),
                   ),
                 ),
               ),
-              const HairlineDivider(indent: 62, endIndent: 16),
+              const HairlineDivider(indent: 50, endIndent: 16),
               _ProfileMenuRow(
                 icon: Icons.description_outlined,
-                iconBg: c.successSoft,
-                iconFg: c.statusSuccess,
+                iconFg: c.textSecondary,
                 title: context.t('profile.menuReports'),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -324,11 +316,10 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const HairlineDivider(indent: 62, endIndent: 16),
+              const HairlineDivider(indent: 50, endIndent: 16),
               _ProfileMenuRow(
                 icon: Icons.settings_outlined,
-                iconBg: c.surfaceElevated,
-                iconFg: c.textBody,
+                iconFg: c.textSecondary,
                 title: context.t('profile.menuSettings'),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -336,10 +327,9 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const HairlineDivider(indent: 62, endIndent: 16),
+              const HairlineDivider(indent: 50, endIndent: 16),
               _ProfileMenuRow(
                 icon: Icons.logout_rounded,
-                iconBg: c.errorSoft,
                 iconFg: c.statusError,
                 title: context.t('account.signOut'),
                 titleColor: c.statusError,
@@ -405,7 +395,6 @@ class _ProfileStatTile extends StatelessWidget {
 class _ProfileMenuRow extends StatelessWidget {
   const _ProfileMenuRow({
     required this.icon,
-    required this.iconBg,
     required this.iconFg,
     required this.title,
     required this.onTap,
@@ -415,7 +404,6 @@ class _ProfileMenuRow extends StatelessWidget {
   });
 
   final IconData icon;
-  final Color iconBg;
   final Color iconFg;
   final String title;
   final VoidCallback onTap;
@@ -426,23 +414,16 @@ class _ProfileMenuRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return InkWell(
+    return PressableScale(
       onTap: onTap,
+      haptic: false,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 54),
+        constraints: const BoxConstraints(minHeight: 52),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, size: 18, color: iconFg),
-              ),
+              Icon(icon, size: 21, color: iconFg),
               const SizedBox(width: 13),
               Expanded(
                 child: Text(
@@ -470,45 +451,6 @@ class _ProfileMenuRow extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _GradientProgressBar extends StatelessWidget {
-  const _GradientProgressBar({
-    required this.value,
-    required this.colors,
-  });
-
-  final double value;
-  final List<Color> colors;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Container(
-      height: 7,
-      decoration: BoxDecoration(
-        color: c.surfaceTrack,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return Align(
-            alignment: Alignment.centerLeft,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 420),
-              curve: Curves.easeOutCubic,
-              width: constraints.maxWidth * value.clamp(0.0, 1.0),
-              height: 7,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                gradient: LinearGradient(colors: colors),
-              ),
-            ),
-          );
-        },
       ),
     );
   }

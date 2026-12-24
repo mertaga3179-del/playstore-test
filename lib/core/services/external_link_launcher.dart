@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 /// Yüklü bir hedef uygulamayı doğrudan başlatma denemesinin sonucu.
 enum AppLaunchStatus {
   opened,
+  openedStore,
   notVisibleOrNotInstalled,
   error,
 }
@@ -12,9 +13,11 @@ abstract class ExternalLinkLauncher {
   Future<bool> openUrl(String url);
 
   Future<AppLaunchStatus> launchApp(String packageName);
+
+  Future<bool> openPlayStoreListing(String packageName);
 }
 
-/// Android `MainActivity.kt` içindeki `ACTION_VIEW` ve `getLaunchIntentForPackage` `MethodChannel` adaptörü.
+/// Android `MainActivity.kt` içindeki `ACTION_VIEW` ve doğrudan launcher intent `MethodChannel` adaptörü.
 class MethodChannelExternalLinkLauncher implements ExternalLinkLauncher {
   const MethodChannelExternalLinkLauncher();
 
@@ -47,6 +50,7 @@ class MethodChannelExternalLinkLauncher implements ExternalLinkLauncher {
       });
       return switch (status) {
         'opened' => AppLaunchStatus.opened,
+        'opened_store' => AppLaunchStatus.openedStore,
         'not_visible_or_not_installed' =>
           AppLaunchStatus.notVisibleOrNotInstalled,
         _ => AppLaunchStatus.error,
@@ -55,6 +59,22 @@ class MethodChannelExternalLinkLauncher implements ExternalLinkLauncher {
       return AppLaunchStatus.notVisibleOrNotInstalled;
     } on PlatformException {
       return AppLaunchStatus.error;
+    }
+  }
+
+  @override
+  Future<bool> openPlayStoreListing(String packageName) async {
+    final cleanPkg = packageName.trim();
+    if (cleanPkg.isEmpty) return false;
+    try {
+      final ok = await _channel.invokeMethod<bool>('openPlayStoreListing', {
+        'packageName': cleanPkg,
+      });
+      return ok ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
     }
   }
 }
@@ -70,6 +90,7 @@ class MockExternalLinkLauncher implements ExternalLinkLauncher {
   final AppLaunchStatus launchStatus;
   final List<String> openedUrls = [];
   final List<String> launchedPackages = [];
+  final List<String> openedStorePackages = [];
 
   @override
   Future<bool> openUrl(String url) async {
@@ -81,5 +102,12 @@ class MockExternalLinkLauncher implements ExternalLinkLauncher {
   Future<AppLaunchStatus> launchApp(String packageName) async {
     launchedPackages.add(packageName);
     return launchStatus;
+  }
+
+  @override
+  Future<bool> openPlayStoreListing(String packageName) async {
+    openedStorePackages.add(packageName);
+    openedUrls.add('https://play.google.com/store/apps/details?id=$packageName');
+    return result;
   }
 }

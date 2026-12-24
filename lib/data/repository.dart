@@ -49,6 +49,8 @@ abstract class Repository {
   Future<List<AppNotificationItem>> fetchNotifications();
   Future<void> markNotificationRead(String notificationId);
   Future<void> markAllNotificationsRead();
+  Future<void> deleteNotification(String notificationId);
+  Future<void> clearAllNotifications();
 
   /// Kanal bazlı bildirim tercihleri (`notification_preferences`).
   Future<NotificationPreferences> fetchNotificationPreferences();

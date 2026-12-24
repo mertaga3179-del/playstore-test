@@ -5,6 +5,7 @@ import '../../core/app_scope.dart';
 import '../../core/economy/app_economy.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_icon_badge.dart';
+import '../../core/widgets/motion_widgets.dart';
 import '../../core/widgets/state_views.dart';
 import '../../models/models.dart';
 import 'discover_detail_screen.dart';
@@ -176,9 +177,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           )
         else
           for (var i = 0; i < items.length; i++) ...[
-            _DiscoverAppCard(
-              item: items[i],
-              progress: app.progressForDiscover(items[i].id),
+            StaggeredEntrance(
+              index: i,
+              child: _DiscoverAppCard(
+                item: items[i],
+                progress: app.progressForDiscover(items[i].id),
+              ),
             ),
             if (i < items.length - 1) const SizedBox(height: 10),
           ],
@@ -242,194 +246,116 @@ class _HeroDailyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final ratio = limit > 0 ? (done / limit).clamp(0.0, 1.0) : 0.0;
-    final radius = BorderRadius.circular(AppTheme.heroCardRadius);
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          stops: const [0.0, 0.54, 1.0],
-          colors: [c.heroGradStart, c.heroGradMid, c.heroGradEnd],
-        ),
-        border: Border.all(
-          color: const Color(0x47818CF8),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: c.isDark
-                ? const Color(0x594F46E5)
-                : const Color(0x6B4338CA),
-            blurRadius: 34,
-            spreadRadius: -14,
-            offset: const Offset(0, 16),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Stack(
-          children: [
-            // Sağ üst zümrüt parıltı (`.hero-card::before`)
-            Positioned(
-              top: -54,
-              right: -36,
-              child: IgnorePointer(
-                child: Container(
-                  width: 170,
-                  height: 170,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [Color(0x4710B981), Colors.transparent],
-                      stops: [0.0, 0.68],
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.t('discover.heroLabel'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: c.textSecondary,
+                      ),
                     ),
+                    const SizedBox(height: 4),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Flexible(
+                          child: AnimatedCounterText(
+                            value: done,
+                            style: kMono.copyWith(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800,
+                              color: c.textPrimary,
+                              height: 1.05,
+                            ),
+                          ),
+                        ),
+                        Flexible(
+                          child: Text(
+                            ' / $limit',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: kMono.copyWith(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: c.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: c.surfaceElevated,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: c.borderSubtle, width: 1),
+                ),
+                child: AnimatedCounterText(
+                  value: earnedToday,
+                  prefix: '+',
+                  suffix: ' ${context.t('common.pts')}',
+                  style: kMono.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: earnedToday > 0 ? c.statusSuccess : c.textSecondary,
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.t('discover.heroLabel'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xD1E2E8F0),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: '$done',
-                                    style: kMono.copyWith(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w800,
-                                      color: const Color(0xFFF8FAFC),
-                                      height: 1.05,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: ' / $limit',
-                                    style: kMono.copyWith(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w600,
-                                      color: const Color(0xB8CBD5E1),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0x3310B981),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: const Color(0x5934D399),
-                            width: 1,
-                          ),
-                        ),
-                        child: Text(
-                          context.t('discover.points', {'n': '$earnedToday'}),
-                          style: kMono.copyWith(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFFA7F3D0),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  // İndigo -> Zümrüt ilerleme çubuğu (`.progress-track` / `.progress-fill`)
-                  Container(
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: const Color(0x1FFFFFFF),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        return Align(
-                          alignment: Alignment.centerLeft,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 450),
-                            curve: Curves.easeOutCubic,
-                            width: constraints.maxWidth * ratio,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(999),
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF818CF8), Color(0xFF34D399)],
-                              ),
-                              boxShadow: ratio > 0
-                                  ? const [
-                                      BoxShadow(
-                                        color: Color(0x7334D399),
-                                        blurRadius: 12,
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      Text(
-                        context.t('discover.dailyProgress', {
-                          'a': '$done',
-                          'b': '$limit',
-                        }),
-                        style: kMono.copyWith(
-                          fontSize: 11.5,
-                          color: const Color(0xC7E2E8F0),
-                        ),
-                      ),
-                      Text(
-                        context.t('discover.heroCap', {'n': '$dailyCap'}),
-                        style: kMono.copyWith(
-                          fontSize: 11.5,
-                          color: const Color(0xC7E2E8F0),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          SmoothProgressBar(
+            progress: ratio,
+            activeColor: c.accent,
+            trackColor: c.surfaceTrack,
+            height: 6,
+          ),
+          const SizedBox(height: 9),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              Text(
+                context.t('discover.dailyProgress', {
+                  'a': '$done',
+                  'b': '$limit',
+                }),
+                style: kMono.copyWith(
+                  fontSize: 11.5,
+                  color: c.textSecondary,
+                ),
               ),
-            ),
-          ],
-        ),
+              Text(
+                context.t('discover.heroCap', {'n': '$dailyCap'}),
+                style: kMono.copyWith(
+                  fontSize: 11.5,
+                  color: c.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

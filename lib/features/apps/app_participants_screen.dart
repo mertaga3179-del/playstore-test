@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_config.dart';
 import '../../core/app_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_icon_badge.dart';
@@ -8,34 +7,19 @@ import '../../core/widgets/state_views.dart';
 import '../../models/models.dart';
 import '../moderation/report_dialog.dart';
 
-/// Sistem doğrulamalı katılımcı listesi — doğal Türkçe isimler, tutarlı sıralama;
-/// geliştirici Onayla/İtiraz Et butonları ve teknik kodlar içermez.
+/// Sistem doğrulamalı katılımcı listesi — yalnızca gerçek katılımcı verilerini gösterir.
 class AppParticipantsScreen extends StatelessWidget {
   const AppParticipantsScreen({super.key, required this.listing});
 
   final Listing listing;
 
-  static const List<String> _naturalNames = [
-    'Selin Aydın',
-    'Emre Demir',
-    'Kaan Yılmaz',
-    'Zeynep Koç',
-    'Burak Şahin',
-    'Elif Arslan',
-    'Mert Çelik',
-    'Ayşe Kaya',
-    'Ozan Yıldız',
-    'Buse Öztürk',
-    'Kerem Aksoy',
-    'Derya Güneş',
-    'Arda Polat',
-    'Nazlı Erdem',
-    'Caner Özkan',
-    'İrem Karaca',
-  ];
-
-  static String displayNameForIndex(int index) =>
-      _naturalNames[index % _naturalNames.length];
+  static String displayNameForTester(Tester tester, int index) {
+    final raw = tester.id.trim();
+    if (raw.isNotEmpty && !raw.startsWith('participant-')) {
+      return raw;
+    }
+    return 'Katılımcı #${index + 1}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -80,13 +64,6 @@ class AppParticipantsScreen extends StatelessWidget {
                             color: c.textSecondary,
                           ),
                         ),
-                        if (!AppConfig.isSupabaseConfigured) ...[
-                          const SizedBox(height: 6),
-                          RewardChip.amber(
-                            context,
-                            context.t('common.sampleDemoData'),
-                          ),
-                        ],
                       ],
                     ),
                   ),
@@ -134,7 +111,7 @@ class AppParticipantsScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: _ParticipantCard(
-                    displayName: displayNameForIndex(i),
+                    displayName: displayNameForTester(testers[i], i),
                     avatarColorIndex: i,
                     listingId: listing.id,
                     tester: testers[i],

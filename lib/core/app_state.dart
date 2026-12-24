@@ -102,6 +102,7 @@ class AppState extends ChangeNotifier {
   List<BetaGroup> groups = [];
   List<ActiveTest> tests = [];
   List<AppNotificationItem> inboxNotifications = [];
+  final Set<String> _dismissedNotificationIds = {};
   NotificationPreferences notificationPrefs = const NotificationPreferences();
   AppVersionConfig? versionConfig;
   bool updateBannerDismissed = false;
@@ -170,6 +171,14 @@ class AppState extends ChangeNotifier {
       appUpdates: savedUpdatePref ?? true,
       campaigns: savedCampPref ?? true,
     );
+
+    final savedDismissed =
+        await prefs.getString(PrefKeys.dismissedNotificationIds);
+    if (savedDismissed != null && savedDismissed.isNotEmpty) {
+      _dismissedNotificationIds
+        ..clear()
+        ..addAll(savedDismissed.split(',').where((e) => e.trim().isNotEmpty));
+    }
 
     final savedOnboarding = await prefs.getBool(PrefKeys.onboardingSeen);
     if (savedOnboarding != null) onboardingSeen = savedOnboarding;
@@ -247,7 +256,10 @@ class AppState extends ChangeNotifier {
     groups = await repo.fetchGroups();
     tests = await repo.fetchActiveTests();
     wallet = await repo.fetchWallet();
-    inboxNotifications = await repo.fetchNotifications();
+    final rawNotifs = await repo.fetchNotifications();
+    inboxNotifications = rawNotifs
+        .where((n) => !_dismissedNotificationIds.contains(n.id))
+        .toList();
     versionConfig = await repo.fetchAppVersionConfig();
     if (AppConfig.isSupabaseConfigured && isSignedIn) {
       notificationPrefs = await repo.fetchNotificationPreferences();
@@ -430,26 +442,39 @@ class AppState extends ChangeNotifier {
 
   Future<bool> openExternalUrl(String url) => linkLauncher.openUrl(url);
 
+  /// Doğrudan `market://details?id=<pkg>` öncelikli Play Store sayfasını açar (fallback HTTPS).
+  Future<bool> openPlayStoreListing(DiscoverItem item) async {
+    final pkg = item.packageId;
+    if (pkg != null && pkg.isNotEmpty) {
+      final ok = await linkLauncher.openPlayStoreListing(pkg);
+      if (ok) return true;
+    }
+    if (item.hasExternalLink) {
+      return linkLauncher.openUrl(item.playStoreUrl);
+    }
+    return false;
+  }
+
   /// Adım 2 ("Uygulamayı Aç" / "Uygulamaya Dön"):
-  /// Yasaklı izin eklemeden yüklü paketi başlatmayı dener.
-  /// Android görünürlük kısıtı veya yüklü olmama durumunda Play Store'u açar ve durumu döndürür.
+  /// Yasaklı izin eklemeden doğrudan launcher intent ile uygulamayı açmayı dener;
+  /// açılamazsa Play Store'a (`market://details?id=...`) düşer ve sonucu döndürür.
   Future<AppLaunchStatus> openDiscoverApp(DiscoverItem item) async {
     final pkg = item.packageId;
     if (pkg != null && pkg.isNotEmpty) {
       final status = await linkLauncher.launchApp(pkg);
-      if (status == AppLaunchStatus.opened) {
-        return AppLaunchStatus.opened;
+      if (status == AppLaunchStatus.opened ||
+          status == AppLaunchStatus.openedStore) {
+        return status;
       }
       if (item.hasExternalLink) {
-        await linkLauncher.openUrl(item.playStoreUrl);
+        final opened = await linkLauncher.openUrl(item.playStoreUrl);
+        return opened ? AppLaunchStatus.openedStore : status;
       }
       return status;
     }
     if (item.hasExternalLink) {
       final opened = await linkLauncher.openUrl(item.playStoreUrl);
-      return opened
-          ? AppLaunchStatus.notVisibleOrNotInstalled
-          : AppLaunchStatus.error;
+      return opened ? AppLaunchStatus.openedStore : AppLaunchStatus.error;
     }
     return AppLaunchStatus.error;
   }
@@ -531,8 +556,8 @@ class AppState extends ChangeNotifier {
 
   Future<DiscoverClaimResult> completeDiscoverItem({
     required DiscoverItem item,
-    required int rating,
-    required String feedback,
+    int rating = 5,
+    String feedback = '',
   }) async {
     final p = progressForDiscover(item.id);
     if (p.completed) return DiscoverClaimResult.alreadyCompleted;
@@ -1029,8 +1054,71 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> refreshNotifications() async {
-    inboxNotifications = await repo.fetchNotifications();
+    final raw = await repo.fetchNotifications();
+    inboxNotifications = raw
+        .where((n) => !_dismissedNotificationIds.contains(n.id))
+        .toList();
     notifyListeners();
+  }
+
+  Future<void> _persistDismissedNotifications() async {
+    await prefs.setString(
+      PrefKeys.dismissedNotificationIds,
+      _dismissedNotificationIds.join(','),
+    );
+  }
+
+  Future<({AppNotificationItem item, int index})?> deleteNotification(
+    String notificationId,
+  ) async {
+    final idx = inboxNotifications.indexWhere((n) => n.id == notificationId);
+    if (idx < 0) return null;
+    final removed = inboxNotifications[idx];
+    inboxNotifications = [
+      for (final n in inboxNotifications)
+        if (n.id != notificationId) n,
+    ];
+    _dismissedNotificationIds.add(notificationId);
+    notifyListeners();
+    await _persistDismissedNotifications();
+    await repo.deleteNotification(notificationId);
+    return (item: removed, index: idx);
+  }
+
+  Future<void> restoreNotification(AppNotificationItem item, int index) async {
+    _dismissedNotificationIds.remove(item.id);
+    if (!inboxNotifications.any((n) => n.id == item.id)) {
+      final next = List<AppNotificationItem>.of(inboxNotifications);
+      final target = index.clamp(0, next.length);
+      next.insert(target, item);
+      inboxNotifications = next;
+    }
+    notifyListeners();
+    await _persistDismissedNotifications();
+  }
+
+  Future<List<AppNotificationItem>> clearAllNotifications() async {
+    if (inboxNotifications.isEmpty) return const [];
+    final snapshot = List<AppNotificationItem>.of(inboxNotifications);
+    for (final n in snapshot) {
+      _dismissedNotificationIds.add(n.id);
+    }
+    inboxNotifications = [];
+    notifyListeners();
+    await _persistDismissedNotifications();
+    await repo.clearAllNotifications();
+    return snapshot;
+  }
+
+  Future<void> restoreAllNotifications(
+    List<AppNotificationItem> snapshot,
+  ) async {
+    for (final n in snapshot) {
+      _dismissedNotificationIds.remove(n.id);
+    }
+    inboxNotifications = List<AppNotificationItem>.of(snapshot);
+    notifyListeners();
+    await _persistDismissedNotifications();
   }
 
   Future<void> markNotificationRead(String notificationId) async {

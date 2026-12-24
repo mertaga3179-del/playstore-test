@@ -47,97 +47,77 @@ class _BetaSplashScreenState extends State<BetaSplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? const Color(0xFF0E0E10) : const Color(0xFFF6F6F7);
+    final fg = isDark ? const Color(0xFFF5F5F7) : const Color(0xFF111113);
+    final sub = isDark ? const Color(0xFF98989F) : const Color(0xFF63636A);
+    final accent = isDark ? const Color(0xFF2FB36D) : const Color(0xFF1F9D5B);
+
     return Scaffold(
-      backgroundColor: const Color(0xFF070A12),
-      body: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Aurora arka parıltı (`.splash-aurora`)
-          AnimatedBuilder(
-            animation: _controller,
-            builder: (context, _) {
-              final scale = 0.90 + 0.16 * Curves.easeOut.transform(_controller.value);
-              return Transform.scale(
-                scale: scale,
-                child: Container(
-                  width: 280,
-                  height: 280,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        Color(0x576366F1),
-                        Color(0x3810B981),
-                        Color(0x00070A12),
-                      ],
-                      stops: [0.0, 0.45, 0.72],
+      backgroundColor: bg,
+      body: Center(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final t = _controller.value;
+            final shieldT =
+                Curves.easeOutCubic.transform((t / 0.65).clamp(0.0, 1.0));
+            final shackleT = Curves.easeOutBack
+                .transform(((t - 0.40) / 0.38).clamp(0.0, 1.0));
+            final checkT = Curves.easeOut
+                .transform(((t - 0.55) / 0.35).clamp(0.0, 1.0));
+            final textT = Curves.easeOutCubic
+                .transform(((t - 0.38) / 0.42).clamp(0.0, 1.0));
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 84,
+                  height: 84,
+                  child: CustomPaint(
+                    painter: _ShieldLockPainter(
+                      shieldProgress: shieldT,
+                      shackleProgress: shackleT,
+                      checkProgress: checkT,
+                      strokeColor: fg,
+                      accentColor: accent,
                     ),
                   ),
                 ),
-              );
-            },
-          ),
-          AnimatedBuilder(
-            animation: _controller,
-            builder: (context, _) {
-              final t = _controller.value;
-              final shieldT =
-                  Curves.easeOutCubic.transform((t / 0.65).clamp(0.0, 1.0));
-              final shackleT = Curves.easeOutBack
-                  .transform(((t - 0.40) / 0.38).clamp(0.0, 1.0));
-              final checkT = Curves.easeOut
-                  .transform(((t - 0.55) / 0.35).clamp(0.0, 1.0));
-              final textT = Curves.easeOutCubic
-                  .transform(((t - 0.38) / 0.42).clamp(0.0, 1.0));
-
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 84,
-                    height: 84,
-                    child: CustomPaint(
-                      painter: _ShieldLockPainter(
-                        shieldProgress: shieldT,
-                        shackleProgress: shackleT,
-                        checkProgress: checkT,
-                      ),
+                const SizedBox(height: 14),
+                Opacity(
+                  opacity: textT,
+                  child: Transform.translate(
+                    offset: Offset(0, 12 * (1 - textT)),
+                    child: Column(
+                      children: [
+                        Text(
+                          AppConfig.appName,
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.6,
+                            color: fg,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          widget.subtitle,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: sub,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Opacity(
-                    opacity: textT,
-                    child: Transform.translate(
-                      offset: Offset(0, 12 * (1 - textT)),
-                      child: Column(
-                        children: [
-                          const Text(
-                            AppConfig.appName,
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.6,
-                              color: Color(0xFFF8FAFC),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            widget.subtitle,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: Color(0xFF94A3B8),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ],
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -148,11 +128,15 @@ class _ShieldLockPainter extends CustomPainter {
     required this.shieldProgress,
     required this.shackleProgress,
     required this.checkProgress,
+    required this.strokeColor,
+    required this.accentColor,
   });
 
   final double shieldProgress;
   final double shackleProgress;
   final double checkProgress;
+  final Color strokeColor;
+  final Color accentColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -161,7 +145,7 @@ class _ShieldLockPainter extends CustomPainter {
     canvas.save();
     canvas.scale(sx, sy);
 
-    // 1) Kalkan konturu (prototipteki M42 8 L14 19.5 V39.5 ... Z)
+    // 1) Kalkan konturu (düz geometrik çizim, neon gradyan/parlama yok)
     final shield = Path()
       ..moveTo(42, 8)
       ..lineTo(14, 19.5)
@@ -172,18 +156,14 @@ class _ShieldLockPainter extends CustomPainter {
       ..close();
 
     final fillPaint = Paint()
-      ..color = Color.fromRGBO(99, 102, 241, 0.09 * shieldProgress)
+      ..color = strokeColor.withValues(alpha: 0.04 * shieldProgress)
       ..style = PaintingStyle.fill;
     canvas.drawPath(shield, fillPaint);
 
     final shieldStroke = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF818CF8), Color(0xFF10B981)],
-      ).createShader(const Rect.fromLTWH(12, 8, 60, 68))
+      ..color = strokeColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.5
+      ..strokeWidth = 3.2
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
 
@@ -202,9 +182,9 @@ class _ShieldLockPainter extends CustomPainter {
         ..cubicTo(47, 23.5, 51, 27.5, 51, 32.5)
         ..lineTo(51, 36);
       final shacklePaint = Paint()
-        ..color = Color.fromRGBO(226, 232, 240, opacity)
+        ..color = strokeColor.withValues(alpha: opacity)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.5
+        ..strokeWidth = 3.2
         ..strokeCap = StrokeCap.round;
       canvas.drawPath(shackle, shacklePaint);
       canvas.restore();
@@ -220,15 +200,15 @@ class _ShieldLockPainter extends CustomPainter {
       canvas.drawRRect(
         bodyRect,
         Paint()
-          ..color = Color.fromRGBO(16, 185, 129, 0.16 * bodyOpacity)
+          ..color = accentColor.withValues(alpha: 0.14 * bodyOpacity)
           ..style = PaintingStyle.fill,
       );
       canvas.drawRRect(
         bodyRect,
         Paint()
-          ..color = Color.fromRGBO(52, 211, 153, bodyOpacity)
+          ..color = accentColor.withValues(alpha: bodyOpacity)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5,
+          ..strokeWidth = 2.4,
       );
     }
 
@@ -239,9 +219,9 @@ class _ShieldLockPainter extends CustomPainter {
         ..lineTo(40.5, 53)
         ..lineTo(47.5, 45.5);
       final checkPaint = Paint()
-        ..color = const Color(0xFFA7F3D0)
+        ..color = accentColor
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.0
+        ..strokeWidth = 2.8
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
       _drawTrimmedPath(canvas, check, checkProgress, checkPaint);
