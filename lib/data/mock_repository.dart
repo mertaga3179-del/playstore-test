@@ -6,13 +6,15 @@ import 'repository.dart';
 
 /// Bellekte çalışan sahte veri kaynağı (Aşama 1).
 class MockRepository implements Repository {
-  MockRepository({required this.clock}) : engine = EscrowEngine(clock) {
+  MockRepository({required this.clock, this.versionConfig})
+      : engine = EscrowEngine(clock) {
     _pool.addAll(_seedPool());
     _discover.addAll(_seedDiscoverItems());
     final own = _seedOwn();
     _mine.add(own);
     _testers[own.id] = _seedTesters(own.reward);
     _groups.addAll(_seedGroups(_pool));
+    _notifications.addAll(_seedNotifications());
   }
 
   @override
@@ -23,9 +25,12 @@ class MockRepository implements Repository {
   final List<DiscoverItem> _discover = [];
   final List<Listing> _mine = [];
   final List<BetaGroup> _groups = [];
+  final List<AppNotificationItem> _notifications = [];
   final Map<String, List<Tester>> _testers = {};
   final Map<String, ActiveTest> _active = {};
   final Map<String, ContentReport> _reports = {};
+  NotificationPreferences _notificationPrefs = const NotificationPreferences();
+  final AppVersionConfig? versionConfig;
   Wallet _wallet = Wallet();
 
   @override
@@ -412,7 +417,7 @@ class MockRepository implements Repository {
       1: 'Koyu temada başlık kontrastı gayet net görünüyor.',
       3: 'Bildirim izni sorulduktan sonra liste biraz geç yenilendi.',
       6: 'Arama kutusu ve kategori filtreleri akıcı çalışıyor.',
-      11: '14 günlük tüm kontroller tamamlandı, çökme yaşanmadı.',
+      11: 'İlk 6 günlük kontroller sorunsuz ilerledi, çökme yaşanmadı.',
     };
     final out = <Tester>[];
     final now = clock.now();
@@ -425,11 +430,13 @@ class MockRepository implements Repository {
       String? dHash;
       int? pendingCp;
       EscrowSession? session;
-      var days = (i == 11) ? AppEconomy.groupDurationDays : (i % 3 == 0 ? 4 : 7);
+      // Grup Gün 6/14 aşamasında: hiçbir katılımcı 6/14 değerini aşmaz.
+      var days = (i % 3 == 0) ? 5 : 6;
       var crash = i == 3 ? CrashReport.freeze : CrashReport.none;
       if (i == 3 || i == 7) {
         status = TesterStatus.delayed;
         decision = VerificationDecision.passed;
+        days = 4;
       }
       if (i == 10) {
         status = TesterStatus.eliminated;
@@ -549,5 +556,85 @@ class MockRepository implements Repository {
       status: SubmissionStatus.pendingReview,
     );
     return s;
+  }
+
+  @override
+  Future<List<AppNotificationItem>> fetchNotifications() async =>
+      List.of(_notifications);
+
+  @override
+  Future<void> markNotificationRead(String notificationId) async {
+    for (var i = 0; i < _notifications.length; i++) {
+      if (_notifications[i].id == notificationId) {
+        _notifications[i] = _notifications[i].copyWith(isRead: true);
+      }
+    }
+  }
+
+  @override
+  Future<void> markAllNotificationsRead() async {
+    for (var i = 0; i < _notifications.length; i++) {
+      if (!_notifications[i].isRead) {
+        _notifications[i] = _notifications[i].copyWith(isRead: true);
+      }
+    }
+  }
+
+  @override
+  Future<NotificationPreferences> fetchNotificationPreferences() async =>
+      _notificationPrefs;
+
+  @override
+  Future<void> saveNotificationPreferences(
+      NotificationPreferences prefs) async {
+    _notificationPrefs = prefs;
+  }
+
+  @override
+  Future<void> registerPushToken({
+    required String token,
+    required String platform,
+    required String appVersion,
+  }) async {
+    // Demo modunda sunucuya gönderilmez.
+  }
+
+  @override
+  Future<AppVersionConfig?> fetchAppVersionConfig() async => versionConfig;
+
+  List<AppNotificationItem> _seedNotifications() {
+    final now = clock.now();
+    return [
+      AppNotificationItem(
+        id: 'demo-n1',
+        channel: NotificationChannel.group,
+        title: 'Grup #01 katılımcı bekliyor',
+        body:
+            '5/16 geliştirici katıldı. 16 kişi tamamlandığında 14 günlük kapalı beta başlar.',
+        route: 'groups',
+        createdAt: now.subtract(const Duration(minutes: 35)),
+        isRead: false,
+      ),
+      AppNotificationItem(
+        id: 'demo-n2',
+        channel: NotificationChannel.campaign,
+        title: 'Keşfet günlük limitin hazır',
+        body:
+            'Bugün en fazla ${AppEconomy.discoverDailyLimit} uygulamayı deneyerek +${AppEconomy.discoverRewardPoints} Puan kazanabilirsin.',
+        route: 'discover',
+        createdAt: now.subtract(const Duration(hours: 3)),
+        isRead: false,
+      ),
+      AppNotificationItem(
+        id: 'demo-n3',
+        channel: NotificationChannel.update,
+        title: 'BetaKilit v0.1.0 hazır',
+        body:
+            'Yeni bildirim kutusu, 3 kanal tercihi ve geliştirilmiş 30 sn süre ölçümü eklendi.',
+        route: 'my_apps',
+        createdAt: now.subtract(const Duration(days: 1)),
+        isRead: true,
+      ),
+    ];
   }
 }

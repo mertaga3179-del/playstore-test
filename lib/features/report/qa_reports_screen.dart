@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_config.dart';
 import '../../core/app_scope.dart';
 import '../../core/reports/qa_report_builder.dart';
 import '../../core/theme/app_theme.dart';
@@ -74,6 +75,7 @@ class _QaReportsScreenState extends State<QaReportsScreen> {
             crashCount: crashes,
             freezeCount: freezes,
             notes: notes,
+            currentDay: l.groupDay < 14 ? l.groupDay : null,
           ),
         ),
       );
@@ -197,6 +199,13 @@ class _QaReportsScreenState extends State<QaReportsScreen> {
                                       color: c.textSecondary,
                                     ),
                                   ),
+                                  if (!AppConfig.isSupabaseConfigured) ...[
+                                    const SizedBox(height: 6),
+                                    RewardChip.amber(
+                                      context,
+                                      context.t('common.sampleDemoData'),
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),

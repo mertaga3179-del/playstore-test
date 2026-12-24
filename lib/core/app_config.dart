@@ -8,6 +8,8 @@ class AppConfig {
   AppConfig._();
 
   static const String appName = 'BetaKilit';
+  static const String appVersion =
+      String.fromEnvironment('APP_VERSION', defaultValue: '0.1.0');
 
   static const int minFeedbackChars = 20;
   static const int minSlotTarget = AppEconomy.groupTotalSeats;

@@ -4,22 +4,32 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_scope.dart';
+import '../../core/services/version_checker.dart';
 import '../../core/theme/app_theme.dart';
 import '../apps/my_apps_screen.dart';
 import '../discover/discover_screen.dart';
 import '../groups/groups_screen.dart';
+import '../notifications/force_update_screen.dart';
+import '../notifications/notifications_screen.dart';
 import '../profile/how_it_works_screen.dart';
 import '../profile/profile_screen.dart';
 
-class HomeShell extends StatelessWidget {
+class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
   static const _titleKeys = [
     'nav.discover',
     'nav.groups',
     'nav.myApps',
     'nav.profile',
   ];
+
+  bool _pushDialogScheduled = false;
 
   void _selectTab(BuildContext context, int index) {
     final app = context.app;
@@ -28,10 +38,63 @@ class HomeShell extends StatelessWidget {
     app.goTab(index);
   }
 
+  void _openNotifications(BuildContext context) {
+    HapticFeedback.selectionClick();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+    );
+  }
+
+  void _maybePromptPushPermission() {
+    if (_pushDialogScheduled) return;
+    final app = context.app;
+    if (!app.shouldPromptPushPermission) return;
+    // Yalnızca gerçek FCM destekleyen mobil cihazda veya kullanıcı yeni giriş yaptığında
+    // tek seferlik açıklayıcı izin diyaloğu göster (testlerde pushService.isAvailable false ise rahatsız etme).
+    if (!app.pushService.isAvailable) return;
+    _pushDialogScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final allow = await showDialog<bool>(
+        context: context,
+        builder: (ctx) {
+          final c = AppColors.of(ctx);
+          return AlertDialog(
+            backgroundColor: c.surfaceCard,
+            title: Text(ctx.t('notif.permTitle')),
+            content: Text(ctx.t('notif.permBody')),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(ctx.t('notif.permLater')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(ctx.t('notif.permAllow')),
+              ),
+            ],
+          );
+        },
+      );
+      if (!mounted) return;
+      await context.app.markPushPromptHandled(
+        requestSystemPermission: allow == true,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.app;
     final c = AppColors.of(context);
+
+    // Minimum sürüm altındaysa zorunlu güncelleme ekranı gösterilir.
+    final vConfig = app.versionConfig;
+    if (vConfig != null && app.versionStatus == AppVersionStatus.forceUpdate) {
+      return ForceUpdateScreen(config: vConfig);
+    }
+
+    _maybePromptPushPermission();
 
     return Scaffold(
       extendBody: true,
@@ -65,14 +128,23 @@ class HomeShell extends StatelessWidget {
                 _SharedTopBar(
                   title: context.t(_titleKeys[app.tab]),
                   points: app.wallet.available,
-                  hasAlert: app.hasPendingAlert,
-                  onBellTap: () => _selectTab(context, 1),
+                  unreadCount: app.unreadNotificationCount,
+                  hasAlert: app.hasPendingAlert || app.unreadNotificationCount > 0,
+                  onBellTap: () => _openNotifications(context),
                   onPointsTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => const HowItWorksScreen(),
                     ),
                   ),
                 ),
+                if (vConfig != null &&
+                    app.versionStatus == AppVersionStatus.optionalUpdate &&
+                    !app.updateBannerDismissed)
+                  OptionalUpdateBanner(
+                    config: vConfig,
+                    onUpdate: () => app.handleNotificationRoute('update'),
+                    onDismiss: app.dismissUpdateBanner,
+                  ),
                 Expanded(
                   child: IndexedStack(
                     index: app.tab,
@@ -117,6 +189,7 @@ class _SharedTopBar extends StatelessWidget {
   const _SharedTopBar({
     required this.title,
     required this.points,
+    required this.unreadCount,
     required this.hasAlert,
     required this.onBellTap,
     required this.onPointsTap,
@@ -124,6 +197,7 @@ class _SharedTopBar extends StatelessWidget {
 
   final String title;
   final int points;
+  final int unreadCount;
   final bool hasAlert;
   final VoidCallback onBellTap;
   final VoidCallback onPointsTap;
@@ -176,13 +250,47 @@ class _SharedTopBar extends StatelessWidget {
                       height: 40,
                       child: Stack(
                         alignment: Alignment.center,
+                        clipBehavior: Clip.none,
                         children: [
                           Icon(
                             Icons.notifications_none_rounded,
                             size: 21,
                             color: hasAlert ? c.textPrimary : c.textSecondary,
                           ),
-                          if (hasAlert)
+                          if (unreadCount > 0)
+                            Positioned(
+                              right: 4,
+                              top: 4,
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                  minWidth: 16,
+                                  minHeight: 16,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 1,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: c.accent,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: c.surfaceCard,
+                                    width: 1.4,
+                                  ),
+                                ),
+                                child: Text(
+                                  unreadCount > 9 ? '9+' : '$unreadCount',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                    height: 1.1,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else if (hasAlert)
                             Positioned(
                               right: 9,
                               top: 9,

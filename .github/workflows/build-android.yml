@@ -7,13 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       build_type:
-        description: "Derleme tipi (debug veya imzasiz release-unsigned)"
+        description: "Derleme tipi (release veya debug)"
         required: true
-        default: "debug"
+        default: "release"
         type: choice
         options:
+          - release
           - debug
-          - release-unsigned
 
 jobs:
   build-android:
@@ -46,8 +46,20 @@ jobs:
       - name: Run unit tests
         run: flutter test
 
-      - name: Build Debug APK
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_type == 'debug' }}
+      - name: Build Release APK
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_type == 'release' }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="${SUPABASE_URL:-}" \
+            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY:-}" \
+            --dart-define=APP_ENV=production \
+            --dart-define=PLAY_INTEGRITY_ENABLED=false
+
+      - name: Build Debug APK (manual dispatch)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'debug' }}
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
@@ -58,30 +70,18 @@ jobs:
             --dart-define=APP_ENV=development \
             --dart-define=PLAY_INTEGRITY_ENABLED=false
 
-      - name: Build Release Unsigned APK (manual dispatch)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'release-unsigned' }}
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: |
-          flutter build apk --release \
-            --dart-define=SUPABASE_URL="${SUPABASE_URL:-}" \
-            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY:-}" \
-            --dart-define=APP_ENV=production \
-            --dart-define=PLAY_INTEGRITY_ENABLED=true
+      - name: Upload Release APK artifact
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_type == 'release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: betakilit-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
 
       - name: Upload Debug APK artifact
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_type == 'debug' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'debug' }}
         uses: actions/upload-artifact@v4
         with:
           name: betakilit-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
-          if-no-files-found: error
-
-      - name: Upload Release Unsigned APK artifact
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'release-unsigned' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: betakilit-release-unsigned-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error

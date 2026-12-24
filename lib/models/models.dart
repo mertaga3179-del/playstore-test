@@ -440,3 +440,89 @@ class DiscoverProgress {
     return DiscoverProgressStatus.fresh;
   }
 }
+
+/// Bildirim kanalı (FCM + uygulama içi zil kutusu + tercih anahtarları).
+enum NotificationChannel {
+  group,
+  update,
+  campaign;
+
+  static NotificationChannel fromWire(String raw) => switch (raw.trim().toLowerCase()) {
+        'update' => NotificationChannel.update,
+        'campaign' => NotificationChannel.campaign,
+        _ => NotificationChannel.group,
+      };
+}
+
+/// Uygulama içi zil kutusundaki tek bildirim kaydı (`public.notifications`).
+class AppNotificationItem {
+  const AppNotificationItem({
+    required this.id,
+    required this.channel,
+    required this.title,
+    required this.body,
+    required this.route,
+    required this.createdAt,
+    this.isRead = false,
+    this.data = const {},
+  });
+
+  final String id;
+  final NotificationChannel channel;
+  final String title;
+  final String body;
+  final String route;
+  final DateTime createdAt;
+  final bool isRead;
+  final Map<String, String> data;
+
+  AppNotificationItem copyWith({bool? isRead}) => AppNotificationItem(
+        id: id,
+        channel: channel,
+        title: title,
+        body: body,
+        route: route,
+        createdAt: createdAt,
+        isRead: isRead ?? this.isRead,
+        data: data,
+      );
+}
+
+/// Kullanıcının 3 kanal bazlı bildirim tercihi (`public.notification_preferences`).
+class NotificationPreferences {
+  const NotificationPreferences({
+    this.groupReminders = true,
+    this.appUpdates = true,
+    this.campaigns = true,
+  });
+
+  final bool groupReminders;
+  final bool appUpdates;
+  final bool campaigns;
+
+  NotificationPreferences copyWith({
+    bool? groupReminders,
+    bool? appUpdates,
+    bool? campaigns,
+  }) =>
+      NotificationPreferences(
+        groupReminders: groupReminders ?? this.groupReminders,
+        appUpdates: appUpdates ?? this.appUpdates,
+        campaigns: campaigns ?? this.campaigns,
+      );
+}
+
+/// Sunucudan okunan sürüm kontrol yapılandırması (`public.app_config`).
+class AppVersionConfig {
+  const AppVersionConfig({
+    required this.latestVersion,
+    required this.minSupportedVersion,
+    this.releaseNotes = '',
+    this.updateUrl = '',
+  });
+
+  final String latestVersion;
+  final String minSupportedVersion;
+  final String releaseNotes;
+  final String updateUrl;
+}

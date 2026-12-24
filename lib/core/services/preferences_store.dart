@@ -9,6 +9,10 @@ class PrefKeys {
   static const onboardingSeen = 'betakilit.onboarding_seen';
   static const sessionSummary = 'betakilit.session_summary';
   static const playConsoleGuideSteps = 'betakilit.play_console_guide_steps';
+  static const pushPromptShown = 'betakilit.push_prompt_shown';
+  static const prefGroupReminders = 'betakilit.notif.group_reminders';
+  static const prefAppUpdates = 'betakilit.notif.app_updates';
+  static const prefCampaigns = 'betakilit.notif.campaigns';
 }
 
 /// Kalıcı yerel tercih deposu soyutlaması.

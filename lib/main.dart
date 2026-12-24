@@ -13,6 +13,7 @@ import 'core/auth/supabase_auth_repository.dart';
 import 'core/monetization/ad_service.dart';
 import 'core/notifications/local_notification_scheduler.dart';
 import 'core/notifications/notification_scheduler.dart';
+import 'core/notifications/push_notification_service.dart';
 import 'core/security/play_integrity_service.dart';
 import 'core/services/app_logger.dart';
 import 'core/services/clock.dart';
@@ -105,6 +106,9 @@ Future<AppBootstrapResult> bootstrapApp({
   final NotificationScheduler notifications = isMobile
       ? LocalNotificationScheduler(clock: clock)
       : MockNotificationScheduler(clock: clock);
+  final PushNotificationService pushService = isMobile
+      ? FirebasePushNotificationService()
+      : MockPushNotificationService();
 
   final state = AppState(
     repo,
@@ -113,7 +117,10 @@ Future<AppBootstrapResult> bootstrapApp({
     prefs: prefs,
     auth: auth,
     notifications: notifications,
+    pushService: pushService,
     adService: adService,
+    // Gerçek cihazda 30 sn dışarıda kalma ölçümü her zaman akan UTC saatini kullanır.
+    exploreClock: clockOverride ?? const SystemUtcClock(),
   );
   await state.init(deferSecondary: deferSecondaryInit);
   return AppBootstrapResult(
@@ -177,7 +184,10 @@ class _BetaKilitBootstrapHostState extends State<_BetaKilitBootstrapHost> {
     } catch (e, st) {
       AppLogger.error('Bootstrap hydrate failed', error: e, stackTrace: st);
       final clock = FakeClock(const SystemUtcClock().now());
-      final fallback = AppState(MockRepository(clock: clock));
+      final fallback = AppState(
+        MockRepository(clock: clock),
+        exploreClock: const SystemUtcClock(),
+      );
       await fallback.init(deferSecondary: true);
       if (!mounted) return;
       setState(() => _state = fallback);

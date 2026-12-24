@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_config.dart';
 import '../../core/app_scope.dart';
 import '../../core/economy/app_economy.dart';
 import '../../core/theme/app_theme.dart';
@@ -254,13 +255,15 @@ class _MyAppCard extends StatelessWidget {
             ? ((listing.filledSlots / listing.totalSlots) * 100).round()
             : 0)
         : ((nonEliminated / testers.length) * 100).round();
-    final crashCount = testers
-        .where(
-          (t) =>
-              t.crashNote == CrashReport.crash ||
-              t.crashNote == CrashReport.freeze,
-        )
-        .length;
+    final crashCount =
+        testers.where((t) => t.crashNote == CrashReport.crash).length;
+    final freezeCount =
+        testers.where((t) => t.crashNote == CrashReport.freeze).length;
+    final showFreezesOnly = crashCount == 0 && freezeCount > 0;
+    final issueKpiValue = showFreezesOnly ? freezeCount : crashCount;
+    final issueKpiLabel = context.t(
+      showFreezesOnly ? 'apps.kpiFreezes' : 'apps.kpiCrashes',
+    );
 
     final modeLabel = listing.publishMode == ListingPublishMode.discover
         ? context.t('apps.modeDiscover')
@@ -327,6 +330,8 @@ class _MyAppCard extends StatelessWidget {
               listing.isPaused
                   ? RewardChip.amber(context, context.t('apps.statusPaused'))
                   : RewardChip.emerald(context, modeLabel, mono: true),
+              if (!AppConfig.isSupabaseConfigured)
+                RewardChip.amber(context, context.t('common.sampleDemoData')),
             ],
           ),
           const SizedBox(height: 12),
@@ -351,9 +356,9 @@ class _MyAppCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _AppKpiTile(
-                  value: '$crashCount',
-                  label: context.t('apps.kpiCrashes'),
-                  valueColor: crashCount > 0 ? c.statusWarn : c.textPrimary,
+                  value: '$issueKpiValue',
+                  label: issueKpiLabel,
+                  valueColor: issueKpiValue > 0 ? c.statusWarn : c.textPrimary,
                 ),
               ),
             ],

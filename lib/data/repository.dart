@@ -44,4 +44,23 @@ abstract class Repository {
 
   /// Topluluk güvenliği (UGC) şikâyet kaydı gönderir.
   Future<ReportResult> submitReport(ContentReport report);
+
+  /// Uygulama içi bildirim kutusu kayıtlarını getirir.
+  Future<List<AppNotificationItem>> fetchNotifications();
+  Future<void> markNotificationRead(String notificationId);
+  Future<void> markAllNotificationsRead();
+
+  /// Kanal bazlı bildirim tercihleri (`notification_preferences`).
+  Future<NotificationPreferences> fetchNotificationPreferences();
+  Future<void> saveNotificationPreferences(NotificationPreferences prefs);
+
+  /// Cihazın FCM token kaydını sunucuya bildirir (`push_tokens`).
+  Future<void> registerPushToken({
+    required String token,
+    required String platform,
+    required String appVersion,
+  });
+
+  /// Sunucudan güncel/minimum sürüm yapılandırmasını getirir (`app_config`).
+  Future<AppVersionConfig?> fetchAppVersionConfig();
 }

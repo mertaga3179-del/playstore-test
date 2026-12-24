@@ -25,8 +25,7 @@ class MainActivity : FlutterActivity() {
                 }
                 "launchApp" -> {
                     val pkg = call.argument<String>("packageName")?.trim().orEmpty()
-                    val fallbackUrl = call.argument<String>("fallbackUrl")?.trim().orEmpty()
-                    result.success(launchInstalledOrFallback(pkg, fallbackUrl))
+                    result.success(launchInstalledApp(pkg))
                 }
                 else -> result.notImplemented()
             }
@@ -50,26 +49,27 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun launchInstalledOrFallback(pkg: String, fallbackUrl: String): Boolean {
-        if (pkg.isNotEmpty() && !pkg.startsWith("com.example.")) {
-            try {
-                val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
-                if (launchIntent != null) {
-                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    startActivity(launchIntent)
-                    return true
-                }
-            } catch (_: ActivityNotFoundException) {
-                // Güvenli fallback'e geç
-            } catch (_: SecurityException) {
-                // Güvenli fallback'e geç
-            } catch (_: Exception) {
-                // Güvenli fallback'e geç
+    /// QUERY_ALL_PACKAGES izni eklemeden yüklü hedef uygulamayı başlatmayı dener.
+    /// Dönüş değerleri: "opened" | "not_visible_or_not_installed" | "error"
+    private fun launchInstalledApp(pkg: String): String {
+        if (pkg.isEmpty() || pkg.startsWith("com.example.")) {
+            return "not_visible_or_not_installed"
+        }
+        return try {
+            val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
+            if (launchIntent != null) {
+                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(launchIntent)
+                "opened"
+            } else {
+                "not_visible_or_not_installed"
             }
+        } catch (_: ActivityNotFoundException) {
+            "not_visible_or_not_installed"
+        } catch (_: SecurityException) {
+            "not_visible_or_not_installed"
+        } catch (_: Exception) {
+            "error"
         }
-        if (fallbackUrl.isNotEmpty()) {
-            return openExternalUrl(fallbackUrl)
-        }
-        return false
     }
 }

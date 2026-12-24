@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/economy/app_economy.dart';
+import '../../core/services/external_link_launcher.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_icon_badge.dart';
 import '../../models/models.dart';
@@ -181,24 +182,27 @@ class DiscoverDetailScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
 
-                // 3) Günlük limit durumu satırı (`Bugün X/6`)
+                // 3) Günlük limit durumu satırı (`Bugün X/6` — tekrar eden +15 Puan kaldırıldı)
                 AppCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 15,
-                    vertical: 12,
+                    vertical: 11,
                   ),
                   borderColor: limitReached ? c.warnBorder : null,
                   child: Row(
                     children: [
                       Expanded(
-                        child: StatusDot(
-                          label: limitReached
+                        child: Text(
+                          limitReached
                               ? context.t('discover.dailyLimitWarn', {
                                   'b': '${AppEconomy.discoverDailyLimit}',
                                 })
-                              : context.t('discover.points', {'n': '$reward'}),
-                          color: limitReached ? c.statusWarn : c.statusSuccess,
-                          mono: !limitReached,
+                              : context.t('discover.heroLabel'),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: limitReached ? c.statusWarn : c.textSecondary,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -210,7 +214,7 @@ class DiscoverDetailScreen extends StatelessWidget {
                         style: kMono.copyWith(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: limitReached ? c.statusWarn : c.textSecondary,
+                          color: limitReached ? c.statusWarn : c.textPrimary,
                         ),
                       ),
                     ],
@@ -433,8 +437,8 @@ class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
     final started = app.startDiscoverExplore(widget.item.id);
     if (!started) return;
     if (widget.item.hasExternalLink || widget.item.packageId != null) {
-      final opened = await app.openDiscoverApp(widget.item);
-      if (!opened && mounted) {
+      final status = await app.openDiscoverApp(widget.item);
+      if (status != AppLaunchStatus.opened && mounted) {
         setState(() => _infoBanner = fallbackMsg);
       }
     }

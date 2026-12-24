@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_config.dart';
 import '../../core/app_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_icon_badge.dart';
@@ -79,6 +80,13 @@ class AppParticipantsScreen extends StatelessWidget {
                             color: c.textSecondary,
                           ),
                         ),
+                        if (!AppConfig.isSupabaseConfigured) ...[
+                          const SizedBox(height: 6),
+                          RewardChip.amber(
+                            context,
+                            context.t('common.sampleDemoData'),
+                          ),
+                        ],
                       ],
                     ),
                   ),

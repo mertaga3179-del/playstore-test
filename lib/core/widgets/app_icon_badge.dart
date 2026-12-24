@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/models.dart';
-import '../theme/app_theme.dart';
 
 class _BadgeSpec {
   const _BadgeSpec(this.gradStart, this.gradEnd, this.icon);
@@ -258,7 +257,6 @@ class AppIconBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spec = _resolve();
-    final c = AppColors.of(context);
     final isCompact = size <= 36;
     final borderRadius = BorderRadius.circular(radius);
     final fallback = _buildFallback(spec);
@@ -298,16 +296,7 @@ class AppIconBadge extends StatelessWidget {
         cacheHeight: 192,
         loadingBuilder: (_, child, loadingProgress) {
           if (loadingProgress == null) return child;
-          return ColoredBox(
-            color: c.surfaceElevated,
-            child: Center(
-              child: Icon(
-                spec.icon,
-                color: c.textMuted.withValues(alpha: 0.45),
-                size: size * 0.42,
-              ),
-            ),
-          );
+          return Opacity(opacity: 0.78, child: fallback);
         },
         errorBuilder: (_, _, _) => fallback,
       );

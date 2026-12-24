@@ -26,6 +26,7 @@ class QaReportData {
     required this.crashCount,
     required this.freezeCount,
     required this.notes,
+    this.currentDay,
   });
 
   final String appName;
@@ -38,6 +39,7 @@ class QaReportData {
   final int crashCount;
   final int freezeCount;
   final List<QaFeedbackNote> notes;
+  final int? currentDay;
 }
 
 class QaReportBuilder {
@@ -99,6 +101,10 @@ class QaReportBuilder {
     if (isTr) {
       b.writeln('Google Play Console — Kapalı Beta Test Özeti');
       b.writeln('Uygulama: ${data.appName}');
+      if (data.currentDay != null && data.currentDay! < data.durationDays) {
+        b.writeln(
+            'Durum: Ara Rapor (Gün ${data.currentDay}/${data.durationDays}) — Test süreci devam ediyor');
+      }
       b.writeln('Test Süresi: ${data.durationDays} gün');
       b.writeln(
           'Katılımcı / Tamamlayan: ${data.participantsCount} katılımcı, ${data.completedCount} tamamlayan');
@@ -118,6 +124,10 @@ class QaReportBuilder {
     } else {
       b.writeln('Google Play Console — Closed Beta Test Summary');
       b.writeln('App: ${data.appName}');
+      if (data.currentDay != null && data.currentDay! < data.durationDays) {
+        b.writeln(
+            'Status: Interim Report (Day ${data.currentDay}/${data.durationDays}) — Testing in progress');
+      }
       b.writeln('Test Duration: ${data.durationDays} days');
       b.writeln(
           'Participants / Completed: ${data.participantsCount} participants, ${data.completedCount} completed');

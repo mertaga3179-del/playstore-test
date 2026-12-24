@@ -144,28 +144,80 @@ class SettingsScreen extends StatelessWidget {
             SectionHeader(context.t('settings.sectionNotifications')),
             AppCard(
               padding: EdgeInsets.zero,
-              child: SwitchListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
-                title: Text(
-                  context.t('settings.reminders'),
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: c.textPrimary,
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 2,
+                    ),
+                    title: Text(
+                      context.t('settings.notifGroup'),
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                    subtitle: Text(
+                      context.t('settings.notifGroupHint'),
+                      style: TextStyle(fontSize: 12.5, color: c.textSecondary),
+                    ),
+                    value: app.notificationPrefs.groupReminders,
+                    onChanged: (v) {
+                      HapticFeedback.selectionClick();
+                      app.updateNotificationPreferences(groupReminders: v);
+                    },
                   ),
-                ),
-                subtitle: Text(
-                  context.t('settings.remindersHint'),
-                  style: TextStyle(fontSize: 12.5, color: c.textSecondary),
-                ),
-                value: app.remindersEnabled,
-                onChanged: (v) {
-                  HapticFeedback.selectionClick();
-                  app.setRemindersEnabled(v);
-                },
+                  const HairlineDivider(indent: 16, endIndent: 16),
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 2,
+                    ),
+                    title: Text(
+                      context.t('settings.notifUpdate'),
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                    subtitle: Text(
+                      context.t('settings.notifUpdateHint'),
+                      style: TextStyle(fontSize: 12.5, color: c.textSecondary),
+                    ),
+                    value: app.notificationPrefs.appUpdates,
+                    onChanged: (v) {
+                      HapticFeedback.selectionClick();
+                      app.updateNotificationPreferences(appUpdates: v);
+                    },
+                  ),
+                  const HairlineDivider(indent: 16, endIndent: 16),
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 2,
+                    ),
+                    title: Text(
+                      context.t('settings.notifCampaign'),
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                    subtitle: Text(
+                      context.t('settings.notifCampaignHint'),
+                      style: TextStyle(fontSize: 12.5, color: c.textSecondary),
+                    ),
+                    value: app.notificationPrefs.campaigns,
+                    onChanged: (v) {
+                      HapticFeedback.selectionClick();
+                      app.updateNotificationPreferences(campaigns: v);
+                    },
+                  ),
+                ],
               ),
             ),
 

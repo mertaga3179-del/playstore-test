@@ -297,19 +297,34 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final supportText = tester.widget<Text>(find.text(longEmail));
-      expect(supportText.maxLines, 1);
-      expect(supportText.overflow, TextOverflow.ellipsis);
-      expect(supportText.softWrap, isFalse);
-      expect(find.text('Günlük test hatırlatmaları'), findsOneWidget);
+      expect(find.text('Grup Hatırlatmaları'), findsOneWidget);
       expect(find.textContaining('Gün 4, 7, 11 ve 14'), findsNothing);
-      expect(tester.takeException(), isNull);
 
-      // Tema ve Dil değişikliği
+      // Tema ve Dil değişikliği (yukarıdaki alan görünürken)
       await tester.tap(find.text('Koyu tema'));
       await tester.pumpAndSettle();
       expect(state.themeMode, ThemeMode.light);
 
+      // Destek e-postası 3 bildirim anahtarından sonra alt kısımda yer alır
+      await tester.scrollUntilVisible(
+        find.text(longEmail),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      final supportText = tester.widget<Text>(find.text(longEmail));
+      expect(supportText.maxLines, 1);
+      expect(supportText.overflow, TextOverflow.ellipsis);
+      expect(supportText.softWrap, isFalse);
+      expect(tester.takeException(), isNull);
+
+      // Dil değişikliği için tekrar yukarı çık
+      await tester.scrollUntilVisible(
+        find.text('English'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('English'));
       await tester.pumpAndSettle();
       expect(state.lang, AppLang.en);

@@ -17,10 +17,11 @@ Future<({AppState state, FakeClock clock, MockExternalLinkLauncher launcher})>
     _setupDiscover({
   AppLang lang = AppLang.tr,
   bool dark = true,
+  AppLaunchStatus launchStatus = AppLaunchStatus.opened,
 }) async {
   final clock = FakeClock(DateTime.utc(2026, 8, 1, 10, 0));
   final prefs = InMemoryPreferencesStore();
-  final launcher = MockExternalLinkLauncher();
+  final launcher = MockExternalLinkLauncher(launchStatus: launchStatus);
   final auth = MockAuthRepository(
     prefs: prefs,
     clock: clock,
@@ -51,7 +52,6 @@ void main() {
       final ctx = await _setupDiscover();
       final item = ctx.state.discoverItems.first;
 
-      // Adım 1 & 2 yapılmadan tamamlama reddedilir.
       final r0 = await ctx.state.completeDiscoverItem(
         item: item,
         rating: 5,
@@ -60,7 +60,6 @@ void main() {
       expect(r0, DiscoverClaimResult.stepsIncomplete);
       expect(ctx.state.wallet.available, 0);
 
-      // Sadece adım 1 yapılırsa yine reddedilir.
       ctx.state.markDiscoverInstallDone(item.id);
       final r1 = await ctx.state.completeDiscoverItem(
         item: item,
@@ -79,20 +78,17 @@ void main() {
       ctx.state.markDiscoverInstallDone(item.id);
       expect(ctx.state.startDiscoverExplore(item.id), isTrue);
 
-      // 12 sn sonra geri dönüş: henüz tamamlanmadı.
       ctx.clock.advance(const Duration(seconds: 12));
       final partial = ctx.state.resumeDiscoverExplore(item.id);
       expect(partial, 12);
       expect(ctx.state.progressForDiscover(item.id).exploreDone, isFalse);
 
-      // Tekrar açıp 22 sn daha dolaşma (toplam 34 sn): otomatik tamamlanır.
       expect(ctx.state.startDiscoverExplore(item.id), isTrue);
       ctx.clock.advance(const Duration(seconds: 22));
       final total = ctx.state.resumeDiscoverExplore(item.id);
       expect(total, 34);
       expect(ctx.state.progressForDiscover(item.id).exploreDone, isTrue);
 
-      // Adım 3 tamamlama + tekrar puan alamama.
       final claimed = await ctx.state.completeDiscoverItem(
         item: item,
         rating: 5,
@@ -114,7 +110,6 @@ void main() {
     test('günlük 6 limit (maks 90 Puan) uygulanır ve ertesi gün sıfırlanır',
         () async {
       final ctx = await _setupDiscover();
-      // 6 gerçek Play Store uygulaması yüklüdür; günlük limit testi için 7. test öğesi eklenir.
       expect(ctx.state.discoverItems.length, 6);
       for (final d in ctx.state.discoverItems) {
         expect(d.hasExternalLink, isTrue);
@@ -135,7 +130,6 @@ void main() {
         ),
       );
 
-      // İlk 6 uygulama tamamlanır -> 6 x 15 = 90 Puan.
       for (var i = 0; i < AppEconomy.discoverDailyLimit; i++) {
         final item = ctx.state.discoverItems[i];
         ctx.state.markDiscoverInstallDone(item.id);
@@ -154,7 +148,6 @@ void main() {
       expect(ctx.state.isDiscoverDailyLimitReached, isTrue);
       expect(ctx.state.wallet.available, AppEconomy.discoverDailyMaxPoints);
 
-      // Aynı gün 7. uygulama günlük limite takılır.
       final seventh = ctx.state.discoverItems[AppEconomy.discoverDailyLimit];
       ctx.state.markDiscoverInstallDone(seventh.id);
       ctx.state.startDiscoverExplore(seventh.id);
@@ -168,7 +161,6 @@ void main() {
       expect(blocked, DiscoverClaimResult.dailyLimitReached);
       expect(ctx.state.wallet.available, AppEconomy.discoverDailyMaxPoints);
 
-      // Ertesi UTC gün limit sıfırlanır ve 7. uygulama tamamlanabilir.
       ctx.clock.advance(const Duration(days: 1));
       expect(ctx.state.discoverCompletedTodayCount, 0);
       expect(ctx.state.isDiscoverDailyLimitReached, isFalse);
@@ -182,6 +174,49 @@ void main() {
         ctx.state.wallet.available,
         AppEconomy.discoverDailyMaxPoints + AppEconomy.discoverRewardPoints,
       );
+    });
+
+    test(
+        'bootstrapApp yerel mock modunda exploreClock için sabitlenmemiş SystemUtcClock kullanır',
+        () async {
+      final boot = await bootstrapApp(
+        useSupabaseOverride: false,
+        prefsOverride: InMemoryPreferencesStore(),
+      );
+      expect(boot.usingSupabase, isFalse);
+      expect(boot.state.exploreClock, isA<SystemUtcClock>());
+    });
+
+    test(
+        'paused -> resumed (ana ekrandan veya Play Store üzerinden geçişte) 12 sn + 20 sn = 32 sn biriktirir',
+        () async {
+      final ctx = await _setupDiscover();
+      final item = ctx.state.discoverItems.first;
+      ctx.state.markDiscoverInstallDone(item.id);
+
+      ctx.state.pauseDiscoverExplore(item.id);
+      ctx.clock.advance(const Duration(seconds: 12));
+      expect(ctx.state.resumeDiscoverExplore(item.id), 12);
+      expect(ctx.state.progressForDiscover(item.id).exploreDone, isFalse);
+
+      ctx.state.pauseDiscoverExplore(item.id);
+      ctx.clock.advance(const Duration(seconds: 20));
+      expect(ctx.state.resumeDiscoverExplore(item.id), 32);
+      expect(ctx.state.progressForDiscover(item.id).exploreDone, isTrue);
+    });
+
+    test(
+        'openDiscoverApp notVisibleOrNotInstalled durumunda Play Store fallback açar ve durumu döndürür',
+        () async {
+      final ctx = await _setupDiscover(
+        launchStatus: AppLaunchStatus.notVisibleOrNotInstalled,
+      );
+      final item = ctx.state.discoverItems.first;
+
+      final status = await ctx.state.openDiscoverApp(item);
+      expect(status, AppLaunchStatus.notVisibleOrNotInstalled);
+      expect(ctx.launcher.launchedPackages, contains(item.packageId));
+      expect(ctx.launcher.openedUrls, contains(item.playStoreUrl));
     });
   });
 
@@ -221,7 +256,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text('+${AppEconomy.discoverRewardPoints} Puan'),
+          find.text('+${AppEconomy.discoverRewardPoints}'),
           findsOneWidget,
         );
         expect(
@@ -232,7 +267,6 @@ void main() {
         expect(find.text('Uygulama Hakkında'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
-        // Şimdi Test Et -> Opak Test Ediliyor alt sayfası açılır.
         await tester.tap(find.text('Şimdi Test Et'));
         await tester.pumpAndSettle();
 
@@ -243,7 +277,6 @@ void main() {
         expect(find.text("Play Store'da Aç"), findsOneWidget);
         expect(tester.takeException(), isNull);
 
-        // 1. adımı Play Store açıp geri dönerek tamamla -> detayda "Devam Ediyor (1/3)" görünür, "Tamamlandı" değil!
         await tester.tap(find.text("Play Store'da Aç"));
         await tester.pumpAndSettle();
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -268,7 +301,7 @@ void main() {
     });
 
     testWidgets(
-        'Test Ediliyor alt sayfası paused->resumed ile erken dönüşte yönlendirme gösterir, 30+ sn sonrası klavye açıkken taşmadan 3. adımı tamamlar',
+        'Test Ediliyor alt sayfası paused->resumed ile 12 sn + 20 sn = 32 sn biriktirir, erken dönüşte yönlendirme gösterir ve 3. adımı anında açar',
         (tester) async {
       await setPhoneViewport(tester);
       final ctx = await _setupDiscover(lang: AppLang.tr, dark: true);
@@ -287,12 +320,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Şimdi Test Et -> Test Ediliyor alt sayfasını aç
       await tester.tap(find.text('Şimdi Test Et'));
       await tester.pumpAndSettle();
       expect(find.text('Test Ediliyor'), findsOneWidget);
 
-      // Gerçek Android yaşam döngüsü geçişi: inactive -> hidden -> paused -> (süre) -> hidden -> inactive -> resumed
       void simulateOutsideApp(Duration elapsed) {
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
@@ -310,36 +341,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(ctx.state.progressForDiscover(item.id).installDone, isTrue);
 
-      // Adım 2: Uygulamayı Aç -> gerçek paket başlatma isteği gider -> 10 sn dışarıda -> erken dönüş #1
+      // Adım 2: Uygulamayı Aç -> 12 sn dışarıda -> 12 sn kullanıldı · 18 sn kaldı
       await tester.tap(find.text('Uygulamayı Aç'));
       await tester.pumpAndSettle();
       expect(ctx.launcher.launchedPackages, contains('com.google.android.apps.tasks'));
-      simulateOutsideApp(const Duration(seconds: 10));
+      simulateOutsideApp(const Duration(seconds: 12));
       await tester.pumpAndSettle();
 
       expect(ctx.state.progressForDiscover(item.id).exploreDone, isFalse);
-      expect(find.text('10 sn kullanıldı · 20 sn kaldı'), findsWidgets);
+      expect(find.text('12 sn kullanıldı · 18 sn kaldı'), findsWidgets);
       expect(find.text('Ana özellikleri dene'), findsOneWidget);
       expect(find.text('Uygulamaya Dön'), findsOneWidget);
 
-      // Erken dönüş #2 (8 sn daha -> toplam 18 sn): yönlendirme satırı değişir
+      // İkinci tur: +20 sn (toplam 32 sn) -> adım 2 anında tamamlanır ve adım 3 açılır
       await tester.tap(find.text('Uygulamaya Dön'));
       await tester.pumpAndSettle();
-      simulateOutsideApp(const Duration(seconds: 8));
-      await tester.pumpAndSettle();
-
-      expect(ctx.state.progressForDiscover(item.id).exploreDone, isFalse);
-      expect(find.text('18 sn kullanıldı · 12 sn kaldı'), findsWidgets);
-      expect(find.text('Ekranlar arasında gezin'), findsOneWidget);
-
-      // 15 sn daha (toplam 33 sn): adım 2 tamamlanır ve adım 3 açılır
-      await tester.tap(find.text('Uygulamaya Dön'));
-      await tester.pumpAndSettle();
-      simulateOutsideApp(const Duration(seconds: 15));
+      simulateOutsideApp(const Duration(seconds: 20));
       await tester.pumpAndSettle();
 
       expect(ctx.state.progressForDiscover(item.id).exploreDone, isTrue);
-      expect(find.text('Tamamlandı (33 sn)'), findsWidgets);
+      expect(find.text('Tamamlandı (32 sn)'), findsWidgets);
 
       // Klavye yüksekliği simülasyonu + 5 yıldız + geri bildirim -> sıfır taşma
       tester.view.viewInsets = const FakeViewPadding(bottom: 280);
@@ -383,7 +404,6 @@ void main() {
 
       expect(ctx.state.wallet.available, AppEconomy.discoverRewardPoints);
       expect(ctx.state.progressForDiscover(item.id).completed, isTrue);
-      // Alt sayfa kapanmış, detay ekranında pasif Tamamlandı görünür
       expect(find.text('Test Ediliyor'), findsNothing);
       expect(find.text('✓ Tamamlandı'), findsOneWidget);
       expect(

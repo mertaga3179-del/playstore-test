@@ -1,10 +1,17 @@
 import 'package:flutter/services.dart';
 
+/// Yüklü bir hedef uygulamayı doğrudan başlatma denemesinin sonucu.
+enum AppLaunchStatus {
+  opened,
+  notVisibleOrNotInstalled,
+  error,
+}
+
 /// Harici Play Store / web bağlantılarını ve yüklü hedef uygulamayı izin eklemeden güvenli biçimde açar.
 abstract class ExternalLinkLauncher {
   Future<bool> openUrl(String url);
 
-  Future<bool> launchApp(String packageName, {String? fallbackUrl});
+  Future<AppLaunchStatus> launchApp(String packageName);
 }
 
 /// Android `MainActivity.kt` içindeki `ACTION_VIEW` ve `getLaunchIntentForPackage` `MethodChannel` adaptörü.
@@ -31,29 +38,36 @@ class MethodChannelExternalLinkLauncher implements ExternalLinkLauncher {
   }
 
   @override
-  Future<bool> launchApp(String packageName, {String? fallbackUrl}) async {
+  Future<AppLaunchStatus> launchApp(String packageName) async {
     final cleanPkg = packageName.trim();
-    final cleanFallback = fallbackUrl?.trim() ?? '';
+    if (cleanPkg.isEmpty) return AppLaunchStatus.notVisibleOrNotInstalled;
     try {
-      final ok = await _channel.invokeMethod<bool>('launchApp', {
+      final status = await _channel.invokeMethod<String>('launchApp', {
         'packageName': cleanPkg,
-        'fallbackUrl': cleanFallback,
       });
-      return ok ?? false;
+      return switch (status) {
+        'opened' => AppLaunchStatus.opened,
+        'not_visible_or_not_installed' =>
+          AppLaunchStatus.notVisibleOrNotInstalled,
+        _ => AppLaunchStatus.error,
+      };
     } on MissingPluginException {
-      if (cleanFallback.isNotEmpty) return openUrl(cleanFallback);
-      return false;
+      return AppLaunchStatus.notVisibleOrNotInstalled;
     } on PlatformException {
-      return false;
+      return AppLaunchStatus.error;
     }
   }
 }
 
 /// Testler için bellek içi bağlantı ve uygulama açıcı.
 class MockExternalLinkLauncher implements ExternalLinkLauncher {
-  MockExternalLinkLauncher({this.result = true});
+  MockExternalLinkLauncher({
+    this.result = true,
+    this.launchStatus = AppLaunchStatus.opened,
+  });
 
   final bool result;
+  final AppLaunchStatus launchStatus;
   final List<String> openedUrls = [];
   final List<String> launchedPackages = [];
 
@@ -64,11 +78,8 @@ class MockExternalLinkLauncher implements ExternalLinkLauncher {
   }
 
   @override
-  Future<bool> launchApp(String packageName, {String? fallbackUrl}) async {
+  Future<AppLaunchStatus> launchApp(String packageName) async {
     launchedPackages.add(packageName);
-    if (fallbackUrl != null && fallbackUrl.isNotEmpty) {
-      openedUrls.add(fallbackUrl);
-    }
-    return result;
+    return launchStatus;
   }
 }

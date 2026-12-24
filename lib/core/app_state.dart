@@ -6,15 +6,18 @@ import 'package:material_ui/material_ui.dart' show Locale, ThemeMode;
 
 import '../data/repository.dart';
 import '../models/models.dart';
+import 'app_config.dart';
 import 'auth/auth_repository.dart';
 import 'economy/app_economy.dart';
 import 'monetization/ad_service.dart';
 import 'notifications/notification_scheduler.dart';
+import 'notifications/push_notification_service.dart';
 import 'services/app_logger.dart';
 import 'services/clock.dart';
 import 'services/escrow_engine.dart';
 import 'services/external_link_launcher.dart';
 import 'services/preferences_store.dart';
+import 'services/version_checker.dart';
 import 'verification/ocr_provider.dart';
 import 'verification/screenshot_metadata.dart';
 import 'verification/verification_decision_engine.dart';
@@ -39,8 +42,10 @@ class AppState extends ChangeNotifier {
     PreferencesStore? prefs,
     AuthRepository? auth,
     NotificationScheduler? notifications,
+    PushNotificationService? pushService,
     AdService? adService,
     ExternalLinkLauncher? linkLauncher,
+    Clock? exploreClock,
     this.systemLocale,
   })  : prefs = prefs ?? InMemoryPreferencesStore(),
         auth = auth ??
@@ -50,9 +55,11 @@ class AppState extends ChangeNotifier {
             ),
         notifications =
             notifications ?? MockNotificationScheduler(clock: repo.clock),
+        pushService = pushService ?? MockPushNotificationService(),
         adService = adService ?? const DisabledAdService(),
         linkLauncher =
             linkLauncher ?? const MethodChannelExternalLinkLauncher(),
+        exploreClock = exploreClock ?? repo.clock,
         verification = VerificationService(
           clock: repo.clock,
           ocrProvider: ocrProvider ?? MockOcrProvider(),
@@ -63,8 +70,13 @@ class AppState extends ChangeNotifier {
   final PreferencesStore prefs;
   final AuthRepository auth;
   final NotificationScheduler notifications;
+  final PushNotificationService pushService;
   final AdService adService;
   final ExternalLinkLauncher linkLauncher;
+
+  /// Keşfet 30 sn dışarıda kalma ölçümü için gerçek zamanlı UTC saat.
+  /// Yerel demo modunda `repo.clock` sabitlenmiş [FakeClock] olsa bile gerçek cihazda akar.
+  final Clock exploreClock;
   final VerificationService verification;
   final Locale? systemLocale;
   final Random _rnd = Random();
@@ -89,6 +101,11 @@ class AppState extends ChangeNotifier {
   List<Listing> myListings = [];
   List<BetaGroup> groups = [];
   List<ActiveTest> tests = [];
+  List<AppNotificationItem> inboxNotifications = [];
+  NotificationPreferences notificationPrefs = const NotificationPreferences();
+  AppVersionConfig? versionConfig;
+  bool updateBannerDismissed = false;
+  bool pushPromptShown = false;
   Set<int> playConsoleSteps = {};
   final Map<String, DiscoverProgress> discoverProgress = {};
   int discoverEarnedPoints = 0;
@@ -142,6 +159,18 @@ class AppState extends ChangeNotifier {
     final savedReminders = await prefs.getBool(PrefKeys.remindersEnabled);
     if (savedReminders != null) remindersEnabled = savedReminders;
 
+    final savedPushPrompt = await prefs.getBool(PrefKeys.pushPromptShown);
+    if (savedPushPrompt != null) pushPromptShown = savedPushPrompt;
+
+    final savedGroupPref = await prefs.getBool(PrefKeys.prefGroupReminders);
+    final savedUpdatePref = await prefs.getBool(PrefKeys.prefAppUpdates);
+    final savedCampPref = await prefs.getBool(PrefKeys.prefCampaigns);
+    notificationPrefs = NotificationPreferences(
+      groupReminders: savedGroupPref ?? remindersEnabled,
+      appUpdates: savedUpdatePref ?? true,
+      campaigns: savedCampPref ?? true,
+    );
+
     final savedOnboarding = await prefs.getBool(PrefKeys.onboardingSeen);
     if (savedOnboarding != null) onboardingSeen = savedOnboarding;
 
@@ -173,6 +202,22 @@ class AppState extends ChangeNotifier {
       AppLogger.error('notifications.init failed', error: e, stackTrace: st);
     }
     try {
+      await pushService.init(
+        onRouteRequested: handleNotificationRoute,
+        onTokenChanged: _registerPushTokenSafe,
+        onForegroundMessage: _onForegroundPush,
+      );
+      await pushService.syncTopicPreferences(notificationPrefs);
+      if (isSignedIn) {
+        final token = await pushService.getToken();
+        if (token != null) {
+          await _registerPushTokenSafe(token);
+        }
+      }
+    } catch (e, st) {
+      AppLogger.error('pushService.init failed', error: e, stackTrace: st);
+    }
+    try {
       await adService.init();
     } catch (e, st) {
       AppLogger.error('adService.init failed', error: e, stackTrace: st);
@@ -202,6 +247,12 @@ class AppState extends ChangeNotifier {
     groups = await repo.fetchGroups();
     tests = await repo.fetchActiveTests();
     wallet = await repo.fetchWallet();
+    inboxNotifications = await repo.fetchNotifications();
+    versionConfig = await repo.fetchAppVersionConfig();
+    if (AppConfig.isSupabaseConfigured && isSignedIn) {
+      notificationPrefs = await repo.fetchNotificationPreferences();
+      remindersEnabled = notificationPrefs.groupReminders;
+    }
     testers.clear();
     for (final l in myListings) {
       testers[l.id] = await repo.fetchTesters(l.id);
@@ -379,19 +430,28 @@ class AppState extends ChangeNotifier {
 
   Future<bool> openExternalUrl(String url) => linkLauncher.openUrl(url);
 
-  /// Adım 2 ("Uygulamayı Aç"): önce yüklü paketi başlatmayı dener, açılamazsa Play Store'a düşer.
-  Future<bool> openDiscoverApp(DiscoverItem item) {
+  /// Adım 2 ("Uygulamayı Aç" / "Uygulamaya Dön"):
+  /// Yasaklı izin eklemeden yüklü paketi başlatmayı dener.
+  /// Android görünürlük kısıtı veya yüklü olmama durumunda Play Store'u açar ve durumu döndürür.
+  Future<AppLaunchStatus> openDiscoverApp(DiscoverItem item) async {
     final pkg = item.packageId;
     if (pkg != null && pkg.isNotEmpty) {
-      return linkLauncher.launchApp(
-        pkg,
-        fallbackUrl: item.hasExternalLink ? item.playStoreUrl : null,
-      );
+      final status = await linkLauncher.launchApp(pkg);
+      if (status == AppLaunchStatus.opened) {
+        return AppLaunchStatus.opened;
+      }
+      if (item.hasExternalLink) {
+        await linkLauncher.openUrl(item.playStoreUrl);
+      }
+      return status;
     }
     if (item.hasExternalLink) {
-      return linkLauncher.openUrl(item.playStoreUrl);
+      final opened = await linkLauncher.openUrl(item.playStoreUrl);
+      return opened
+          ? AppLaunchStatus.notVisibleOrNotInstalled
+          : AppLaunchStatus.error;
     }
-    return Future<bool>.value(false);
+    return AppLaunchStatus.error;
   }
 
   void markDiscoverInstallPending(String itemId) {
@@ -414,34 +474,38 @@ class AppState extends ChangeNotifier {
   bool startDiscoverExplore(String itemId) {
     final p = progressForDiscover(itemId);
     if (!p.installDone || p.exploreDone) return false;
-    p.openedAtUtc = now.toUtc();
+    // Birikmiş `exploredSeconds` kesinlikle sıfırlanmaz.
+    p.openedAtUtc = exploreClock.now().toUtc();
     p.pausedAtUtc = null;
     notifyListeners();
     return true;
   }
 
-  /// Uygulama arka plana geçtiğinde (`paused`) gerçek dışarı çıkış anını kaydeder.
+  /// Uygulama arka plana geçtiğinde (`paused`) dışarı çıkış anını yalnızca bir kez kaydeder.
+  /// `inactive` / `hidden` içinde çağrılmaz; kullanıcı ana ekrandan veya Play Store'dan açsa bile çalışır.
   void pauseDiscoverExplore(String itemId) {
     final p = progressForDiscover(itemId);
-    if (p.exploreDone || p.openedAtUtc == null) return;
-    p.pausedAtUtc = now.toUtc();
+    if (!p.installDone || p.exploreDone || p.awaitingInstallReturn) return;
+    p.pausedAtUtc ??= exploreClock.now().toUtc();
   }
 
-  /// Uygulamadan geri dönüldüğünde (`resumed`) dışarıda geçen gerçek süreyi ölçer.
-  /// Sayaç uygulama içinde kendi kendine akmaz; yalnızca `paused -> resumed` (veya test akışı) ölçülür.
+  /// Uygulamadan geri dönüldüğünde (`resumed`) dışarıda geçen gerçek süreyi biriktirir.
+  /// Sayaç uygulama içinde kendi kendine akmaz; gerçek `paused -> resumed` süresi toplanır.
   int resumeDiscoverExplore(String itemId) {
     final p = progressForDiscover(itemId);
     if (p.awaitingInstallReturn) {
       p.awaitingInstallReturn = false;
       p.installDone = true;
+      p.pausedAtUtc = null;
+      p.openedAtUtc = null;
       notifyListeners();
       return p.exploredSeconds;
     }
     final anchor = p.pausedAtUtc ?? p.openedAtUtc;
     if (anchor == null || p.exploreDone) return p.exploredSeconds;
-    final elapsed = now.toUtc().difference(anchor).inSeconds;
-    if (elapsed > 0) {
-      p.exploredSeconds += elapsed;
+    final delta = exploreClock.now().toUtc().difference(anchor).inSeconds;
+    if (delta > 0) {
+      p.exploredSeconds = (p.exploredSeconds + delta).clamp(0, 3600);
     }
     p.pausedAtUtc = null;
     p.openedAtUtc = null;
@@ -927,5 +991,153 @@ class AppState extends ChangeNotifier {
         await repo.reviewTesterSubmission(listingId, t, approve: approve);
     testers[listingId] = await repo.fetchTesters(listingId);
     await _afterChange(events);
+  }
+
+  // ---- Bildirim Kutusu, FCM ve Sürüm Kontrolü ----
+
+  int get unreadNotificationCount =>
+      inboxNotifications.where((n) => !n.isRead).length;
+
+  AppVersionStatus get versionStatus => evaluateAppVersion(
+        currentVersion: AppConfig.appVersion,
+        config: versionConfig,
+      );
+
+  bool get shouldPromptPushPermission => isSignedIn && !pushPromptShown;
+
+  void dismissUpdateBanner() {
+    updateBannerDismissed = true;
+    notifyListeners();
+  }
+
+  Future<void> markPushPromptHandled({
+    required bool requestSystemPermission,
+  }) async {
+    pushPromptShown = true;
+    await prefs.setBool(PrefKeys.pushPromptShown, true);
+    if (requestSystemPermission) {
+      final granted = await pushService.requestPermission();
+      if (granted) {
+        await pushService.syncTopicPreferences(notificationPrefs);
+        final token = await pushService.getToken();
+        if (token != null) {
+          await _registerPushTokenSafe(token);
+        }
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> refreshNotifications() async {
+    inboxNotifications = await repo.fetchNotifications();
+    notifyListeners();
+  }
+
+  Future<void> markNotificationRead(String notificationId) async {
+    var changed = false;
+    inboxNotifications = [
+      for (final n in inboxNotifications)
+        if (n.id == notificationId && !n.isRead) ...[
+          (() {
+            changed = true;
+            return n.copyWith(isRead: true);
+          })(),
+        ] else
+          n,
+    ];
+    if (changed) {
+      notifyListeners();
+      await repo.markNotificationRead(notificationId);
+    }
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    if (unreadNotificationCount == 0) return;
+    inboxNotifications = [
+      for (final n in inboxNotifications) n.copyWith(isRead: true),
+    ];
+    notifyListeners();
+    await repo.markAllNotificationsRead();
+  }
+
+  Future<void> updateNotificationPreferences({
+    bool? groupReminders,
+    bool? appUpdates,
+    bool? campaigns,
+  }) async {
+    final next = notificationPrefs.copyWith(
+      groupReminders: groupReminders,
+      appUpdates: appUpdates,
+      campaigns: campaigns,
+    );
+    notificationPrefs = next;
+    remindersEnabled = next.groupReminders;
+    await prefs.setBool(PrefKeys.prefGroupReminders, next.groupReminders);
+    await prefs.setBool(PrefKeys.prefAppUpdates, next.appUpdates);
+    await prefs.setBool(PrefKeys.prefCampaigns, next.campaigns);
+    await prefs.setBool(PrefKeys.remindersEnabled, next.groupReminders);
+    await repo.saveNotificationPreferences(next);
+    await pushService.syncTopicPreferences(next);
+    if (!next.groupReminders) {
+      await notifications.cancelAll();
+    }
+    notifyListeners();
+  }
+
+  void handleNotificationRoute(String route) {
+    final normalized = route.trim().toLowerCase();
+    switch (normalized) {
+      case 'discover':
+        goTab(0);
+      case 'groups':
+        goTab(1);
+      case 'my_apps':
+      case 'myapps':
+        goTab(2);
+      case 'profile':
+        goTab(3);
+      case 'update':
+        updateBannerDismissed = false;
+        notifyListeners();
+        final url = versionConfig?.updateUrl.trim() ?? '';
+        if (url.startsWith('https://')) {
+          linkLauncher.openUrl(url);
+        }
+      default:
+        goTab(0);
+    }
+  }
+
+  void _onForegroundPush(PushMessageEvent event) {
+    final item = AppNotificationItem(
+      id: 'fg-${clock.now().millisecondsSinceEpoch}',
+      channel: event.channel,
+      title: event.title,
+      body: event.body,
+      route: event.route,
+      createdAt: clock.now(),
+      isRead: false,
+      data: event.data,
+    );
+    inboxNotifications = [item, ...inboxNotifications];
+    notifyListeners();
+  }
+
+  Future<void> _registerPushTokenSafe(String token) async {
+    if (!isSignedIn || token.trim().isEmpty) return;
+    final platform = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+        ? 'ios'
+        : 'android';
+    await repo.registerPushToken(
+      token: token,
+      platform: platform,
+      appVersion: AppConfig.appVersion,
+    );
+  }
+
+  @override
+  void dispose() {
+    pushService.dispose();
+    super.dispose();
   }
 }

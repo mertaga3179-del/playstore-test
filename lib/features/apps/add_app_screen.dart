@@ -318,6 +318,21 @@ class _AddAppScreenState extends State<AddAppScreen> {
                               ),
                           ],
                         ),
+                        const SizedBox(height: 8),
+                        Text(
+                          context.t('addApp.discoverBreakdown', {
+                            'n': '$_discoverSlots',
+                            'total': '${_discoverSlots * AppEconomy.discoverSlotCost}',
+                            'reward': '${AppEconomy.discoverRewardPoints}',
+                            'burn':
+                                '${AppEconomy.discoverSlotCost - AppEconomy.discoverRewardPoints}',
+                          }),
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.4,
+                            color: c.textSecondary,
+                          ),
+                        ),
                       ],
                       const SizedBox(height: 10),
                       Row(

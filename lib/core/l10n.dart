@@ -10,6 +10,7 @@ const Map<String, List<String>> _strings = {
   'common.copy': ['Kopyala', 'Copy'],
   'common.copied': ['Panoya kopyalandı', 'Copied to clipboard'],
   'common.cancel': ['Vazgeç', 'Cancel'],
+  'common.sampleDemoData': ['Örnek Demo Verisi', 'Sample Demo Data'],
 
   // Gezinme
   'nav.discover': ['Keşfet', 'Discover'],
@@ -97,7 +98,10 @@ const Map<String, List<String>> _strings = {
   'discover.step2Desc': ['Uygulamayı aç, temel ekranlarda en az 30 saniye gezinip geri dön.', 'Open the app, explore core screens for at least 30 seconds, then return.'],
   'discover.step2Btn': ['Uygulamayı Aç', 'Open App'],
   'discover.step2ReturnBtn': ['Uygulamaya Dön', 'Return to App'],
-  'discover.step2LaunchFallback': ['Uygulama doğrudan başlatılamadı; cihazında açıp en az 30 saniye gezinip dön.', 'Could not launch directly; open the app on your device for at least 30s and return.'],
+  'discover.step2LaunchFallback': [
+    'Android kısıtı nedeniyle uygulama doğrudan açılamadıysa Play Store\'dan \'Aç\' diyebilir veya ana ekrandan açıp 30 sn gezinebilirsin.',
+    'If Android prevented launching the app directly, tap \'Open\' in Play Store or open it from your home screen for 30s and return.'
+  ],
   'discover.step2Waiting': ['Uygulamada gezinip döndüğünde süre otomatik ölçülür.', 'Time is measured automatically when you return from the app.'],
   'discover.step2Partial': ['{a} sn kullanıldı · {b} sn kaldı', '{a}s used · {b}s left'],
   'discover.step2Hint0': ['Ana özellikleri dene', 'Try the core features'],
@@ -624,20 +628,25 @@ const Map<String, List<String>> _strings = {
   'apps.kpiActive': ['Aktif', 'Active'],
   'apps.kpiAttendance': ['Katılım', 'Attendance'],
   'apps.kpiCrashes': ['Çökme', 'Crashes'],
+  'apps.kpiFreezes': ['Donma', 'Freezes'],
   'apps.sparklineTitle': ['Günlük Testçi Katılımı', 'Daily Tester Participation'],
   'apps.sparklineStable': ['Yüksek İstikrar', 'High Stability'],
   'apps.addCtaSub': [
-    'Keşfet\'e ekle ({slotCost} Puan/hak) veya 14 günlük kapalı beta grubu başlat',
-    'List in Discover ({slotCost} Pts/spot) or start a 14-day closed beta group'
+    'Testçi başına {slotCost} Puan ile Keşfet\'e ekle veya 14 günlük kapalı beta grubu başlat',
+    'List in Discover ({slotCost} Pts per tester) or start a 14-day closed beta group'
   ],
-  'addApp.slotPkg': ['{n} hak · {cost} Puan', '{n} spot · {cost} Pts'],
+  'addApp.slotPkg': ['{n} testçi · {cost} Puan', '{n} testers · {cost} Pts'],
   'addApp.submitDiscover': ['Keşfet\'e Ekle ({cost} Puan)', 'Add to Discover ({cost} Pts)'],
   'addApp.submitGroup': ['Kapalı Beta Başlat ({cost} Puan)', 'Start Closed Beta ({cost} Pts)'],
+  'addApp.discoverBreakdown': [
+    '{n} testçi = {total} Puan · Her testçi +{reward} Puan kazanır, {burn} Puan sistemde yakılır',
+    '{n} testers = {total} Pts · Each tester earns +{reward} Pts, {burn} Pts burned'
+  ],
   'apps.modeDiscover': ['Keşfet', 'Discover'],
   'apps.modeGroupDay': ['Grup · Gün {d}/14', 'Group · Day {d}/14'],
   'addApp.modeTitle': ['Yayın seçeneği', 'Publish mode'],
   'addApp.modeDiscoverTitle': ['Yayında (Keşfet)', 'Published (Discover)'],
-  'addApp.modeDiscoverSub': ['{slotCost} Puan / testçi hakkı', '{slotCost} Pts / tester spot'],
+  'addApp.modeDiscoverSub': ['Testçi başına {slotCost} Puan', '{slotCost} Pts per tester'],
   'addApp.modeGroupTitle': ['Kapalı Beta (Gruplar)', 'Closed Beta (Groups)'],
   'addApp.modeGroupSub': ['{entry} Puan ({refund} teminat + {fee} hizmet payı)', '{entry} Pts ({refund} deposit + {fee} fee)'],
   'addApp.slotsLabel': ['Testçi hakkı adedi', 'Tester spots'],
@@ -936,6 +945,62 @@ const Map<String, List<String>> _strings = {
   ],
   'join.cancelBtn': ['Vazgeç', 'Cancel'],
   'join.confirmBtn': ['Gruba Katıl', 'Join Group'],
+
+  // ---- Bildirim Kutusu, İzin Diyaloğu, Kanal Tercihleri ve Sürüm Kontrolü ----
+  'notif.title': ['Bildirimler', 'Notifications'],
+  'notif.markAllRead': ['Tümünü Okundu Yap', 'Mark all read'],
+  'notif.emptyTitle': ['Henüz bildirim yok', 'No notifications yet'],
+  'notif.emptySub': [
+    'Grup hatırlatmaları, sürüm duyuruları ve sana özel bonuslar burada görünür.',
+    'Group reminders, version updates, and personalized bonuses appear here.',
+  ],
+  'notif.chGroup': ['Grup', 'Group'],
+  'notif.chUpdate': ['Güncelleme', 'Update'],
+  'notif.chCampaign': ['Kampanya', 'Campaign'],
+  'notif.justNow': ['Az önce', 'Just now'],
+  'notif.minsAgo': ['{n} dk önce', '{n}m ago'],
+  'notif.hoursAgo': ['{n} sa önce', '{n}h ago'],
+  'notif.daysAgo': ['{n} gün önce', '{n}d ago'],
+  'notif.permTitle': ['Bildirimleri açmak ister misin?', 'Enable notifications?'],
+  'notif.permBody': [
+    '14 günlük grup kontrol hatırlatmaları, yeni sürüm duyuruları ve sana özel puan bonuslarını kaçırmamak için bildirimlere izin verebilirsin.',
+    'Allow notifications so you never miss 14-day group reminders, new releases, or personalized point bonuses.',
+  ],
+  'notif.permAllow': ['İzin Ver', 'Allow'],
+  'notif.permLater': ['Şimdi Değil', 'Not Now'],
+
+  'settings.notifGroup': ['Grup Hatırlatmaları', 'Group Reminders'],
+  'settings.notifGroupHint': [
+    '14 günlük kapalı beta günlük kontrol ve ihtar uyarıları.',
+    'Daily check-in reminders and strike alerts for 14-day closed betas.',
+  ],
+  'settings.notifUpdate': ['Sürüm Güncellemeleri', 'App Updates'],
+  'settings.notifUpdateHint': [
+    'Yeni BetaKilit sürümleri ve önemli iyileştirmeler.',
+    'New BetaKilit releases and important improvements.',
+  ],
+  'settings.notifCampaign': ['Kampanya ve Bonuslar', 'Campaigns & Bonuses'],
+  'settings.notifCampaignHint': [
+    'Kişiye özel Keşfet puan çarpanı ve topluluk duyuruları.',
+    'Personalized Discover point multipliers and community announcements.',
+  ],
+
+  'update.bannerTitle': [
+    'Yeni sürüm hazır (v{v})',
+    'New version available (v{v})',
+  ],
+  'update.bannerAction': ['Güncelle', 'Update'],
+  'update.forceTitle': ['Güncelleme Gerekli', 'Update Required'],
+  'update.forceBody': [
+    'BetaKilit\'i güvenle kullanmaya devam etmek için lütfen v{v} sürümüne güncelle.',
+    'Please update to v{v} to continue using BetaKilit safely.',
+  ],
+  'update.forceNotes': ['Sürüm Notları', 'Release Notes'],
+  'update.action': ['Şimdi Güncelle', 'Update Now'],
+  'update.noLink': [
+    'Güncelleme bağlantısı henüz tanımlanmadı.',
+    'Update link is not configured yet.',
+  ],
 };
 
 String translate(AppLang lang, String key, [Map<String, String>? args]) {

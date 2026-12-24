@@ -456,6 +456,149 @@ class SupabaseRepository implements Repository {
     }
   }
 
+  @override
+  Future<List<AppNotificationItem>> fetchNotifications() async {
+    final uid = _uid;
+    if (uid == null) return const [];
+    try {
+      final rows = await _client
+          .from('notifications')
+          .select('id, channel, title, body, route, data, is_read, created_at')
+          .eq('user_id', uid)
+          .order('created_at', ascending: false)
+          .limit(50);
+      return (rows as List).cast<Map<String, dynamic>>().map((r) {
+        final rawData = r['data'];
+        final dataMap = rawData is Map
+            ? rawData.map((k, v) => MapEntry(k.toString(), v.toString()))
+            : const <String, String>{};
+        return AppNotificationItem(
+          id: r['id'].toString(),
+          channel: NotificationChannel.fromWire(
+            (r['channel'] as String?) ?? 'group',
+          ),
+          title: (r['title'] as String?) ?? '',
+          body: (r['body'] as String?) ?? '',
+          route: (r['route'] as String?) ?? 'discover',
+          isRead: (r['is_read'] as bool?) ?? false,
+          createdAt: DateTime.tryParse(r['created_at']?.toString() ?? '')
+                  ?.toUtc() ??
+              clock.now(),
+          data: dataMap,
+        );
+      }).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<void> markNotificationRead(String notificationId) async {
+    final uid = _uid;
+    if (uid == null) return;
+    try {
+      await _client
+          .from('notifications')
+          .update({'is_read': true})
+          .eq('id', notificationId)
+          .eq('user_id', uid);
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> markAllNotificationsRead() async {
+    final uid = _uid;
+    if (uid == null) return;
+    try {
+      await _client
+          .from('notifications')
+          .update({'is_read': true})
+          .eq('user_id', uid)
+          .eq('is_read', false);
+    } catch (_) {}
+  }
+
+  @override
+  Future<NotificationPreferences> fetchNotificationPreferences() async {
+    final uid = _uid;
+    if (uid == null) return const NotificationPreferences();
+    try {
+      final row = await _client
+          .from('notification_preferences')
+          .select('group_reminders, app_updates, campaigns')
+          .eq('user_id', uid)
+          .maybeSingle();
+      if (row == null) return const NotificationPreferences();
+      return NotificationPreferences(
+        groupReminders: (row['group_reminders'] as bool?) ?? true,
+        appUpdates: (row['app_updates'] as bool?) ?? true,
+        campaigns: (row['campaigns'] as bool?) ?? true,
+      );
+    } catch (_) {
+      return const NotificationPreferences();
+    }
+  }
+
+  @override
+  Future<void> saveNotificationPreferences(
+      NotificationPreferences prefs) async {
+    final uid = _uid;
+    if (uid == null) return;
+    try {
+      await _client.from('notification_preferences').upsert({
+        'user_id': uid,
+        'group_reminders': prefs.groupReminders,
+        'app_updates': prefs.appUpdates,
+        'campaigns': prefs.campaigns,
+        'updated_at': clock.now().toIso8601String(),
+      });
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> registerPushToken({
+    required String token,
+    required String platform,
+    required String appVersion,
+  }) async {
+    final uid = _uid;
+    if (uid == null || token.trim().length < 20) return;
+    try {
+      await _client.from('push_tokens').upsert(
+        {
+          'user_id': uid,
+          'fcm_token': token.trim(),
+          'platform': platform,
+          'app_version': appVersion,
+          'updated_at': clock.now().toIso8601String(),
+        },
+        onConflict: 'fcm_token',
+      );
+    } catch (_) {}
+  }
+
+  @override
+  Future<AppVersionConfig?> fetchAppVersionConfig() async {
+    try {
+      final row = await _client
+          .from('app_config')
+          .select(
+              'latest_version, min_supported_version, release_notes, update_url')
+          .eq('id', 1)
+          .maybeSingle();
+      if (row == null) return null;
+      return AppVersionConfig(
+        latestVersion: (row['latest_version'] as String?) ?? '0.1.0',
+        minSupportedVersion:
+            (row['min_supported_version'] as String?) ?? '0.1.0',
+        releaseNotes: (row['release_notes'] as String?) ?? '',
+        updateUrl: (row['update_url'] as String?) ?? '',
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   // ---- Dönüştürücüler ----
   static final RegExp _packageNamePattern =
       RegExp(r'^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+$');
