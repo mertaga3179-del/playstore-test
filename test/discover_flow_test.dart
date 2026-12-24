@@ -242,9 +242,12 @@ void main() {
         expect(find.text('0 Puan'), findsOneWidget);
         expect(find.text('Bugünkü Test Hedefin'), findsOneWidget);
         expect(
-          find.text('Bugün 0/${AppEconomy.discoverDailyLimit} tamamlandı'),
+          find.text(
+            'Bugün 0/${AppEconomy.discoverDailyLimit} tamamlandı · Tavan: ${AppEconomy.discoverDailyMaxPoints} Puan',
+          ),
           findsOneWidget,
         );
+        expect(find.textContaining(':  '), findsNothing);
         expect(find.text('Google Görevler'), findsOneWidget);
         expect(
           find.text('+${AppEconomy.discoverRewardPoints} Puan'),
@@ -362,20 +365,38 @@ void main() {
       expect(ctx.state.progressForDiscover(item.id).exploreDone, isTrue);
       expect(find.text('Tamamlandı (32/30 sn)'), findsWidgets);
 
-      // Adım 3: Uygulama içi yıldız / metin kutusu kaldırıldı; Play Store'da Değerlendir + Tamamla
+      // Adım 3: Uygulama içi yıldız / metin kutusu kaldırıldı;
+      // Önce Play Store'da Değerlendir tıklanmadan Tamamla butonu pasif olmalı.
       expect(find.byType(TextField), findsNothing);
-      final rateBtn = find.text("Play Store'da Değerlendir");
-      await tester.scrollUntilVisible(
-        rateBtn,
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      expect(rateBtn, findsOneWidget);
-      expect(tester.takeException(), isNull);
-
       final claimBtn = find.text(
         'Tamamla ve +${AppEconomy.discoverRewardPoints} Puan Al',
       );
+      await tester.scrollUntilVisible(
+        claimBtn,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(
+        find.text("Tamamlamak için önce 'Play Store'da Değerlendir'e dokun."),
+        findsOneWidget,
+      );
+      await tester.tap(claimBtn);
+      await tester.pumpAndSettle();
+      expect(ctx.state.wallet.available, 0);
+      expect(ctx.state.progressForDiscover(item.id).completed, isFalse);
+
+      // Play Store'da Değerlendir'e dokununca kilit açılır ve +15 Puan alınır.
+      final rateBtn = find.text("Play Store'da Değerlendir");
+      await tester.scrollUntilVisible(
+        rateBtn,
+        -200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(rateBtn);
+      await tester.pumpAndSettle();
+      expect(ctx.state.hasOpenedReview(item.id), isTrue);
+      expect(tester.takeException(), isNull);
+
       await tester.scrollUntilVisible(
         claimBtn,
         200,

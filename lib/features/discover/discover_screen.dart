@@ -8,6 +8,7 @@ import '../../core/widgets/app_icon_badge.dart';
 import '../../core/widgets/motion_widgets.dart';
 import '../../core/widgets/state_views.dart';
 import '../../models/models.dart';
+import '../apps/add_app_screen.dart';
 import 'discover_detail_screen.dart';
 
 enum _DiscoverTabFilter { all, fresh, inProgress, completed }
@@ -152,6 +153,53 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         ),
         const SizedBox(height: 12),
 
+        // 3b) Kompakt "Uygulamanı ekle" satırı (tek satır, doğrudan AddAppScreen)
+        PressableScale(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const AddAppScreen(
+                  initialMode: ListingPublishMode.discover,
+                ),
+              ),
+            );
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              color: c.surfaceCard,
+              borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+              border: Border.all(color: c.borderSubtle, width: 1),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.add_rounded, size: 18, color: c.textPrimary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    context.t('discover.addOwnLink'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: c.textPrimary,
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: c.textMuted,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
         // 4) Uygulama kartları (`.app-card`)
         if (app.isLoading)
           const Padding(
@@ -186,44 +234,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             ),
             if (i < items.length - 1) const SizedBox(height: 10),
           ],
-
-        const SizedBox(height: 14),
-        // 5) Prototipteki sade alt "Kendi uygulamanı ekle" satırı
-        Material(
-          color: c.surfaceCard,
-          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-          child: InkWell(
-            onTap: () => app.requestAddListing(forDiscover: true),
-            borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 48),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-                border: Border.all(color: c.borderStrong, width: 1),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.add_rounded, size: 18, color: c.accent),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      context.t('discover.addOwnLink'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: c.textPrimary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -331,29 +341,16 @@ class _HeroDailyCard extends StatelessWidget {
             height: 6,
           ),
           const SizedBox(height: 9),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              Text(
-                context.t('discover.dailyProgress', {
-                  'a': '$done',
-                  'b': '$limit',
-                }),
-                style: kMono.copyWith(
-                  fontSize: 11.5,
-                  color: c.textSecondary,
-                ),
-              ),
-              Text(
-                context.t('discover.heroCap', {'n': '$dailyCap'}),
-                style: kMono.copyWith(
-                  fontSize: 11.5,
-                  color: c.textMuted,
-                ),
-              ),
-            ],
+          Text(
+            context.t('discover.dailySummaryLine', {
+              'a': '$done',
+              'b': '$limit',
+              'cap': '$dailyCap',
+            }),
+            style: kMono.copyWith(
+              fontSize: 11.5,
+              color: c.textSecondary,
+            ),
           ),
         ],
       ),

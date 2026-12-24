@@ -272,7 +272,9 @@ void main() {
       // 1) Keşfet ekranında teknik çöp ve eski debug çubuğu görünmez.
       expect(find.text('Bugünkü Test Hedefin'), findsOneWidget);
       expect(
-        find.text('Bugün 0/${AppEconomy.discoverDailyLimit} tamamlandı'),
+        find.text(
+          'Bugün 0/${AppEconomy.discoverDailyLimit} tamamlandı · Tavan: ${AppEconomy.discoverDailyMaxPoints} Puan',
+        ),
         findsOneWidget,
       );
       expect(find.text('Google Görevler'), findsOneWidget);
@@ -364,10 +366,7 @@ void main() {
       expect(find.text('Açık Gruplar'), findsOneWidget);
       expect(find.text('Grubum'), findsOneWidget);
       expect(find.textContaining('Grup #01'), findsOneWidget);
-      expect(
-        find.text("Yetersiz bakiye · Keşfet'ten puan topla"),
-        findsOneWidget,
-      );
+      expect(find.text('Grubu İncele'), findsWidgets);
       expect(find.textContaining('Moons'), findsNothing);
       expect(find.textContaining('Wolf'), findsNothing);
       expect(find.textContaining('Pack'), findsNothing);
@@ -381,7 +380,7 @@ void main() {
       );
       expect(
         find.textContaining('Giriş: ${AppEconomy.groupEntryTotalPoints} Puan'),
-        findsOneWidget,
+        findsWidgets,
       );
       expect(find.textContaining('İade: 14 gün'), findsOneWidget);
       expect(find.textContaining('Günlük eksik görev:'), findsOneWidget);
@@ -394,6 +393,8 @@ void main() {
         -250,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 200));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Grubum'));
       await tester.pumpAndSettle();
       expect(find.text('Henüz katıldığın bir test grubu yok.'), findsOneWidget);

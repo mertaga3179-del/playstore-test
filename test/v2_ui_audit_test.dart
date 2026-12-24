@@ -171,7 +171,7 @@ void main() {
       expect(find.text('Güven Puanı Tablosu'), findsOneWidget);
 
       // SSS akordeonunu aç ve kapat
-      final faqQ1 = find.text('Neden puan kasmak sınırlı?');
+      final faqQ1 = find.text('Neden günlük puan limiti var?');
       await tester.scrollUntilVisible(
         faqQ1,
         250,

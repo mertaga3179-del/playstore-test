@@ -74,6 +74,7 @@ class Listing {
     this.isPaused = false,
     this.publishMode = ListingPublishMode.group,
     this.groupDay = 1,
+    this.testInstructions,
   });
 
   final String id;
@@ -98,6 +99,7 @@ class Listing {
   bool isPaused;
   final ListingPublishMode publishMode;
   int groupDay;
+  final String? testInstructions;
 
   bool get hasFreeSlot => filledSlots < totalSlots;
 
@@ -228,6 +230,7 @@ class GroupMemberApp {
     this.iconAssetPath,
     this.iconBytes,
     this.joinedByMe = false,
+    this.testInstructions,
   });
 
   final String listingId;
@@ -239,6 +242,7 @@ class GroupMemberApp {
   final String? iconAssetPath;
   final Uint8List? iconBytes;
   final bool joinedByMe;
+  final String? testInstructions;
 }
 
 class BetaGroup {
@@ -349,6 +353,7 @@ class DiscoverItem {
     this.iconAssetPath,
     this.iconBytes,
     this.isOwn = false,
+    this.testInstructions,
   });
 
   final String id;
@@ -366,6 +371,7 @@ class DiscoverItem {
   final String? iconAssetPath;
   final Uint8List? iconBytes;
   final bool isOwn;
+  final String? testInstructions;
 
   bool get hasFreeSlot => remainingSlots > 0;
 
@@ -401,6 +407,7 @@ class DiscoverProgress {
     this.exploredSeconds = 0,
     this.earlyReturnCount = 0,
     this.exploreDone = false,
+    this.reviewOpened = false,
     this.completed = false,
     this.completedAtUtc,
     this.rating = 0,
@@ -415,6 +422,7 @@ class DiscoverProgress {
   int exploredSeconds;
   int earlyReturnCount;
   bool exploreDone;
+  bool reviewOpened;
   bool completed;
   DateTime? completedAtUtc;
   int rating;

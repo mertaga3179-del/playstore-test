@@ -11,9 +11,10 @@ import '../../models/models.dart';
 import '../checkin/checkin_screen.dart';
 import '../moderation/report_dialog.dart';
 import '../verification/verification_screen.dart';
+import 'google_group_setup_sheet.dart';
 import 'group_detail_screen.dart';
-import 'group_join_screen.dart';
 import 'group_rules_sheet.dart';
+import 'group_slot_card.dart';
 
 enum _GroupsTab { available, mine }
 
@@ -46,17 +47,6 @@ class _GroupsScreenState extends State<GroupsScreen> {
       ),
     );
     if (goMine == true && mounted) {
-      setState(() => _tab = _GroupsTab.mine);
-    }
-  }
-
-  Future<void> _openJoinFlow(BetaGroup group) async {
-    final joined = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => GroupJoinScreen(group: group),
-      ),
-    );
-    if (joined == true && mounted) {
       setState(() => _tab = _GroupsTab.mine);
     }
   }
@@ -135,8 +125,6 @@ class _GroupsScreenState extends State<GroupsScreen> {
     final allGroups = app.groups;
     final myGroups = allGroups.where((g) => g.hasMyApp).toList();
     final terms = app.groupEntryTerms;
-    final hasEnoughPoints =
-        terms.canJoin && app.wallet.available >= terms.entryPoints;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 4, 18, 112),
@@ -242,33 +230,17 @@ class _GroupsScreenState extends State<GroupsScreen> {
           for (var i = 0; i < allGroups.length; i++) ...[
             StaggeredEntrance(
               index: i,
-              child: allGroups[i].isOpen
-                  ? _OpenGroupCard(
-                      group: allGroups[i],
-                      terms: terms,
-                      hasEnoughPoints: hasEnoughPoints,
-                      onOpenDetail: () => _openGroupDetail(allGroups[i]),
-                      onJoin: () => _openJoinFlow(allGroups[i]),
-                      onGoDiscover: () => app.goTab(0),
-                      onViewMine: () => _setTab(_GroupsTab.mine),
-                    )
-                  : _ActiveFullGroupCard(
-                      group: allGroups[i],
-                      terms: terms,
-                      onOpenDetail: () => _openGroupDetail(allGroups[i]),
-                    ),
+              child: GroupSlotCard(
+                group: allGroups[i],
+                terms: terms,
+                onInspect: () => _openGroupDetail(allGroups[i]),
+              ),
             ),
             const SizedBox(height: 12),
           ],
 
-          // 4) Grup Kuralları 4 satır kompakt kart
-          SectionHeader(
-            context.t('groups.rulesTitle'),
-            trailing: TextButton(
-              onPressed: () => showGroupRulesSheet(context),
-              child: Text(context.t('groups.rulesBtn')),
-            ),
-          ),
+          // 4) Grup Kuralları 4 satır kompakt kart (tek Kurallar butonu üstte)
+          SectionHeader(context.t('groups.rulesTitle')),
           AppCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
@@ -302,6 +274,43 @@ class _GroupsScreenState extends State<GroupsScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 10),
+          InkWell(
+            onTap: () => showGoogleGroupSetupSheet(context),
+            borderRadius: BorderRadius.circular(10),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(
+                    app.googleGroupSetupDone
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.help_outline_rounded,
+                    size: 16,
+                    color: app.googleGroupSetupDone
+                        ? c.statusSuccess
+                        : c.textSecondary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      context.t('ggSetup.linkLabel'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: c.textSecondary,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: c.textMuted,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ],
     );
@@ -333,32 +342,29 @@ class _SlidingSegmentedControl extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final halfWidth = constraints.maxWidth / 2;
+          final reduceMotion = MediaQuery.disableAnimationsOf(context);
           return Stack(
             children: [
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
-                left: selectedIndex == 0 ? 0 : halfWidth,
-                top: 0,
-                bottom: 0,
-                width: halfWidth,
-                child: IgnorePointer(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: c.surfaceCard,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: c.borderStrong, width: 1),
-                      boxShadow: [
-                        BoxShadow(
-                          color: c.isDark
-                              ? const Color(0x4D000000)
-                              : const Color(0x140F172A),
-                          blurRadius: 12,
-                          spreadRadius: -4,
-                          offset: const Offset(0, 4),
+              Positioned.fill(
+                child: AnimatedAlign(
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  alignment: selectedIndex == 0
+                      ? Alignment.centerLeft
+                      : Alignment.centerRight,
+                  child: FractionallySizedBox(
+                    widthFactor: 0.5,
+                    heightFactor: 1,
+                    child: IgnorePointer(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: c.surfaceCard,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: c.borderStrong, width: 1),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -434,34 +440,12 @@ class _ReputationSummaryCard extends StatelessWidget {
   final GroupEntryTerms terms;
   final VoidCallback onTap;
 
-  ({int target, String tierKey, int entry})? _nextTier() {
-    if (reputation >= 200) return null;
-    if (reputation >= 150) {
-      final t = AppEconomy.entryTermsForReputation(200);
-      return (target: 200, tierKey: t.tier.labelKey, entry: t.entryPoints);
-    }
-    if (reputation >= 80) {
-      final t = AppEconomy.entryTermsForReputation(150);
-      return (target: 150, tierKey: t.tier.labelKey, entry: t.entryPoints);
-    }
-    if (reputation >= 60) {
-      final t = AppEconomy.entryTermsForReputation(80);
-      return (target: 80, tierKey: t.tier.labelKey, entry: t.entryPoints);
-    }
-    if (reputation >= 20) {
-      final t = AppEconomy.entryTermsForReputation(60);
-      return (target: 60, tierKey: t.tier.labelKey, entry: t.entryPoints);
-    }
-    final t = AppEconomy.entryTermsForReputation(20);
-    return (target: 20, tierKey: t.tier.labelKey, entry: t.entryPoints);
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final tierLabel = context.t(terms.tier.labelKey);
     final unit = context.t('rep.unit');
-    final next = _nextTier();
+    final next = AppEconomy.nextReputationTier(reputation);
     final ratio =
         next == null ? 1.0 : (reputation / next.target).clamp(0.0, 1.0);
     final radius = BorderRadius.circular(AppTheme.cardRadius);
@@ -542,9 +526,11 @@ class _ReputationSummaryCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                _ThinBar(
-                  value: ratio,
-                  colors: [const Color(0xFF818CF8), c.accent],
+                SmoothProgressBar(
+                  progress: ratio,
+                  activeColor: c.accent,
+                  trackColor: c.surfaceTrack,
+                  height: 6,
                 ),
                 if (next != null) ...[
                   const SizedBox(height: 7),
@@ -554,9 +540,9 @@ class _ReputationSummaryCard extends StatelessWidget {
                     runSpacing: 4,
                     children: [
                       Text(
-                        context.t('groups.repNextLeft', {
+                        context.t('rep.nextTierRemaining', {
                           'tier': context.t(next.tierKey),
-                          'need': '${(next.target - reputation).clamp(0, 999)}',
+                          'need': '${next.needed}',
                         }),
                         style: TextStyle(
                           fontSize: 11.5,
@@ -581,330 +567,6 @@ class _ReputationSummaryCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _OpenGroupCard extends StatelessWidget {
-  const _OpenGroupCard({
-    required this.group,
-    required this.terms,
-    required this.hasEnoughPoints,
-    required this.onOpenDetail,
-    required this.onJoin,
-    required this.onGoDiscover,
-    required this.onViewMine,
-  });
-
-  final BetaGroup group;
-  final GroupEntryTerms terms;
-  final bool hasEnoughPoints;
-  final VoidCallback onOpenDetail;
-  final VoidCallback onJoin;
-  final VoidCallback onGoDiscover;
-  final VoidCallback onViewMine;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = context.app;
-    final c = AppColors.of(context);
-    final ratio = group.targetSlots > 0
-        ? (group.filledCount / group.targetSlots).clamp(0.0, 1.0)
-        : 0.0;
-    final entry =
-        terms.canJoin ? terms.entryPoints : AppEconomy.groupEntryTotalPoints;
-    final refund = terms.canJoin
-        ? terms.refundPoints
-        : AppEconomy.groupRefundableDeposit;
-
-    return AppCard(
-      onTap: onOpenDetail,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      group.codeLabel(app.lang),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: c.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      context.t('groups.targetLine', {
-                        'a': '${AppEconomy.groupActiveSeats}',
-                        'b': '${AppEconomy.groupBackupSeats}',
-                      }),
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              RewardChip.emerald(context, context.t('groups.statusOpenShort')),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Katılımcı Doluluğu + zümrüt ilerleme çubuğu
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.t('groups.fillLabel'),
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: c.textPrimary,
-                  ),
-                ),
-              ),
-              Text(
-                '${group.filledCount} / ${group.targetSlots}',
-                style: kMono.copyWith(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  color: c.statusSuccess,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          _ThinBar(
-            value: ratio,
-            colors: [const Color(0xFF34D399), c.statusSuccess],
-          ),
-          const SizedBox(height: 12),
-
-          // Prototipteki üst üste binen kompakt uygulama ikon yığını (16'lı kare ızgara YOK)
-          OverlappingMemberIcons(
-            members: group.members,
-            emptySeats: group.emptyCount,
-          ),
-          const SizedBox(height: 12),
-
-          // 3'lü kural özeti (Giriş · İade · GP Ödül)
-          Row(
-            children: [
-              Expanded(
-                child: _MiniStatBox(
-                  value: '$entry',
-                  label: context.t('groups.statEntry'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _MiniStatBox(
-                  value: '$refund',
-                  label: context.t('groups.statRefund'),
-                  valueColor: c.statusSuccess,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _MiniStatBox(
-                  value: '+${AppEconomy.reputationFinishBonus}',
-                  label: context.t('groups.statGpBonus'),
-                  valueColor: c.accent,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // 4 aşamalı yol haritası şeridi
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: c.surfaceElevated,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                Text(
-                  context.t('groups.step1Short'),
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: c.accent,
-                  ),
-                ),
-                Text('→', style: TextStyle(fontSize: 10.5, color: c.textMuted)),
-                Text(
-                  context.t('groups.step2Short'),
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                    color: c.textSecondary,
-                  ),
-                ),
-                Text('→', style: TextStyle(fontSize: 10.5, color: c.textMuted)),
-                Text(
-                  context.t('groups.step3Short'),
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                    color: c.textSecondary,
-                  ),
-                ),
-                Text('→', style: TextStyle(fontSize: 10.5, color: c.textMuted)),
-                Text(
-                  context.t('groups.step4Short'),
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                    color: c.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          if (group.hasMyApp)
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
-              onPressed: onViewMine,
-              child: Text(context.t('groups.viewDetail')),
-            )
-          else if (!terms.canJoin)
-            Text(
-              context.t('groups.restrictedReason'),
-              style: TextStyle(fontSize: 12.5, color: c.statusError),
-            )
-          else if (!hasEnoughPoints)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.t('groups.insufficientBalance'),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: c.statusWarn,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                TextButton(
-                  onPressed: onGoDiscover,
-                  child: Text(context.t('groups.goDiscover')),
-                ),
-              ],
-            )
-          else
-            ActionButton(
-              label: context.t('groups.joinCtaDynamic', {'entry': '$entry'}),
-              onPressed: onJoin,
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActiveFullGroupCard extends StatelessWidget {
-  const _ActiveFullGroupCard({
-    required this.group,
-    required this.terms,
-    required this.onOpenDetail,
-  });
-
-  final BetaGroup group;
-  final GroupEntryTerms terms;
-  final VoidCallback onOpenDetail;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = context.app;
-    final c = AppColors.of(context);
-    final dayRatio = group.totalDays > 0
-        ? (group.currentDay / group.totalDays).clamp(0.0, 1.0)
-        : 0.0;
-    final refund = terms.canJoin
-        ? terms.refundPoints
-        : AppEconomy.groupRefundableDeposit;
-
-    return AppCard(
-      onTap: onOpenDetail,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.t('groups.headerLine', {
-                    'code': group.codeLabel(app.lang),
-                    'f': '${group.filledCount}',
-                    't': '${group.targetSlots}',
-                  }),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: kMono.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: c.textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              RewardChip.indigo(
-                context,
-                context.t('groups.activeDayChip', {
-                  'd': '${group.currentDay}',
-                  'td': '${group.totalDays}',
-                }),
-                mono: true,
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            context.t('groups.activeFullSub'),
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: c.textBody,
-            ),
-          ),
-          const SizedBox(height: 10),
-          _ThinBar(
-            value: dayRatio,
-            colors: [const Color(0xFF818CF8), c.accent],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            context.t('groups.costSummary', {
-              'refund': '$refund',
-              'gp': '${AppEconomy.reputationFinishBonus}',
-            }),
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.4,
-              color: c.textSecondary,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1185,12 +847,10 @@ class _MiniStatBox extends StatelessWidget {
   const _MiniStatBox({
     required this.value,
     required this.label,
-    this.valueColor,
   });
 
   final String value;
   final String label;
-  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
@@ -1213,7 +873,7 @@ class _MiniStatBox extends StatelessWidget {
               style: kMono.copyWith(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: valueColor ?? c.textPrimary,
+                color: c.textPrimary,
               ),
             ),
           ),
@@ -1225,42 +885,6 @@ class _MiniStatBox extends StatelessWidget {
             style: TextStyle(fontSize: 11, color: c.textSecondary),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ThinBar extends StatelessWidget {
-  const _ThinBar({required this.value, required this.colors});
-
-  final double value;
-  final List<Color> colors;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Container(
-      height: 7,
-      decoration: BoxDecoration(
-        color: c.surfaceTrack,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return Align(
-            alignment: Alignment.centerLeft,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 420),
-              curve: Curves.easeOutCubic,
-              width: constraints.maxWidth * value.clamp(0.0, 1.0),
-              height: 7,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                gradient: LinearGradient(colors: colors),
-              ),
-            ),
-          );
-        },
       ),
     );
   }

@@ -93,7 +93,7 @@ class AppEconomy {
   static const int discoverDefaultPackageCost =
       discoverSlotCost * discoverDefaultSlots; // 100
 
-  // ---- Gruplar (14 Günlük Kapalı Beta — Puan Kasma Yok) ----
+  // ---- Gruplar (14 Günlük Kapalı Beta — Ekstra Puan Yok) ----
   static const int groupActiveSeats = 12;
   static const int groupBackupSeats = 4;
   static const int groupTotalSeats = groupActiveSeats + groupBackupSeats; // 16
@@ -193,6 +193,28 @@ class AppEconomy {
     if (rep >= 60) return reputationTiers[3];
     if (rep >= reputationBanThreshold) return reputationTiers[4];
     return reputationTiers[5];
+  }
+
+  /// Sonraki Güven Puanı kademesi bilgisi (`Gruplar` ve `Profil` ekranlarında tek ortak kaynak).
+  static ({int target, int needed, String tierKey, int entry})?
+      nextReputationTier(int rep) {
+    if (rep >= 200) return null;
+    final nextTarget = rep >= 150
+        ? 200
+        : rep >= 80
+            ? 150
+            : rep >= 60
+                ? 80
+                : rep >= reputationBanThreshold
+                    ? 60
+                    : reputationBanThreshold;
+    final t = entryTermsForReputation(nextTarget);
+    return (
+      target: nextTarget,
+      needed: (nextTarget - rep).clamp(0, 999),
+      tierKey: t.tier.labelKey,
+      entry: t.entryPoints,
+    );
   }
 
   /// Günlük görev tamamlama oranının `%70` altında kalıp kalmadığını kontrol eder.

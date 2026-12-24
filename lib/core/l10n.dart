@@ -56,10 +56,14 @@ const Map<String, List<String>> _strings = {
   'discover.search': ['Uygulama veya geliştirici ara', 'Search app or developer'],
   'discover.heroLabel': ['Bugünkü Test Hedefin', 'Today\'s Test Goal'],
   'discover.heroEarned': ['+{n} Puan kazanıldı', '+{n} Pts earned'],
-  'discover.heroCap': ['Günlük tavan: {n} Puan', 'Daily cap: {n} Pts'],
+  'discover.heroCap': ['Tavan: {n} Puan', 'Cap: {n} Pts'],
   'discover.dailyProgress': ['Bugün {a}/{b} tamamlandı', '{a}/{b} completed today'],
+  'discover.dailySummaryLine': [
+    'Bugün {a}/{b} tamamlandı · Tavan: {cap} Puan',
+    '{a}/{b} completed today · Cap: {cap} Pts',
+  ],
   'discover.dailyLimitWarn': ['Bugünkü {b}/{b} limitine ulaştın, yarın devam edebilirsin.', 'You reached today\'s {b}/{b} limit; continue tomorrow.'],
-  'discover.addOwnLink': ['Kendi uygulamanı ekle', 'Add your own app'],
+  'discover.addOwnLink': ['Uygulamanı ekle', 'Add your app'],
   'discover.addCtaTitle': ['Uygulamanı listeye ekle', 'List your app'],
   'discover.addCtaSub': ['Gerçek geliştiriciler tarafından test edilsin', 'Get tested by real developers'],
   'discover.all': ['Tümü', 'All'],
@@ -116,12 +120,16 @@ const Map<String, List<String>> _strings = {
   'discover.step2DebugBtn': ['Demo: 30 sn tamamla (Debug)', 'Demo: Complete 30s (Debug)'],
   'discover.step3Title': ['Değerlendir ve puanı al', 'Rate and claim points'],
   'discover.step3Desc': [
-    'Uygulamayı Play Store\'da değerlendirip geri bildirim bırakabilirsin.',
-    'You can rate the app and leave feedback on Play Store.',
+    'Uygulamayı Play Store\'da dürüstçe değerlendirebilirsin.',
+    'You can honestly rate the app on Play Store.',
   ],
   'discover.step3RatePlayBtn': [
     'Play Store\'da Değerlendir',
     'Rate on Play Store',
+  ],
+  'discover.step3ReviewRequiredHint': [
+    'Tamamlamak için önce \'Play Store\'da Değerlendir\'e dokun.',
+    'Tap \'Rate on Play Store\' first to complete.',
   ],
   'discover.step3FeedbackLabel': ['Kısa geri bildirim (isteğe bağlı)', 'Short feedback (optional)'],
   'discover.step3FeedbackHint': ['Yazarsan en az {n} karakter ekle', 'Add at least {n} characters if writing'],
@@ -392,6 +400,10 @@ const Map<String, List<String>> _strings = {
   'profile.trust': ['Güven', 'Trust'],
   'profile.localAccount': ['Yerel Test Hesabı', 'Local Test Account'],
   'profile.nextTierTitle': ['Sonraki seviye', 'Next tier'],
+  'rep.nextTierRemaining': [
+    '{tier} seviyesine {need} GP kaldı',
+    '{need} RP to {tier} tier',
+  ],
   'profile.nextTierHint': [
     '{need} GP daha kazanınca sonraki grup girişi {entry} Puana düşer.',
     'Earn {need} more RP to lower your next group entry to {entry} Pts.'
@@ -439,7 +451,7 @@ const Map<String, List<String>> _strings = {
   ],
   'how.groupBlockTitle': ['Gruplar — 14 Günlük Kapalı Beta', 'Groups — 14-Day Closed Beta'],
   'how.groupBlockBody': [
-    '{active} aktif + {backup} yedek = {total} katılımcı. Güvenilir kademede giriş {entry} Puan ({refund} iade edilebilir teminat + {fee} hizmet payı). Grupta ekstra puan kasma yok; 14 gün sonunda {refund} Puan iade, +{gp} GP ve 14. Gün QA Raporu alırsın.',
+    '{active} aktif + {backup} yedek = {total} katılımcı. Güvenilir kademede giriş {entry} Puan ({refund} iade edilebilir teminat + {fee} hizmet payı). Grupta ekstra puan yok; 14 gün sonunda {refund} Puan iade, +{gp} GP ve 14. Gün QA Raporu alırsın.',
     '{active} active + {backup} backup = {total} members. Reliable tier entry is {entry} Pts ({refund} refundable deposit + {fee} service fee). No extra points farming; after 14 days you get {refund} Pts back, +{gp} RP, and your Day 14 QA Report.'
   ],
   'how.intro': [
@@ -490,14 +502,14 @@ const Map<String, List<String>> _strings = {
     'The app does not scan installed apps or request broad storage or gallery access.'
   ],
   'how.faqTitle': ['Sık Sorulan Sorular', 'Frequently Asked Questions'],
-  'how.q1': ['Neden puan kasmak sınırlı?', 'Why is earning points capped daily?'],
+  'how.q1': ['Neden günlük puan limiti var?', 'Why is earning points capped daily?'],
   'how.a1': [
     'Keşfet\'te günde en fazla {limit} uygulama ({max} Puan) tamamlanabilir. Bu sınır, hızlı tıklama yerine gerçek inceleme ve dengeli puan ekonomisi sağlar.',
     'Discover is capped at {limit} apps per day ({max} Pts). This encourages genuine testing over spam tapping and keeps the point economy balanced.'
   ],
   'how.q2': ['Grupta neden ekstra puan verilmiyor?', 'Why are no extra points awarded in Groups?'],
   'how.a2': [
-    '14 günlük kapalı beta grupları puan kasma alanı değil, karşılıklı üretim erişimi tamamlama alanıdır. Güvenilir kademede giriş {entry} Puandır; 14 günü tamamlayınca {refund} Puan teminat iade edilir ve +{gp} GP kazanılır.',
+    '14 günlük kapalı beta grupları ekstra puan alanı değil, karşılıklı üretim erişimi tamamlama alanıdır. Güvenilir kademede giriş {entry} Puandır; 14 günü tamamlayınca {refund} Puan teminat iade edilir ve +{gp} GP kazanılır.',
     '14-day closed beta groups are built to reach production access, not point farming. Reliable tier entry is {entry} Pts; completing all 14 days refunds the {refund} Pts deposit and adds +{gp} RP.'
   ],
   'how.q3': ['Play Store\'da 5 yıldız zorunlu mu?', 'Is leaving a 5-star Play Store rating required?'],
@@ -556,7 +568,7 @@ const Map<String, List<String>> _strings = {
   'groups.activeDayChip': ['Gün {d} / {td}', 'Day {d} / {td}'],
   'groups.activeDay': ['Devam ediyor · Gün {d} / {td}', 'In progress · Day {d} / {td}'],
   'groups.costSummary': [
-    'Ekstra puan kasma yok · Tamamlamada {refund} iade + {gp} GP',
+    'Ekstra puan yok · Tamamlamada {refund} iade + {gp} GP',
     'No extra points farming · {refund} refund + {gp} RP on completion'
   ],
   'groups.strikesLabel': ['İhtar', 'Strikes'],
@@ -573,7 +585,62 @@ const Map<String, List<String>> _strings = {
     '14 gün tamamlanınca: {refund} Puan teminat iadesi + +{gp} GP + Beta Mezunu rozeti + 14. Gün QA Raporu',
     'On Day 14 completion: {refund} Pts deposit refund + +{gp} RP + Beta Graduate badge + Day 14 QA Report'
   ],
-  'groups.rule1': ['Giriş: {entry} Puan (ekstra puan kasma yok)', 'Entry: {entry} Pts (no extra points farming)'],
+  'groups.rule1': ['Giriş: {entry} Puan (ekstra puan yok)', 'Entry: {entry} Pts (no extra points)'],
+  'groups.cardStatusOpen': ['{days} gün · Açık', '{days} days · Open'],
+  'groups.cardStatusSetup': ['{days} gün · Kurulum', '{days} days · Setup'],
+  'groups.cardStatusFull': ['Dolu · Gün {d}/{td}', 'Full · Day {d}/{td}'],
+  'groups.cardEntryCost': ['Giriş: {entry} Puan', 'Entry: {entry} Pts'],
+  'groups.inspectBtn': ['Grubu İncele', 'Inspect Group'],
+  'groups.roadmapTitle': ['4 Aşamalı Süreç', '4-Stage Process'],
+  'groups.stage1Title': ['Katılım', 'Join'],
+  'groups.stage1Desc': [
+    '12+4 slot dolunca grup başlar.',
+    'The group starts once all 12+4 slots are filled.',
+  ],
+  'groups.stage2Title': ['Kurulum', 'Setup'],
+  'groups.stage2Desc': [
+    'Üyeler diğer uygulamaları Google Grubu üzerinden indirip hazırlar.',
+    'Members install the other apps via the Google Group and get ready.',
+  ],
+  'groups.stage3Title': ['14 Gün Test', '14-Day Test'],
+  'groups.stage3Desc': [
+    'Günlük kontrol yapılır; %70 katılım ve en fazla 3 ihtar hakkı vardır.',
+    'Daily check-ins run with a 70% threshold and up to 3 strikes.',
+  ],
+  'groups.stage4Title': ['Rapor ve İade', 'Report & Refund'],
+  'groups.stage4Desc': [
+    'Tamamlayanlara giriş puanı iadesi ve +15 GP verilir.',
+    'Completing members receive their deposit refund and +15 RP.',
+  ],
+  'groups.summaryTitle': ['Kural Özeti', 'Rule Summary'],
+  'groups.sumEntryLabel': ['Giriş', 'Entry'],
+  'groups.sumEntrySub': ['GP kademene göre', 'Based on your RP tier'],
+  'groups.sumDoneLabel': ['Tamamlama', 'Completion'],
+  'groups.sumDoneSub': ['iade dahil', 'refund included'],
+  'groups.sumMissLabel': ['Eksik gün', 'Missed day'],
+  'groups.sumMissVal': ['3 ihtar', '3 strikes'],
+  'groups.sumMissSub': ['%70 eşiği', '70% threshold'],
+  'groups.sumQuitLabel': ['Erken çıkış', 'Early quit'],
+  'groups.sumQuitSub': ['puan yanar', 'points burned'],
+  'groups.bulletNoExtra': ['Günlük ekstra puan yok.', 'No extra daily points.'],
+  'groups.bulletCommitments': [
+    'İlk girişte 5 taahhüt onayı istenir.',
+    '5 commitments are required on first join.',
+  ],
+  'groups.bulletReport': [
+    'Erişilemeyen uygulama bildirilebilir.',
+    'Inaccessible apps can be reported.',
+  ],
+  'groups.missingPoints': ['{n} Puan eksik', '{n} Pts short'],
+  'groups.earnFromDiscover': [
+    'Keşfet\'ten puan kazan',
+    'Earn points in Discover',
+  ],
+  'groups.slotDetailHint': [
+    'Grup başladığında bu uygulamayı Google Grubu bağlantısından indirip günlük kontrolünü yapabilirsin.',
+    'Once the group starts, install this app via the Google Group link for daily check-ins.',
+  ],
+  'groups.slotEmptyInfo': ['Katılımcı uygulama', 'Participating app'],
   'groups.rule2': ['İade: 14 gün sonunda {refund} Puan teminat iade edilir (+{gp} GP)', 'Refund: {refund} Pts deposit returned after 14 days (+{gp} RP)'],
   'groups.rule3': ['Günlük eksik görev: %70 altı gün = 1 ihtar; 3 ihtarda atılma (giriş yanar, -25 GP)', 'Daily shortfall: below 70% = 1 strike; 3 strikes = removal (entry burned, -25 RP)'],
   'groups.rule4': ['Erken çıkış: test sırasında ayrılmada giriş puanı yanar ve -25 GP düşer', 'Early exit: quitting during testing burns entry points and deducts 25 RP'],
@@ -652,9 +719,17 @@ const Map<String, List<String>> _strings = {
   'addApp.slotPkg': ['{n} testçi · {cost} Puan', '{n} testers · {cost} Pts'],
   'addApp.submitDiscover': ['Keşfet\'e Ekle ({cost} Puan)', 'Add to Discover ({cost} Pts)'],
   'addApp.submitGroup': ['Kapalı Beta Başlat ({cost} Puan)', 'Start Closed Beta ({cost} Pts)'],
+  'addApp.discoverFormula': [
+    '{n} testçi × {unit} Puan = {total} Puan',
+    '{n} testers × {unit} Pts = {total} Pts',
+  ],
   'addApp.discoverBreakdown': [
-    '{n} testçi = {total} Puan · Her testçi +{reward} Puan kazanır, {burn} Puan sistemde yakılır',
-    '{n} testers = {total} Pts · Each tester earns +{reward} Pts, {burn} Pts burned'
+    'Her testçi +{reward} Puan kazanır, {fee} Puan hizmet payı.',
+    'Each tester earns +{reward} Pts, {fee} Pts service fee.',
+  ],
+  'addApp.missingBalance': [
+    'Yetersiz bakiye · {missing} Puan eksik',
+    'Insufficient balance · {missing} Pts short',
   ],
   'apps.modeDiscover': ['Keşfet', 'Discover'],
   'apps.modeGroupDay': ['Grup · Gün {d}/14', 'Group · Day {d}/14'],
@@ -1022,6 +1097,88 @@ const Map<String, List<String>> _strings = {
     'Güncelleme bağlantısı henüz tanımlanmadı.',
     'Update link is not configured yet.',
   ],
+
+  // Parça 15C: Test talimatları & Google Grubu Kurulum Sihirbazı
+  'addApp.instructionsLabel': [
+    'Test talimatları (isteğe bağlı)',
+    'Test instructions (optional)',
+  ],
+  'addApp.instructionsHint': [
+    'Örn: Giriş gerekmiyor. Ana ekrandaki not ekleme akışını dene.',
+    'e.g. No login needed. Try the note creation flow on the home screen.',
+  ],
+  'discover.instructionsTitle': ['Test talimatları', 'Test instructions'],
+  'ggSetup.linkLabel': [
+    'Öğe bulunamadı mı? Kurulum rehberi',
+    'Item not found? Setup guide',
+  ],
+  'ggSetup.menuTitle': [
+    'Google Grubu Kurulum Rehberi',
+    'Google Group Setup Guide',
+  ],
+  'ggSetup.title': [
+    'Google Grubu Kurulum Rehberi',
+    'Google Group Setup Guide',
+  ],
+  'ggSetup.stepCounter': ['Adım {a} / {b}', 'Step {a} / {b}'],
+  'ggSetup.s1Title': [
+    'Play Store hesabını kontrol et',
+    'Check your Play Store account',
+  ],
+  'ggSetup.s1Body': [
+    'Play Store\'da oturum açtığın e-posta ile Google Grubuna katılacağın e-posta aynı olmalı. Farklı hesap kullanırsan mağaza "Öğe bulunamadı" hatası verir.',
+    'The email signed in to Play Store must match the email you use to join the Google Group. Using a different account causes an "Item not found" error.',
+  ],
+  'ggSetup.s1Check': [
+    'Play Store hesabımı biliyorum',
+    'I know my Play Store account',
+  ],
+  'ggSetup.s2Title': [
+    'Google Grubuna katıl',
+    'Join the Google Group',
+  ],
+  'ggSetup.s2Body': [
+    'Test grubunun Google Grubu sayfasını açıp "Gruba katıl" butonuna dokun. Katılım sonrası Play Store erişiminin açılması birkaç saniye sürebilir.',
+    'Open the test group\'s Google Group page and tap "Join group". Play Store access may take a few seconds to sync after joining.',
+  ],
+  'ggSetup.s2OpenBtn': ['Google Grubunu Aç', 'Open Google Group'],
+  'ggSetup.s2CopyBtn': ['Linki Kopyala', 'Copy Link'],
+  'ggSetup.s2Copied': ['Grup linki kopyalandı.', 'Group link copied.'],
+  'ggSetup.s2SyncNotice': [
+    'Katılımın Play Store\'a yansıması için birkaç saniye bekleyebilirsin ({s} sn).',
+    'Wait a few seconds for membership to sync with Play Store ({s}s).',
+  ],
+  'ggSetup.s2SyncReady': [
+    'Erişim hazır — sonraki adıma geçebilirsin.',
+    'Access ready — you can continue to the next step.',
+  ],
+  'ggSetup.s2NoUrl': [
+    'Grup linki katıldığın grubun içinde paylaşılır.',
+    'The group link is shared inside the group you join.',
+  ],
+  'ggSetup.s3Title': [
+    '"Öğe bulunamadı" alırsan ne yapmalısın?',
+    'What to do if you see "Item not found"',
+  ],
+  'ggSetup.s3B1': [
+    'Play Store\'da sağ üstteki profil simgesinden doğru e-posta hesabının seçili olduğunu doğrula.',
+    'Verify the matching email account is selected from the top-right profile icon in Play Store.',
+  ],
+  'ggSetup.s3B2': [
+    'Google Grubuna katıldığını ve "Üye" durumunu gördüğünü kontrol et; gerekirse 1–2 dakika bekle.',
+    'Confirm you see "Member" status in the Google Group; wait 1–2 minutes if needed.',
+  ],
+  'ggSetup.s3B3': [
+    'Test bağlantısını tarayıcıda aynı Google hesabıyla açıp "Test kullanıcısı ol" adımını onayla.',
+    'Open the opt-in link in your browser with the same Google account and tap "Become a tester".',
+  ],
+  'ggSetup.s3Check': [
+    'Kurulumu anladım, hazırım',
+    'I understand the setup, I am ready',
+  ],
+  'ggSetup.back': ['Geri', 'Back'],
+  'ggSetup.next': ['Devam', 'Next'],
+  'ggSetup.done': ['Tamam', 'Done'],
 };
 
 String translate(AppLang lang, String key, [Map<String, String>? args]) {

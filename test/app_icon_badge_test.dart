@@ -166,8 +166,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Uygulama İkonu'), findsOneWidget);
-        expect(find.text('Cihazdan İkon Seç'), findsOneWidget);
+        // İkon bölümü artık formun alt kısmında yer alır; kaydırarak erişilir.
+        final iconSection = find.text('Uygulama İkonu');
+        await tester.scrollUntilVisible(
+          iconSection,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(iconSection, findsOneWidget);
 
         final urlField = find.widgetWithText(
           TextField,

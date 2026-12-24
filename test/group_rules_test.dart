@@ -338,7 +338,13 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.text('Neden bu grup?'), findsOneWidget);
+        expect(find.text('4 Aşamalı Süreç'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Kural Özeti'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Kural Özeti'), findsOneWidget);
         expect(
           find.text('Gruba Katıl (${AppEconomy.groupEntryTotalPoints} Puan)'),
           findsOneWidget,

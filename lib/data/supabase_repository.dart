@@ -79,6 +79,7 @@ class SupabaseRepository implements Repository {
           iconAssetPath: l.iconAssetPath,
           iconBytes: l.iconBytes,
           isOwn: l.isOwn,
+          testInstructions: l.testInstructions,
         ),
     ];
   }
@@ -109,6 +110,7 @@ class SupabaseRepository implements Repository {
     try {
       final packageName = _extractPackageName(listing.playUrl);
       final iconUrl = listing.iconUrl?.trim();
+      final instructions = listing.testInstructions?.trim();
       await _client.from('listings').insert({
         'owner_id': uid,
         'title': listing.name,
@@ -120,6 +122,8 @@ class SupabaseRepository implements Repository {
         'is_paused': listing.isPaused,
         if (iconUrl != null && iconUrl.startsWith('https://'))
           'icon_url': iconUrl,
+        if (instructions != null && instructions.isNotEmpty)
+          'test_instructions': instructions,
       });
     } on RepositoryFailure {
       rethrow;
@@ -642,6 +646,7 @@ class SupabaseRepository implements Repository {
       isOwn: isOwn,
       tier: r['pool_tier'] == 'paid' ? ListingTier.paidV2 : ListingTier.free,
       iconUrl: (r['icon_url'] as String?)?.trim(),
+      testInstructions: (r['test_instructions'] as String?)?.trim(),
     );
   }
 

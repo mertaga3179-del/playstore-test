@@ -6,6 +6,7 @@ import '../../core/economy/app_economy.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/motion_widgets.dart';
 import '../apps/play_console_guide_screen.dart';
+import '../groups/google_group_setup_sheet.dart';
 import '../report/qa_reports_screen.dart';
 import '../settings/settings_screen.dart';
 import 'how_it_works_screen.dart';
@@ -30,55 +31,6 @@ class ProfileScreen extends StatelessWidget {
     return 'BK';
   }
 
-  /// Sonraki Güven Puanı kademesini (hedef GP, kademe adı anahtarı, sonraki giriş puanı) hesaplar.
-  ({int nextTarget, String nextTierKey, int nextEntry, int prevFloor})?
-      _nextTierInfo(int rep) {
-    if (rep >= 200) return null;
-    if (rep >= 150) {
-      final t = AppEconomy.entryTermsForReputation(200);
-      return (
-        nextTarget: 200,
-        nextTierKey: t.tier.labelKey,
-        nextEntry: t.entryPoints,
-        prevFloor: 150,
-      );
-    }
-    if (rep >= 80) {
-      final t = AppEconomy.entryTermsForReputation(150);
-      return (
-        nextTarget: 150,
-        nextTierKey: t.tier.labelKey,
-        nextEntry: t.entryPoints,
-        prevFloor: 80,
-      );
-    }
-    if (rep >= 60) {
-      final t = AppEconomy.entryTermsForReputation(80);
-      return (
-        nextTarget: 80,
-        nextTierKey: t.tier.labelKey,
-        nextEntry: t.entryPoints,
-        prevFloor: 60,
-      );
-    }
-    if (rep >= 20) {
-      final t = AppEconomy.entryTermsForReputation(60);
-      return (
-        nextTarget: 60,
-        nextTierKey: t.tier.labelKey,
-        nextEntry: t.entryPoints,
-        prevFloor: 20,
-      );
-    }
-    final t = AppEconomy.entryTermsForReputation(20);
-    return (
-      nextTarget: 20,
-      nextTierKey: t.tier.labelKey,
-      nextEntry: t.entryPoints,
-      prevFloor: 0,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final app = context.app;
@@ -96,11 +48,11 @@ class ProfileScreen extends StatelessWidget {
     final terms = app.groupEntryTerms;
     final tierLabel = context.t(terms.tier.labelKey);
     final repUnit = context.t('rep.unit');
-    final nextInfo = _nextTierInfo(rep);
+    final nextInfo = AppEconomy.nextReputationTier(rep);
 
     final double progressRatio = nextInfo == null
         ? 1.0
-        : (rep / nextInfo.nextTarget).clamp(0.0, 1.0);
+        : (rep / nextInfo.target).clamp(0.0, 1.0);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 4, 18, 112),
@@ -215,9 +167,7 @@ class ProfileScreen extends StatelessWidget {
                     Text(
                       nextInfo == null
                           ? context.t('profile.maxTierTitle')
-                          : context.t('profile.nextTierTitle', {
-                              'tier': context.t(nextInfo.nextTierKey),
-                            }),
+                          : context.t('profile.nextTierTitle'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -229,7 +179,7 @@ class ProfileScreen extends StatelessWidget {
                     Text(
                       nextInfo == null
                           ? '$rep $repUnit'
-                          : '$rep / ${nextInfo.nextTarget} $repUnit',
+                          : '$rep / ${nextInfo.target} $repUnit',
                       style: kMono.copyWith(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
@@ -252,9 +202,9 @@ class ProfileScreen extends StatelessWidget {
                     ? context.t('profile.maxTierHint', {
                         'entry': '${terms.entryPoints}',
                       })
-                    : context.t('profile.nextTierHint', {
-                        'need': '${(nextInfo.nextTarget - rep).clamp(0, 999)}',
-                        'entry': '${nextInfo.nextEntry}',
+                    : context.t('rep.nextTierRemaining', {
+                        'tier': context.t(nextInfo.tierKey),
+                        'need': '${nextInfo.needed}',
                       }),
                 style: TextStyle(
                   fontSize: 12,
@@ -304,6 +254,20 @@ class ProfileScreen extends StatelessWidget {
                     builder: (_) => const PlayConsoleGuideScreen(),
                   ),
                 ),
+              ),
+              const HairlineDivider(indent: 50, endIndent: 16),
+              _ProfileMenuRow(
+                icon: Icons.group_work_outlined,
+                iconFg: c.textSecondary,
+                title: context.t('ggSetup.menuTitle'),
+                trailing: app.googleGroupSetupDone
+                    ? Icon(
+                        Icons.check_circle_outline_rounded,
+                        size: 16,
+                        color: c.statusSuccess,
+                      )
+                    : null,
+                onTap: () => showGoogleGroupSetupSheet(context),
               ),
               const HairlineDivider(indent: 50, endIndent: 16),
               _ProfileMenuRow(

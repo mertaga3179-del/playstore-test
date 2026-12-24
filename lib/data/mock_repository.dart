@@ -80,6 +80,7 @@ class MockRepository implements Repository {
           iconAssetPath: myListing.iconAssetPath,
           iconBytes: myListing.iconBytes,
           joinedByMe: true,
+          testInstructions: myListing.testInstructions,
         ),
       );
       if (g.filledCount >= g.targetSlots) {

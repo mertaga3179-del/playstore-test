@@ -244,6 +244,29 @@ class DiscoverDetailScreen extends StatelessWidget {
                           color: c.textBody,
                         ),
                       ),
+                      if (item.testInstructions != null &&
+                          item.testInstructions!.trim().isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        const HairlineDivider(),
+                        const SizedBox(height: 12),
+                        Text(
+                          context.t('discover.instructionsTitle'),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: c.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          item.testInstructions!.trim(),
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.48,
+                            color: c.textSecondary,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -447,7 +470,10 @@ class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
       _submitting = true;
     });
 
-    final result = await app.completeDiscoverItem(item: widget.item);
+    final result = await app.completeDiscoverItem(
+      item: widget.item,
+      requireReviewOpened: true,
+    );
     if (!mounted) return;
     setState(() => _submitting = false);
 
@@ -481,6 +507,8 @@ class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
 
   Future<void> _handleRateOnPlayStore() async {
     final app = context.app;
+    HapticFeedback.selectionClick();
+    app.markDiscoverReviewOpened(widget.item.id);
     final note = context.t('discover.step3PlayOptionalNote');
     if (widget.item.hasExternalLink || widget.item.packageId != null) {
       final opened = await app.openPlayStoreListing(widget.item);
@@ -516,6 +544,7 @@ class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
         !limitReached &&
         p.installDone &&
         p.exploreDone &&
+        p.reviewOpened &&
         !_submitting;
 
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
@@ -872,18 +901,41 @@ class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
                                       ),
                                     ],
                                     const SizedBox(height: 12),
-                                    OutlinedButton.icon(
+                                    OutlinedButton(
                                       onPressed: (p.installDone &&
                                               p.exploreDone &&
                                               !limitReached)
                                           ? _handleRateOnPlayStore
                                           : null,
-                                      icon: const Icon(
-                                        Icons.open_in_new_rounded,
-                                        size: 17,
-                                      ),
-                                      label: Text(
-                                        context.t('discover.step3RatePlayBtn'),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.open_in_new_rounded,
+                                            size: 17,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Flexible(
+                                            child: Text(
+                                              context.t(
+                                                'discover.step3RatePlayBtn',
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          if (p.reviewOpened) ...[
+                                            const SizedBox(width: 8),
+                                            AnimatedCheckMark(
+                                              checked: true,
+                                              color: c.statusSuccess,
+                                              size: 16,
+                                              strokeWidth: 2.2,
+                                            ),
+                                          ],
+                                        ],
                                       ),
                                     ),
                                     const SizedBox(height: 10),
@@ -896,6 +948,22 @@ class _DiscoverTestingSheetState extends State<_DiscoverTestingSheet>
                                           ? _handleStep3Submit
                                           : null,
                                     ),
+                                    if (!p.reviewOpened &&
+                                        p.installDone &&
+                                        p.exploreDone &&
+                                        !limitReached) ...[
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        context.t(
+                                          'discover.step3ReviewRequiredHint',
+                                        ),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          height: 1.35,
+                                          color: c.textSecondary,
+                                        ),
+                                      ),
+                                    ],
                                   ],
                                 ),
                         ),

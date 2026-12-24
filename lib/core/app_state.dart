@@ -107,6 +107,7 @@ class AppState extends ChangeNotifier {
   AppVersionConfig? versionConfig;
   bool updateBannerDismissed = false;
   bool pushPromptShown = false;
+  bool googleGroupSetupDone = false;
   Set<int> playConsoleSteps = {};
   final Map<String, DiscoverProgress> discoverProgress = {};
   int discoverEarnedPoints = 0;
@@ -162,6 +163,9 @@ class AppState extends ChangeNotifier {
 
     final savedPushPrompt = await prefs.getBool(PrefKeys.pushPromptShown);
     if (savedPushPrompt != null) pushPromptShown = savedPushPrompt;
+
+    final savedGroupSetup = await prefs.getBool(PrefKeys.googleGroupSetupDone);
+    if (savedGroupSetup != null) googleGroupSetupDone = savedGroupSetup;
 
     final savedGroupPref = await prefs.getBool(PrefKeys.prefGroupReminders);
     final savedUpdatePref = await prefs.getBool(PrefKeys.prefAppUpdates);
@@ -554,10 +558,22 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool hasOpenedReview(String itemId) =>
+      progressForDiscover(itemId).reviewOpened;
+
+  void markDiscoverReviewOpened(String itemId) {
+    final p = progressForDiscover(itemId);
+    if (!p.reviewOpened) {
+      p.reviewOpened = true;
+      notifyListeners();
+    }
+  }
+
   Future<DiscoverClaimResult> completeDiscoverItem({
     required DiscoverItem item,
     int rating = 5,
     String feedback = '',
+    bool requireReviewOpened = false,
   }) async {
     final p = progressForDiscover(item.id);
     if (p.completed) return DiscoverClaimResult.alreadyCompleted;
@@ -565,6 +581,9 @@ class AppState extends ChangeNotifier {
       return DiscoverClaimResult.dailyLimitReached;
     }
     if (!p.installDone || !p.exploreDone) {
+      return DiscoverClaimResult.stepsIncomplete;
+    }
+    if (requireReviewOpened && !p.reviewOpened) {
       return DiscoverClaimResult.stepsIncomplete;
     }
     if (rating < 1 || rating > 5) return DiscoverClaimResult.invalidRating;
@@ -917,7 +936,7 @@ class AppState extends ChangeNotifier {
     return GroupJoinResult.joined;
   }
 
-  /// 14 gün sonunda ekstra puan kasma olmadan yalnızca kademe iade tutarı döner ve +15 GP eklenir.
+  /// 14 gün sonunda ekstra puan olmadan yalnızca kademe iade tutarı döner ve +15 GP eklenir.
   Future<void> completeGroupSession(BetaGroup group) async {
     if (group.status == BetaGroupStatus.completed) return;
     final terms = _groupEntryTermsById[group.id] ?? groupEntryTerms;
@@ -978,11 +997,19 @@ class AppState extends ChangeNotifier {
           iconAssetPath: listing.iconAssetPath,
           iconBytes: listing.iconBytes,
           isOwn: true,
+          testInstructions: listing.testInstructions,
         ),
       );
       notifyListeners();
     }
     return true;
+  }
+
+  Future<void> markGoogleGroupSetupDone() async {
+    if (googleGroupSetupDone) return;
+    googleGroupSetupDone = true;
+    await prefs.setBool(PrefKeys.googleGroupSetupDone, true);
+    notifyListeners();
   }
 
   Future<void> toggleMyListingPaused(Listing listing) async {
