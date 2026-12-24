@@ -70,10 +70,20 @@ class NotificationsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.t('notif.title')),
+        titleSpacing: 12,
+        title: Text(
+          context.t('notif.title'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           if (unread > 0)
             TextButton(
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, 40),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               onPressed: () {
                 HapticFeedback.selectionClick();
                 app.markAllNotificationsRead();
@@ -81,7 +91,7 @@ class NotificationsScreen extends StatelessWidget {
               child: Text(
                 context.t('notif.markAllRead'),
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: c.textPrimary,
                 ),
@@ -89,17 +99,22 @@ class NotificationsScreen extends StatelessWidget {
             ),
           if (items.isNotEmpty)
             TextButton(
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, 40),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               onPressed: () => _clearAll(context),
               child: Text(
                 context.t('notif.clearAll'),
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: c.statusError,
                 ),
               ),
             ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 4),
         ],
       ),
       body: SafeArea(

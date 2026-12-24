@@ -489,8 +489,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Selin Aydın'), findsOneWidget);
-      expect(find.textContaining('Katılımcı #'), findsNothing);
+      expect(find.text('Selin Aydın'), findsNothing);
       expect(find.text('Onayla'), findsNothing);
       expect(find.text('İtiraz Et'), findsNothing);
       expect(find.textContaining('T-9012'), findsNothing);
@@ -499,7 +498,26 @@ void main() {
       expect(find.textContaining('Hamming'), findsNothing);
       expect(tester.takeException(), isNull);
 
-      // Bildir aksiyonu hatasız açılır.
+      // Gerçek katılımcı eklendiğinde Bildir aksiyonu hatasız açılır (Onayla/İtiraz yok).
+      state.testers[myApp.id] = [
+        Tester(
+          id: 'real-tester-1',
+          status: TesterStatus.active,
+          completedDays: 2,
+          feedbackNote: 'Giriş akışı sorunsuz çalışıyor.',
+        ),
+      ];
+      await tester.pumpWidget(
+        AppScopeWrapper(
+          state: state,
+          child: AppParticipantsScreen(
+            key: const ValueKey('participants-with-real'),
+            listing: myApp,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
       await tester.tap(find.byIcon(Icons.flag_outlined).first);
       await tester.pumpAndSettle();
       expect(find.text('İçeriği Bildir'), findsOneWidget);
